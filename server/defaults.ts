@@ -1,0 +1,98 @@
+import type { StudioConfig, WorkerStatus } from '../src/shared/types';
+
+export function createDefaultStudioConfig(): StudioConfig {
+  return {
+    driveFolders: {
+      mainFolder: null,
+      inputFolder: null,
+      templateFile: null,
+      processingFolder: null,
+      completedFolder: null,
+      failedFolder: null,
+    },
+    templateMapping: {
+      projectName: 'Ramayana_Master_Template',
+      timelineName: 'Ramayana_Episode_Timeline',
+      fps: 30,
+      introTrackIndex: 1,
+      introClipName: 'Ramayana_Intro.mp4',
+      introDurationSec: 90,
+      imageTrackIndex: 1,
+      imageClipName: 'Middle_Scene_Image',
+      mainAudioTrackIndex: 1,
+      mainAudioClipName: 'Main_Narration_Audio',
+      secondAudioTrackIndex: 2,
+      secondAudioClipName: 'Background_Tanpura_Ambience.wav',
+      secondAudioStartSec: 0,
+      secondAudioDurationSec: 240,
+      conclusionTrackIndex: 1,
+      conclusionClipName: 'Ramayana_Conclusion.mp4',
+      conclusionDurationSec: 60,
+      overlayTracks: [
+        {
+          id: 'overlay-1',
+          label: 'Temple Vignette Overlay',
+          videoTrackIndex: 2,
+          clipName: 'Temple_Gold_Vignette_Alpha.mov',
+          startSec: 0,
+          durationSec: 300,
+          locked: true,
+        },
+        {
+          id: 'overlay-2',
+          label: 'Floating Embers Dust',
+          videoTrackIndex: 3,
+          clipName: 'Dust_Motes_Transparent.mov',
+          startSec: 90,
+          durationSec: 150,
+          locked: true,
+        },
+      ],
+      inspectedAt: null,
+    },
+    subtitleSettings: {
+      fontFamily: 'Noto Serif',
+      fontSize: 44,
+      fontColor: '#F8FAFC',
+      outlineColor: '#090B10',
+      outlineThickness: 3,
+      backgroundColor: '#0B0D11',
+      backgroundOpacity: 0.65,
+      position: 'lower-third',
+      horizontalAlign: 'center',
+      verticalAlign: 'bottom',
+      maxLineLength: 46,
+      safeMarginX: 96,
+      safeMarginY: 72,
+    },
+    generalSettings: {
+      imageScalingMode: 'fit',
+      imagePositioning: 'center',
+      videoResolution: '1920x1080',
+      frameRate: 30,
+      exportFormat: 'mp4',
+      renderQuality: 'high',
+      audioCodec: 'aac',
+      audioSampleRate: 48000,
+      audioBitrateKbps: 320,
+      outputNamingConvention: '{baseName}_Project.drp / {baseName}_Final.mp4',
+      autoPollIntervalSec: 30,
+    },
+    lastSavedAt: null,
+  };
+}
+
+export function createOfflineWorkerStatus(): WorkerStatus {
+  return {
+    workerId: 'unregistered',
+    hostname: 'No Resolve workstation connected',
+    resolveVersion: 'Not detected',
+    resolveConnected: false,
+    status: 'offline',
+    lastHeartbeatAt: null,
+    activeJobId: null,
+    osPlatform: 'Local Workstation Required',
+    pythonVersion: '3.10+',
+    workDir: './resolve_workdir',
+  };
+}

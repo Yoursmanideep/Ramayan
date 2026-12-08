@@ -1,0 +1,6 @@
+{
+  "name": "Ramayana Video Automation Studio",
+  "description": "Automated DaVinci Resolve video production pipeline with Google Drive integration, timeline calculation, and SRT subtitle control.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
