@@ -315,7 +315,7 @@ export function getOAuthTokens(): StoredOAuthTokens | null {
   const row = db.prepare('SELECT * FROM oauth_tokens WHERE id = 1').get() as
     | Record<string, unknown>
     | undefined;
-  if (!row || !row.access_token) return null;
+  if (!row || (!row.access_token && !row.refresh_token)) return null;
   return {
     accessToken: String(row.access_token),
     refreshToken: String(row.refresh_token || ''),

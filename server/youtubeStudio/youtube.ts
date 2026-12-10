@@ -461,12 +461,38 @@ export async function getValidYouTubeAccessToken(): Promise<string> {
     );
   }
 
+  let resolvedChannel: {
+    id: string;
+    title: string;
+    thumbnail: string;
+    subscriberCount: string;
+  } | null = null;
+  if (!tokens.channelId) {
+    try {
+      resolvedChannel = await fetchConnectedChannel(data.access_token);
+    } catch {
+      // Non-fatal
+    }
+  }
+
   saveOAuthTokens({
     ...tokens,
     accessToken: data.access_token,
     expiryDate: Date.now() + Number(data.expires_in || 3600) * 1000,
     scope: data.scope || tokens.scope,
+    ...(resolvedChannel
+      ? {
+          channelId: resolvedChannel.id,
+          channelTitle: resolvedChannel.title,
+          channelThumbnail: resolvedChannel.thumbnail,
+          subscriberCount: resolvedChannel.subscriberCount,
+        }
+      : {}),
   });
+
+  if (resolvedChannel) {
+    updateSettings({ channelId: resolvedChannel.id, channelTitle: resolvedChannel.title });
+  }
 
   return data.access_token;
 }
