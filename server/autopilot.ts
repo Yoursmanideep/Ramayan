@@ -47,7 +47,7 @@ import {
   scanDriveCompletedForYouTube,
   triggerWorkerNow as triggerYouTubeWorker,
 } from './youtubeStudio/worker';
-import { buildIitkSourceUrl, parseIitkSourceUrl } from '../src/lib/ramayanam';
+import { buildIitkSourceUrl, parseIitkSourceUrl, zonedDateTimeToUtcIso } from '../src/lib/ramayanam';
 import { buildContextualBaseFilename } from '../src/utils/drivePathUtils';
 import { markSourceVerifiedByUser, verifyGeneratedScript } from '../src/utils/ramayanaVerification';
 import type { ScriptDurationMinutes, VoiceNameOption } from '../src/types/ramayana';
@@ -800,12 +800,17 @@ async function runSingleShlokaIteration(params: {
 
     let videoRecord = findVideoByDriveFileId(completedMp4DriveId);
     if (videoRecord && !videoRecord.youtubeVideoId) {
+      const targetDate = params.targetScheduledDate || videoRecord.scheduledDate;
+      const targetTime = params.targetScheduledTime || videoRecord.scheduledTime;
+      const ytTz = getYouTubeSettings().timezone || videoRecord.timezone || 'Asia/Kolkata';
+      const targetPublishAtUtc = zonedDateTimeToUtcIso(targetDate, targetTime, ytTz);
       updateVideoRecord(videoRecord.id, {
         operatingMode: 'full_automation',
         approvedForUpload: true,
         status: 'READY TO UPLOAD',
-        ...(params.targetScheduledDate ? { scheduledDate: params.targetScheduledDate } : {}),
-        ...(params.targetScheduledTime ? { scheduledTime: params.targetScheduledTime } : {}),
+        scheduledDate: targetDate,
+        scheduledTime: targetTime,
+        publishAtUtc: targetPublishAtUtc,
       });
     }
     triggerYouTubeWorker();
