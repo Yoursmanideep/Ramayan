@@ -22,6 +22,7 @@ import {
   isDriveUnauthorizedError,
   listDriveFolderChildren,
   moveDriveItemToFolder,
+  trashDriveItem,
   uploadFileToDriveResumable,
   type DriveFileItem,
 } from './driveClient';
@@ -955,13 +956,60 @@ export class AutomationRunner {
 
       if (archiveFolder && job.projectFolderId) {
         try {
-          await moveDriveItemToFolder(
-            freshToken,
-            job.projectFolderId,
-            archiveFolder.id,
-            incomingFolder?.id
+          const folderTargetName = (job.projectFolderName || job.baseName).trim();
+          const archChildren = await listDriveFolderChildren(freshToken, archiveFolder.id).catch(() => []);
+          const existingArchSub = archChildren.find(
+            (c) =>
+              c.mimeType === 'application/vnd.google-apps.folder' &&
+              c.name.trim().toLowerCase() === folderTargetName.toLowerCase()
           );
-          archiveNote = ` Moved INCOMING/${job.projectFolderName || job.baseName} to ${archiveFolder.name}/.`;
+
+          let destSubId = existingArchSub?.id || '';
+          if (existingArchSub) {
+            // Merge INCOMING files cleanly into existing archive subfolder and trash empty INCOMING subfolder
+            const incFiles = await listDriveFolderChildren(freshToken, job.projectFolderId).catch(() => []);
+            for (const f of incFiles) {
+              if (f.mimeType !== 'application/vnd.google-apps.folder') {
+                await moveDriveItemToFolder(freshToken, f.id, existingArchSub.id, job.projectFolderId).catch(() => {});
+              }
+            }
+            await trashDriveItem(freshToken, job.projectFolderId);
+          } else {
+            await moveDriveItemToFolder(
+              freshToken,
+              job.projectFolderId,
+              archiveFolder.id,
+              incomingFolder?.id
+            );
+            destSubId = job.projectFolderId;
+          }
+
+          // Also move the matched Shloka image out of IMAGES/<Kanda>/Sarga X/ into the same ARCHIVED folder
+          if (destSubId && job.imageFile?.id) {
+            const parsedRef = parseKandaSargaShlokaFromNames(job.projectFolderName || job.baseName, [
+              job.audioFile?.name || '',
+              job.srtFile?.name || '',
+            ]);
+            if (parsedRef) {
+              const lib = await findImageInKandaSarga(
+                freshToken,
+                config,
+                parsedRef.kanda,
+                parsedRef.sarga,
+                parsedRef.shloka
+              ).catch(() => null);
+              if (lib?.imageMeta?.id && lib.sargaFolderId) {
+                await moveDriveItemToFolder(
+                  freshToken,
+                  lib.imageMeta.id,
+                  destSubId,
+                  lib.sargaFolderId
+                ).catch(() => {});
+              }
+            }
+          }
+
+          archiveNote = ` Moved INCOMING/${job.projectFolderName || job.baseName} (+ Shloka image) to ${archiveFolder.name.trim()}/.`;
         } catch (archErr) {
           archiveNote = ` (Archive move warning: ${archErr instanceof Error ? archErr.message : 'failed'})`;
         }

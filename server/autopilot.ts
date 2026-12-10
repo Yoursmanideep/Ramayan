@@ -44,9 +44,14 @@ import {
   updateVideoRecord,
 } from './youtubeStudio/db';
 import {
+  archiveDriveCompletedMp4,
   scanDriveCompletedForYouTube,
   triggerWorkerNow as triggerYouTubeWorker,
 } from './youtubeStudio/worker';
+import {
+  findExistingYouTubeEpisodeMatch,
+  listChannelUploadedVideos,
+} from './youtubeStudio/youtube';
 import { buildIitkSourceUrl, parseIitkSourceUrl, zonedDateTimeToUtcIso } from '../src/lib/ramayanam';
 import { buildContextualBaseFilename } from '../src/utils/drivePathUtils';
 import { markSourceVerifiedByUser, verifyGeneratedScript } from '../src/utils/ramayanaVerification';
@@ -384,6 +389,7 @@ async function runSingleShlokaIteration(params: {
   runner: AutomationRunner;
   targetScheduledDate?: string;
   targetScheduledTime?: string;
+  requireExistingImage?: boolean;
 }): Promise<AutopilotBatchItem & { stage2JobId: string; youtubeVideoId: string }> {
   const tmpDir = path.resolve(
     process.cwd(),
@@ -439,8 +445,15 @@ async function runSingleShlokaIteration(params: {
     let completedMp4DriveId = '';
     let completedStage2JobId = '';
 
-    // Fast-path: if COMPLETED/<baseName>.mp4 already exists on Drive (e.g., rendered previously),
-    // skip re-spending Gemini TTS quota & FFmpeg time and proceed straight to YouTube scheduling + archiving.
+    // 1. Strict Anti-Repeat Guard: check YouTube channel first so we NEVER repeat an already-uploaded Shloka without permission
+    const ytChannelUploads = await listChannelUploadedVideos(40, true).catch(() => []);
+    const alreadyOnYt = findExistingYouTubeEpisodeMatch(ytChannelUploads, {
+      kanda: source.kandaNumber || params.kanda,
+      sarga: source.sargaNumber || params.sarga,
+      shloka: params.shloka,
+    });
+
+    // Fast-path: check if COMPLETED/<baseName>.mp4 already exists on Drive
     const preToken = await params.runner.driveAuth.getAccessToken();
     const preConfig = getStudioConfig();
     if (preToken && preConfig.driveFolders.completedFolder?.id) {
@@ -449,24 +462,102 @@ async function runSingleShlokaIteration(params: {
         (f) => f.mimeType !== 'application/vnd.google-apps.folder' && f.name.trim().toLowerCase() === `${baseName}.mp4`.toLowerCase()
       );
       if (existingCompletedMp4) {
-        completedMp4DriveId = existingCompletedMp4.id;
-        updateState({
-          baseName,
-          phase: 'youtube_publishing',
-          stepNumber: 7,
-          message: `${params.batchIndexLabel} · Reusing existing COMPLETED/${existingCompletedMp4.name} for YouTube schedule...`,
-          detail: 'Skipping duplicate TTS & FFmpeg render',
-          validations: {
-            sourceVerified: true,
-            scriptVerified: true,
-            audioSynced: true,
-            imageGenerated: true,
-            drivePushed: true,
-            videoRendered: true,
-            youtubePublished: false,
-            archivedTogether: false,
-          },
-        });
+        if (alreadyOnYt) {
+          // Move stray COMPLETED MP4 into ARCHIVED/ and refuse duplicate YouTube upload
+          await archiveDriveCompletedMp4({
+            id: `dup_${Date.now()}`,
+            filename: existingCompletedMp4.name,
+            originalFilename: existingCompletedMp4.name,
+            filePath: '',
+            fileSize: existingCompletedMp4.size,
+            mimeType: existingCompletedMp4.mimeType,
+            kanda: source.kandaNumber || params.kanda,
+            sarga: source.sargaNumber || params.sarga,
+            shloka: params.shloka,
+            sourceUrl: params.url,
+            sanskritShloka: '',
+            padaccheda: '',
+            wordMeanings: '',
+            englishMeaning: '',
+            verseContext: '',
+            chapterInfo: '',
+            teluguMeaning: '',
+            teluguExplanation: '',
+            title: alreadyOnYt.title,
+            description: '',
+            tags: [],
+            playlistId: '',
+            playlistTitle: '',
+            madeForKids: false,
+            schedulingMode: 'automatic',
+            scheduledDate: '',
+            scheduledTime: '',
+            timezone: 'Asia/Kolkata',
+            publishAtUtc: '',
+            operatingMode: 'full_automation',
+            approvedForUpload: false,
+            approvedForPublish: false,
+            status: 'PUBLISHED',
+            uploadProgress: 100,
+            youtubeVideoId: alreadyOnYt.videoId,
+            youtubeUrl: `https://www.youtube.com/watch?v=${alreadyOnYt.videoId}`,
+            playlistItemId: null,
+            playlistVerified: false,
+            retryCount: 0,
+            nextRetryAt: null,
+            lastError: null,
+            idempotencyKey: `dup_${existingCompletedMp4.id}`,
+            numberingCommitted: true,
+            driveFileId: existingCompletedMp4.id,
+            driveFileUrl: existingCompletedMp4.webViewLink ?? null,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+          });
+        } else {
+          completedMp4DriveId = existingCompletedMp4.id;
+          updateState({
+            baseName,
+            phase: 'youtube_publishing',
+            stepNumber: 7,
+            message: `${params.batchIndexLabel} · Reusing existing COMPLETED/${existingCompletedMp4.name} for YouTube schedule...`,
+            detail: 'Skipping duplicate TTS & FFmpeg render',
+            validations: {
+              sourceVerified: true,
+              scriptVerified: true,
+              audioSynced: true,
+              imageGenerated: true,
+              drivePushed: true,
+              videoRendered: true,
+              youtubePublished: false,
+              archivedTogether: false,
+            },
+          });
+        }
+      }
+    }
+
+    if (alreadyOnYt) {
+      throw new Error(
+        `Shloka ${params.kanda}.${params.sarga}.${params.shloka} is already uploaded on YouTube ("${alreadyOnYt.title}"). Will not repeat without permission.`
+      );
+    }
+
+    // 2. Check for Shloka image BEFORE spending Gemini TTS quota or creating partial INCOMING folders in scheduled/headless mode
+    if (!completedMp4DriveId && (params.requireExistingImage || process.env.CI === 'true') && preToken) {
+      const preImgCheck = await findImageInKandaSarga(preToken, preConfig, params.kanda, params.sarga, params.shloka);
+      const hasUnlockedImgModel = getCandidateModels({ capability: 'image', task: 'image' }).length > 0;
+      if (!preImgCheck.imageMeta && !hasUnlockedImgModel) {
+        await sendStudioAlert({
+          level: 'warn',
+          category: 'missing_image',
+          title: `Missing Image for Shloka ${params.kanda}.${params.sarga}.${params.shloka}`,
+          message: `Skipped generating audio so TTS quota isn't wasted. Upload "${params.shloka}.png" into ${preImgCheck.folderPathLabel} before the next scheduled slot.`,
+          actionLabel: 'Open Drive Library',
+          actionType: 'upload_image',
+        }).catch(() => {});
+        throw new Error(
+          `Missing Shloka ${params.shloka} image in ${preImgCheck.folderPathLabel}. Stopped before TTS so zero quota is wasted and no empty video is created.`
+        );
       }
     }
 
@@ -1146,6 +1237,7 @@ export async function runScheduledSlotVideo(params: {
           runner: params.runner,
           targetScheduledDate: params.slotDate,
           targetScheduledTime: params.slotTime,
+          requireExistingImage: true,
         });
 
         const nextSh = sh + 1;

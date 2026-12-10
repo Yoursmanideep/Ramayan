@@ -559,6 +559,52 @@ export async function uploadFileToDriveResumable(
   return uploaded;
 }
 
+export async function updateDriveFileContent(
+  accessToken: string,
+  fileId: string,
+  filePath: string,
+  mimeType: string
+): Promise<{ id: string; name: string; webViewLink?: string }> {
+  const stat = fs.statSync(filePath);
+  if (!stat.isFile() || stat.size <= 0) {
+    throw new Error(`Cannot update missing or empty file: ${filePath}`);
+  }
+  const stream = fs.createReadStream(filePath);
+  const res = await fetch(
+    `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(fileId)}?uploadType=media&fields=id,name,webViewLink&supportsAllDrives=true`,
+    {
+      method: 'PATCH',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Length': String(stat.size),
+        'Content-Type': mimeType,
+      },
+      // @ts-expect-error Node fetch supports duplex streams
+      duplex: 'half',
+      body: stream as unknown as BodyInit,
+    }
+  );
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`Google Drive update failed (${res.status}): ${errText.slice(0, 200)}`);
+  }
+  return (await res.json()) as { id: string; name: string; webViewLink?: string };
+}
+
+export async function trashDriveItem(accessToken: string, itemId: string): Promise<void> {
+  await fetchWithRetry(
+    `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(itemId)}?supportsAllDrives=true`,
+    {
+      method: 'PATCH',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ trashed: true }),
+    }
+  ).catch(() => {});
+}
+
 export async function findOrCreateDriveSubfolder(
   accessToken: string,
   parentFolderId: string,

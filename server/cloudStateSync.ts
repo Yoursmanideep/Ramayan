@@ -15,6 +15,8 @@ import {
   autoDiscoverVideoAutomationFolders,
   findOrCreateDriveSubfolder,
   listDriveFolderChildren,
+  trashDriveItem,
+  updateDriveFileContent,
   uploadFileToDriveResumable,
   type DriveAuthManager,
 } from './driveClient';
@@ -205,7 +207,20 @@ export async function backupCloudStateToDrive(accessToken: string, force = false
   try {
     const tmpFile = path.join(tmpDir, CLOUD_STATE_FILENAME);
     await fs.writeFile(tmpFile, JSON.stringify(snapshot, null, 2), 'utf8');
-    await uploadFileToDriveResumable(accessToken, stateFolder.id, tmpFile, CLOUD_STATE_FILENAME, 'application/json');
+
+    const existing = (await listDriveFolderChildren(accessToken, stateFolder.id).catch(() => []))
+      .filter((f) => f.name.trim() === CLOUD_STATE_FILENAME)
+      .sort((a, b) => Date.parse(b.modifiedTime || '') - Date.parse(a.modifiedTime || ''));
+
+    if (existing.length > 0) {
+      await updateDriveFileContent(accessToken, existing[0].id, tmpFile, 'application/json');
+      // Prune older duplicate copies of studio_state.json
+      for (const stale of existing.slice(1)) {
+        await trashDriveItem(accessToken, stale.id);
+      }
+    } else {
+      await uploadFileToDriveResumable(accessToken, stateFolder.id, tmpFile, CLOUD_STATE_FILENAME, 'application/json');
+    }
     lastBackupAt = Date.now();
     return true;
   } finally {
@@ -227,7 +242,9 @@ export async function restoreCloudStateFromDrive(accessToken: string): Promise<b
   if (!stateFolder) return false;
 
   const stateFiles = await listDriveFolderChildren(accessToken, stateFolder.id);
-  const snapshotFile = stateFiles.find((f) => f.name.trim() === CLOUD_STATE_FILENAME);
+  const snapshotFile = stateFiles
+    .filter((f) => f.name.trim() === CLOUD_STATE_FILENAME)
+    .sort((a, b) => Date.parse(b.modifiedTime || '') - Date.parse(a.modifiedTime || ''))[0];
   if (!snapshotFile) return false;
 
   const res = await fetch(

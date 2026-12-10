@@ -49,7 +49,7 @@ export function getDefaultDailySchedulerSettings(): DailySchedulerSettings {
   return {
     enabled: false,
     slotsIst: ['09:00', '15:00', '19:00'],
-    leadMinutes: 120,
+    leadMinutes: 60,
     voiceName: 'Kore',
     durationMinutes: 5,
   };
@@ -67,7 +67,7 @@ export function getDailySchedulerSettings(): DailySchedulerSettings {
   return {
     ...cfg,
     slotsIst: validSlots.length > 0 ? validSlots : ['09:00', '15:00', '19:00'],
-    leadMinutes: Math.max(15, Math.min(360, Number(cfg.leadMinutes) || 120)),
+    leadMinutes: Math.max(15, Math.min(360, Number(cfg.leadMinutes) || 60)),
   };
 }
 
@@ -86,7 +86,7 @@ export function saveDailySchedulerSettings(
     ...cur,
     ...patch,
     slotsIst: nextSlots.length > 0 ? nextSlots : cur.slotsIst,
-    leadMinutes: Math.max(15, Math.min(360, Number(patch.leadMinutes ?? cur.leadMinutes) || 120)),
+    leadMinutes: Math.max(15, Math.min(360, Number(patch.leadMinutes ?? cur.leadMinutes) || 60)),
   });
 }
 
