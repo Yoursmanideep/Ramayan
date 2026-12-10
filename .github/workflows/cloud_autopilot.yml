@@ -1,15 +1,15 @@
 name: Ramayana Cloud 24-7 Serverless Autopilot
 
 # Runs 100% on GitHub's cloud servers at $0 cost even when your laptop is OFF (no Hugging Face required).
-# Triggers 2 hours before 9:00 AM, 3:00 PM, and 7:00 PM IST daily.
+# Triggers strictly 1 hour before 9:00 AM, 3:00 PM, and 7:00 PM IST daily (max 3/day anti-spam schedule).
 on:
   schedule:
-    # 7:00 AM IST = 01:30 UTC (prepares 9:00 AM IST episode)
-    - cron: '30 1 * * *'
-    # 1:00 PM IST = 07:30 UTC (prepares 3:00 PM IST episode)
-    - cron: '30 7 * * *'
-    # 5:00 PM IST = 11:30 UTC (prepares 7:00 PM IST episode)
-    - cron: '30 11 * * *'
+    # 8:00 AM IST = 02:30 UTC (1 hour before 9:00 AM IST slot)
+    - cron: '30 2 * * *'
+    # 2:00 PM IST = 08:30 UTC (1 hour before 3:00 PM IST slot)
+    - cron: '30 8 * * *'
+    # 6:00 PM IST = 12:30 UTC (1 hour before 7:00 PM IST slot)
+    - cron: '30 12 * * *'
   workflow_dispatch:
     inputs:
       slot:
