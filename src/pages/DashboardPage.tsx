@@ -245,7 +245,7 @@ export function DashboardPage({
   const [slot1Draft, setSlot1Draft] = useState('09:00');
   const [slot2Draft, setSlot2Draft] = useState('15:00');
   const [slot3Draft, setSlot3Draft] = useState('19:00');
-  const [leadMinutesDraft, setLeadMinutesDraft] = useState<number>(120);
+  const [leadMinutesDraft, setLeadMinutesDraft] = useState<number>(60);
   const [slotsInitialized, setSlotsInitialized] = useState(false);
 
   // Quick Shloka Image Upload directly into IMAGES/<Kanda>/Sarga X/
@@ -279,7 +279,7 @@ export function DashboardPage({
           setSlot1Draft(s[0] || '09:00');
           setSlot2Draft(s[1] || '15:00');
           setSlot3Draft(s[2] || '19:00');
-          setLeadMinutesDraft(data.scheduler.settings.leadMinutes || 120);
+          setLeadMinutesDraft(data.scheduler.settings.leadMinutes || 60);
         }
       }
     } catch {
@@ -1101,7 +1101,7 @@ export function DashboardPage({
                   24/7 Daily 3-Video Auto-Scheduler
                 </h2>
                 <p className="text-[11px] text-[#9494B0]">
-                  Wakes {scheduler?.settings.leadMinutes ?? 120} min before publish · Auto-increments Kanda · Sarga · Shloka
+                  Wakes {scheduler?.settings.leadMinutes ?? 60} min before publish · Auto-increments Kanda · Sarga · Shloka
                 </p>
               </div>
             </div>
