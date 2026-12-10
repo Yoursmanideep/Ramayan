@@ -1,22 +1,63 @@
-import { useState } from 'react';
-import { Eye, RotateCcw, Save } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { BookmarkCheck, Eye, KeyRound, RotateCcw, Save } from 'lucide-react';
 import type { GeneralSettings, StudioConfig } from '../shared/types';
 
 interface GeneralSettingsPageProps {
   config: StudioConfig;
   onSaveConfig: (next: StudioConfig) => Promise<void>;
-  onResetDefaults: () => Promise<StudioConfig>;
+  onSaveAsDefaults: (next: StudioConfig) => Promise<void>;
+  onResetDefaults: (mode?: 'custom' | 'factory') => Promise<StudioConfig>;
 }
 
 export function GeneralSettingsPage({
   config,
   onSaveConfig,
+  onSaveAsDefaults,
   onResetDefaults,
 }: GeneralSettingsPageProps) {
   const [settings, setSettings] = useState<GeneralSettings>(config.generalSettings);
   const [showPreview, setShowPreview] = useState(false);
   const [saving, setSaving] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [geminiKeyInput, setGeminiKeyInput] = useState('');
+  const [geminiKeyInfo, setGeminiKeyInfo] = useState<{
+    configured: boolean;
+    source: string;
+    masked: string | null;
+  } | null>(null);
+  const [geminiKeyNotice, setGeminiKeyNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch('/api/secrets/gemini-key')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data) setGeminiKeyInfo(data);
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleSaveGeminiKey = async () => {
+    setGeminiKeyNotice(null);
+    const res = await fetch('/api/secrets/gemini-key', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ apiKey: geminiKeyInput.trim() }),
+    });
+    const data = await res.json();
+    if (res.ok) {
+      setGeminiKeyInfo({
+        configured: Boolean(data.configured),
+        source: data.source || 'database',
+        masked: data.masked || null,
+      });
+      setGeminiKeyInput('');
+      setGeminiKeyNotice(
+        data.configured
+          ? 'Gemini API Key saved to SQLite and activated for Stage 1 & Stage 3 immediately.'
+          : 'Cleared database Gemini API Key override (using .env if set).'
+      );
+    }
+  };
 
   const updateField = <K extends keyof GeneralSettings>(key: K, value: GeneralSettings[K]) => {
     setSettings((prev) => ({ ...prev, [key]: value }));
@@ -34,12 +75,23 @@ export function GeneralSettingsPage({
     }
   };
 
+  const handleSaveDefaults = async () => {
+    setSaving(true);
+    setStatusMessage(null);
+    try {
+      await onSaveAsDefaults({ ...config, generalSettings: settings });
+      setStatusMessage('Saved current export & pipeline settings as your personal default.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const handleReset = async () => {
     setSaving(true);
     try {
-      const fresh = await onResetDefaults();
+      const fresh = await onResetDefaults('custom');
       setSettings(fresh.generalSettings);
-      setStatusMessage('Restored default export and automation settings.');
+      setStatusMessage('Restored saved default export and automation settings.');
     } finally {
       setSaving(false);
     }
@@ -47,14 +99,14 @@ export function GeneralSettingsPage({
 
   return (
     <div className="space-y-8">
-      <section className="flex flex-col justify-between gap-4 rounded-xl border border-[#242A38] bg-[#141821] p-6 sm:flex-row sm:items-center">
+      <section className="flex flex-col justify-between gap-4 rounded-xl border border-[#1F1F2E] bg-[#0C0C12] p-6 sm:flex-row sm:items-center">
         <div>
           <h1 className="font-display text-xl font-semibold text-[#F8FAFC]">
             General Render &amp; Pipeline Settings
           </h1>
           <p className="mt-1 text-sm text-[#94A3B8]">
-            Saved settings persist across sessions and apply automatically to every future queued
-            video.
+            Saved settings persist in SQLite and apply automatically to every batch-discovered
+            project.
           </p>
         </div>
 
@@ -62,7 +114,7 @@ export function GeneralSettingsPage({
           <button
             type="button"
             onClick={() => setShowPreview((p) => !p)}
-            className="inline-flex items-center gap-2 rounded-lg border border-[#2D3548] bg-[#1A202C] px-3.5 py-2 text-sm font-medium text-[#CBD5E1] hover:bg-[#242A38]"
+            className="inline-flex items-center gap-2 rounded-lg border border-[#242438] bg-[#141420] px-3.5 py-2 text-sm font-medium text-[#CBD5E1] hover:bg-[#1F1F2E]"
           >
             <Eye className="h-4 w-4" />
             <span>{showPreview ? 'Hide Preview' : 'Preview Settings'}</span>
@@ -71,16 +123,25 @@ export function GeneralSettingsPage({
             type="button"
             disabled={saving}
             onClick={handleReset}
-            className="inline-flex items-center gap-2 rounded-lg border border-[#2D3548] bg-[#1A202C] px-3.5 py-2 text-sm font-medium text-[#CBD5E1] hover:bg-[#242A38]"
+            className="inline-flex items-center gap-2 rounded-lg border border-[#242438] bg-[#141420] px-3 py-2 text-xs font-medium text-[#CBD5E1] hover:bg-[#1F1F2E]"
           >
-            <RotateCcw className="h-4 w-4" />
+            <RotateCcw className="h-3.5 w-3.5" />
             <span>Restore Defaults</span>
           </button>
           <button
             type="button"
             disabled={saving}
+            onClick={handleSaveDefaults}
+            className="inline-flex items-center gap-2 rounded-lg border border-purple-500/40 bg-purple-600/20 px-3 py-2 text-xs font-medium text-purple-200 hover:bg-purple-600/30"
+          >
+            <BookmarkCheck className="h-3.5 w-3.5" />
+            <span>Save as My Default</span>
+          </button>
+          <button
+            type="button"
+            disabled={saving}
             onClick={handleSave}
-            className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-lg bg-purple-600 px-4 py-2 text-sm font-semibold text-white hover:bg-purple-500 disabled:opacity-50"
           >
             <Save className="h-4 w-4" />
             <span>{saving ? 'Saving...' : 'Save Settings'}</span>
@@ -99,17 +160,49 @@ export function GeneralSettingsPage({
         </div>
       )}
 
-      {!statusMessage && config.lastSavedAt && (
-        <div className="text-right font-mono text-xs tabular-nums text-[#64748B]">
-          Last saved: {new Date(config.lastSavedAt).toLocaleString()}
-        </div>
-      )}
-
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <section className="space-y-4 rounded-xl border border-[#242A38] bg-[#141821] p-6">
+        <section className="space-y-4 rounded-xl border border-[#1F1F2E] bg-[#0C0C12] p-6">
           <h2 className="text-base font-semibold text-[#F1F5F9]">Image &amp; Video Export</h2>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="gen-engine" className="block text-xs font-medium text-[#94A3B8]">
+                Render Engine
+              </label>
+              <select
+                id="gen-engine"
+                value={settings.executionMode}
+                onChange={(e) =>
+                  updateField(
+                    'executionMode',
+                    e.target.value as GeneralSettings['executionMode']
+                  )
+                }
+                className="mt-1.5 w-full rounded-lg border border-[#242438] bg-[#0A0A10] px-3 py-2 text-sm text-[#F8FAFC]"
+              >
+                <option value="ffmpeg">Local Python + FFmpeg (Automated)</option>
+                <option value="resolve">DaVinci Resolve External Worker</option>
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="gen-quality" className="block text-xs font-medium text-[#94A3B8]">
+                Render Quality
+              </label>
+              <select
+                id="gen-quality"
+                value={settings.renderQuality}
+                onChange={(e) =>
+                  updateField('renderQuality', e.target.value as GeneralSettings['renderQuality'])
+                }
+                className="mt-1.5 w-full rounded-lg border border-[#242438] bg-[#0A0A10] px-3 py-2 text-sm text-[#F8FAFC]"
+              >
+                <option value="master">Master (CRF 16 H.264)</option>
+                <option value="high">High (CRF 18 Recommended)</option>
+                <option value="medium">Medium (CRF 23 Fast Upload)</option>
+              </select>
+            </div>
+
             <div>
               <label htmlFor="gen-scaling" className="block text-xs font-medium text-[#94A3B8]">
                 Image Scaling Mode
@@ -123,7 +216,7 @@ export function GeneralSettingsPage({
                     e.target.value as GeneralSettings['imageScalingMode']
                   )
                 }
-                className="mt-1.5 w-full rounded-lg border border-[#2D3548] bg-[#10131A] px-3 py-2 text-sm text-[#F8FAFC]"
+                className="mt-1.5 w-full rounded-lg border border-[#242438] bg-[#0A0A10] px-3 py-2 text-sm text-[#F8FAFC]"
               >
                 <option value="fit">Scale Entire Image to Fit</option>
                 <option value="fill">Scale Full Frame with Crop</option>
@@ -145,7 +238,7 @@ export function GeneralSettingsPage({
                     e.target.value as GeneralSettings['imagePositioning']
                   )
                 }
-                className="mt-1.5 w-full rounded-lg border border-[#2D3548] bg-[#10131A] px-3 py-2 text-sm text-[#F8FAFC]"
+                className="mt-1.5 w-full rounded-lg border border-[#242438] bg-[#0A0A10] px-3 py-2 text-sm text-[#F8FAFC]"
               >
                 <option value="center">Center</option>
                 <option value="top">Top Aligned</option>
@@ -167,8 +260,9 @@ export function GeneralSettingsPage({
                     e.target.value as GeneralSettings['videoResolution']
                   )
                 }
-                className="mt-1.5 w-full rounded-lg border border-[#2D3548] bg-[#10131A] px-3 py-2 font-mono text-sm text-[#F8FAFC]"
+                className="mt-1.5 w-full rounded-lg border border-[#242438] bg-[#0A0A10] px-3 py-2 font-mono text-sm text-[#F8FAFC]"
               >
+                <option value="2048x1152">2048x1152 (2K 16:9 — Matches DRP)</option>
                 <option value="1920x1080">1920x1080 (Full HD)</option>
                 <option value="3840x2160">3840x2160 (4K UHD)</option>
                 <option value="1280x720">1280x720 (HD)</option>
@@ -185,50 +279,19 @@ export function GeneralSettingsPage({
                 onChange={(e) =>
                   updateField('frameRate', Number(e.target.value) as GeneralSettings['frameRate'])
                 }
-                className="mt-1.5 w-full rounded-lg border border-[#2D3548] bg-[#10131A] px-3 py-2 font-mono text-sm tabular-nums text-[#F8FAFC]"
+                className="mt-1.5 w-full rounded-lg border border-[#242438] bg-[#0A0A10] px-3 py-2 font-mono text-sm tabular-nums text-[#F8FAFC]"
               >
-                <option value={24}>24 fps</option>
+                <option value={24}>24 fps (Matches DRP)</option>
                 <option value={25}>25 fps</option>
                 <option value={30}>30 fps</option>
                 <option value={60}>60 fps</option>
               </select>
             </div>
-
-            <div>
-              <label htmlFor="gen-quality" className="block text-xs font-medium text-[#94A3B8]">
-                Render Quality
-              </label>
-              <select
-                id="gen-quality"
-                value={settings.renderQuality}
-                onChange={(e) =>
-                  updateField('renderQuality', e.target.value as GeneralSettings['renderQuality'])
-                }
-                className="mt-1.5 w-full rounded-lg border border-[#2D3548] bg-[#10131A] px-3 py-2 text-sm text-[#F8FAFC]"
-              >
-                <option value="master">Master (High Bitrate H.264)</option>
-                <option value="high">High (Recommended MP4)</option>
-                <option value="medium">Medium (Fast Upload)</option>
-              </select>
-            </div>
-
-            <div>
-              <label htmlFor="gen-format" className="block text-xs font-medium text-[#94A3B8]">
-                Export Format
-              </label>
-              <input
-                id="gen-format"
-                type="text"
-                readOnly
-                value={settings.exportFormat.toUpperCase()}
-                className="mt-1.5 w-full rounded-lg border border-[#242A38] bg-[#0D1016] px-3 py-2 font-mono text-sm text-[#94A3B8]"
-              />
-            </div>
           </div>
         </section>
 
-        <section className="space-y-4 rounded-xl border border-[#242A38] bg-[#141821] p-6">
-          <h2 className="text-base font-semibold text-[#F1F5F9]">Audio, Naming &amp; Polling</h2>
+        <section className="space-y-4 rounded-xl border border-[#1F1F2E] bg-[#0C0C12] p-6">
+          <h2 className="text-base font-semibold text-[#F1F5F9]">Audio &amp; Drive Monitoring</h2>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
@@ -241,7 +304,7 @@ export function GeneralSettingsPage({
                 onChange={(e) =>
                   updateField('audioCodec', e.target.value as GeneralSettings['audioCodec'])
                 }
-                className="mt-1.5 w-full rounded-lg border border-[#2D3548] bg-[#10131A] px-3 py-2 font-mono text-sm uppercase text-[#F8FAFC]"
+                className="mt-1.5 w-full rounded-lg border border-[#242438] bg-[#0A0A10] px-3 py-2 font-mono text-sm uppercase text-[#F8FAFC]"
               >
                 <option value="aac">AAC</option>
                 <option value="pcm">Linear PCM</option>
@@ -261,7 +324,7 @@ export function GeneralSettingsPage({
                     Number(e.target.value) as GeneralSettings['audioSampleRate']
                   )
                 }
-                className="mt-1.5 w-full rounded-lg border border-[#2D3548] bg-[#10131A] px-3 py-2 font-mono text-sm tabular-nums text-[#F8FAFC]"
+                className="mt-1.5 w-full rounded-lg border border-[#242438] bg-[#0A0A10] px-3 py-2 font-mono text-sm tabular-nums text-[#F8FAFC]"
               >
                 <option value={48000}>48000 Hz</option>
                 <option value={44100}>44100 Hz</option>
@@ -281,7 +344,7 @@ export function GeneralSettingsPage({
                     Number(e.target.value) as GeneralSettings['audioBitrateKbps']
                   )
                 }
-                className="mt-1.5 w-full rounded-lg border border-[#2D3548] bg-[#10131A] px-3 py-2 font-mono text-sm tabular-nums text-[#F8FAFC]"
+                className="mt-1.5 w-full rounded-lg border border-[#242438] bg-[#0A0A10] px-3 py-2 font-mono text-sm tabular-nums text-[#F8FAFC]"
               >
                 <option value={320}>320 kbps</option>
                 <option value={256}>256 kbps</option>
@@ -300,38 +363,118 @@ export function GeneralSettingsPage({
                 max={3600}
                 value={settings.autoPollIntervalSec}
                 onChange={(e) => updateField('autoPollIntervalSec', Number(e.target.value))}
-                className="mt-1.5 w-full rounded-lg border border-[#2D3548] bg-[#10131A] px-3 py-2 font-mono text-sm tabular-nums text-[#F8FAFC]"
+                className="mt-1.5 w-full rounded-lg border border-[#242438] bg-[#0A0A10] px-3 py-2 font-mono text-sm tabular-nums text-[#F8FAFC]"
               />
+            </div>
+
+            <div>
+              <label htmlFor="gen-stability" className="block text-xs font-medium text-[#94A3B8]">
+                Upload Stability Wait (sec)
+              </label>
+              <input
+                id="gen-stability"
+                type="number"
+                min={0}
+                max={300}
+                value={settings.uploadStabilitySec}
+                onChange={(e) => updateField('uploadStabilitySec', Number(e.target.value))}
+                className="mt-1.5 w-full rounded-lg border border-[#242438] bg-[#0A0A10] px-3 py-2 font-mono text-sm tabular-nums text-[#F8FAFC]"
+              />
+            </div>
+
+            <div className="flex items-center pt-5">
+              <label className="inline-flex items-center gap-2 text-xs text-[#E2E8F0]">
+                <input
+                  type="checkbox"
+                  checked={settings.autoMonitorEnabled}
+                  onChange={(e) => updateField('autoMonitorEnabled', e.target.checked)}
+                  className="rounded border-[#242438] bg-[#0A0A10]"
+                />
+                <span>Auto-monitor INCOMING/ on startup</span>
+              </label>
             </div>
 
             <div className="sm:col-span-2">
               <label htmlFor="gen-naming" className="block text-xs font-medium text-[#94A3B8]">
-                Output Naming Convention
+                Output Video Naming
               </label>
-              <input
+              <select
                 id="gen-naming"
-                type="text"
-                readOnly
                 value={settings.outputNamingConvention}
-                className="mt-1.5 w-full rounded-lg border border-[#242A38] bg-[#0D1016] px-3 py-2 font-mono text-xs text-[#CBD5E1]"
-              />
-              <div className="mt-1 text-xs text-[#64748B]">
-                Example: S1_Sh3.png produces S1_Sh3_Project.drp and S1_Sh3_Final.mp4.
-              </div>
+                onChange={(e) =>
+                  updateField(
+                    'outputNamingConvention',
+                    e.target.value as GeneralSettings['outputNamingConvention']
+                  )
+                }
+                className="mt-1.5 w-full rounded-lg border border-[#242438] bg-[#0A0A10] px-3 py-2 font-mono text-xs text-[#F8FAFC]"
+              >
+                <option value="{srtName}.mp4">{'{srtName}.mp4'} (Match SRT filename — Recommended)</option>
+                <option value="{projectName}.mp4">{'{projectName}.mp4'} (Match INCOMING subfolder name)</option>
+              </select>
             </div>
           </div>
         </section>
       </div>
 
+      {/* Gemini API Key Secret Management (Stage 1 Audio & Stage 3 YouTube Telugu AI) */}
+      <section className="rounded-xl border border-[#1F1F2E] bg-[#0C0C12] p-6 space-y-3">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-sm font-semibold text-[#F8FAFC] flex items-center gap-2">
+              <KeyRound className="h-4 w-4 text-purple-400" />
+              <span>Gemini API Key (Script, Voice-Over TTS &amp; Telugu Synthesis)</span>
+            </h2>
+            <p className="text-xs text-[#94A3B8] mt-0.5">
+              Stored locally in SQLite so Stage 1 (Audio Generator) and Stage 3 (YouTube Telugu metadata) stay active across Windows reboots.
+            </p>
+          </div>
+          {geminiKeyInfo && (
+            <span
+              className={`rounded-full px-2.5 py-1 text-xs font-medium ${
+                geminiKeyInfo.configured
+                  ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+                  : 'bg-purple-500/15 text-purple-300 border border-purple-500/30'
+              }`}
+            >
+              {geminiKeyInfo.configured
+                ? `Configured (${geminiKeyInfo.masked ?? geminiKeyInfo.source})`
+                : 'Not configured'}
+            </span>
+          )}
+        </div>
+
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <input
+            type="password"
+            value={geminiKeyInput}
+            onChange={(e) => setGeminiKeyInput(e.target.value)}
+            placeholder="Paste Gemini API Key (AIza...) to save in SQLite"
+            className="flex-1 rounded-lg border border-[#242438] bg-[#0A0A10] px-3 py-2 font-mono text-xs text-[#F8FAFC]"
+          />
+          <button
+            type="button"
+            onClick={() => void handleSaveGeminiKey()}
+            className="rounded-lg bg-purple-600 px-4 py-2 text-xs font-semibold text-white hover:bg-purple-500 whitespace-nowrap"
+          >
+            Save Gemini Key
+          </button>
+        </div>
+
+        {geminiKeyNotice && (
+          <div className="text-xs text-emerald-300">{geminiKeyNotice}</div>
+        )}
+      </section>
+
       {showPreview && (
-        <section className="rounded-xl border border-blue-500/30 bg-[#11151E] p-6">
-          <h3 className="text-sm font-semibold text-blue-300">Active Configuration Snapshot</h3>
+        <section className="rounded-xl border border-purple-500/30 bg-[#11151E] p-6">
+          <h3 className="text-sm font-semibold text-purple-300">Active Configuration Snapshot</h3>
           <pre className="mt-3 overflow-x-auto font-mono text-xs text-[#CBD5E1]">
             {JSON.stringify(
               {
                 generalSettings: settings,
+                layerSettings: config.layerSettings,
                 driveFolders: config.driveFolders,
-                templateTimeline: `${config.templateMapping.projectName} -> ${config.templateMapping.timelineName}`,
                 subtitleFont: `${config.subtitleSettings.fontFamily} ${config.subtitleSettings.fontSize}px`,
               },
               null,

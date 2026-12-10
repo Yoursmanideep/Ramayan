@@ -49,9 +49,9 @@ export function JobsPage({ mode, jobs, onRetryJob, onCancelJob }: JobsPageProps)
 
   const subtitle =
     mode === 'queue'
-      ? 'Tracks every active and queued render stage from validation through Google Drive upload.'
+      ? 'Tracks active and queued projects sequentially from INCOMING/ validation through local FFmpeg rendering and COMPLETED/ upload.'
       : mode === 'completed'
-        ? 'Verified DaVinci Resolve .drp project files and rendered MP4 outputs uploaded to Google Drive.'
+        ? 'Verified MP4 outputs uploaded to Google Drive COMPLETED/.'
         : 'Preserved inputs and full diagnostic logs for jobs that stopped or failed validation.';
 
   const handleConfirm = async () => {
@@ -67,7 +67,7 @@ export function JobsPage({ mode, jobs, onRetryJob, onCancelJob }: JobsPageProps)
 
   return (
     <div className="space-y-6">
-      <section className="rounded-xl border border-[#242A38] bg-[#141821] p-6">
+      <section className="rounded-xl border border-[#1F1F2E] bg-[#0C0C12] p-6">
         <h1 className="font-display text-xl font-semibold text-[#F8FAFC]">{heading}</h1>
         <p className="mt-1 text-sm text-[#94A3B8]">{subtitle}</p>
 
@@ -85,7 +85,7 @@ export function JobsPage({ mode, jobs, onRetryJob, onCancelJob }: JobsPageProps)
       </section>
 
       {filtered.length === 0 ? (
-        <section className="rounded-xl border border-[#242A38] bg-[#141821] p-10 text-center text-sm text-[#64748B]">
+        <section className="rounded-xl border border-[#1F1F2E] bg-[#0C0C12] p-10 text-center text-sm text-[#64748B]">
           {mode === 'queue'
             ? 'No active or queued jobs. Inspect and queue a 3-file input set from Input Files.'
             : mode === 'completed'
@@ -99,7 +99,7 @@ export function JobsPage({ mode, jobs, onRetryJob, onCancelJob }: JobsPageProps)
             return (
               <article
                 key={job.id}
-                className="rounded-xl border border-[#242A38] bg-[#141821] p-5"
+                className="rounded-xl border border-[#1F1F2E] bg-[#0C0C12] p-5"
               >
                 <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
                   <div className="space-y-1.5">
@@ -111,7 +111,7 @@ export function JobsPage({ mode, jobs, onRetryJob, onCancelJob }: JobsPageProps)
                             ? 'text-emerald-400'
                             : job.status === 'Failed'
                               ? 'text-red-400'
-                              : 'text-blue-400'
+                              : 'text-purple-400'
                         }`}
                       >
                         {job.status}
@@ -126,7 +126,10 @@ export function JobsPage({ mode, jobs, onRetryJob, onCancelJob }: JobsPageProps)
                     <div className="flex flex-wrap gap-x-3 gap-y-1 pt-1 text-xs text-[#64748B]">
                       <span>Inputs: {job.imageFile.name} · {job.audioFile.name} · {job.srtFile.name}</span>
                       <span>·</span>
-                      <span>Outputs: {job.outputDrpName} · {job.outputMp4Name}</span>
+                      <span>
+                        Output: {job.outputMp4Name}
+                        {job.outputDrpName ? ` · ${job.outputDrpName}` : ''}
+                      </span>
                     </div>
 
                     <div className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-xs tabular-nums text-[#64748B]">
@@ -149,7 +152,7 @@ export function JobsPage({ mode, jobs, onRetryJob, onCancelJob }: JobsPageProps)
                         href={job.outputMp4Url}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-500"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-purple-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-purple-500"
                       >
                         <span>MP4 in Drive</span>
                         <ExternalLink className="h-3.5 w-3.5" />
@@ -160,7 +163,7 @@ export function JobsPage({ mode, jobs, onRetryJob, onCancelJob }: JobsPageProps)
                         href={job.outputDrpUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#2D3548] bg-[#1A202C] px-3 py-1.5 text-xs font-medium text-[#E2E8F0] hover:bg-[#242A38]"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#242438] bg-[#141420] px-3 py-1.5 text-xs font-medium text-[#E2E8F0] hover:bg-[#1F1F2E]"
                       >
                         <span>.drp in Drive</span>
                         <ExternalLink className="h-3.5 w-3.5" />
@@ -170,7 +173,7 @@ export function JobsPage({ mode, jobs, onRetryJob, onCancelJob }: JobsPageProps)
                       <button
                         type="button"
                         onClick={() => setConfirmAction({ type: 'retry', job })}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-500"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-purple-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-purple-500"
                       >
                         <RotateCw className="h-3.5 w-3.5" />
                         <span>Retry Job</span>
@@ -189,7 +192,7 @@ export function JobsPage({ mode, jobs, onRetryJob, onCancelJob }: JobsPageProps)
                     <button
                       type="button"
                       onClick={() => setExpandedLogsId(logsOpen ? null : job.id)}
-                      className="rounded-lg border border-[#2D3548] bg-[#1A202C] px-3 py-1.5 text-xs font-medium text-[#CBD5E1] hover:bg-[#242A38]"
+                      className="rounded-lg border border-[#242438] bg-[#141420] px-3 py-1.5 text-xs font-medium text-[#CBD5E1] hover:bg-[#1F1F2E]"
                     >
                       {logsOpen ? 'Hide Logs' : `Logs (${job.logs.length})`}
                     </button>
@@ -213,19 +216,19 @@ export function JobsPage({ mode, jobs, onRetryJob, onCancelJob }: JobsPageProps)
                 )}
 
                 {logsOpen && (
-                  <div className="mt-4 space-y-1.5 rounded-lg border border-[#242A38] bg-[#0D1016] p-3.5 font-mono text-xs">
+                  <div className="mt-4 space-y-1.5 rounded-lg border border-[#1F1F2E] bg-[#0D1016] p-3.5 font-mono text-xs">
                     {job.logs.map((entry, idx) => (
                       <div key={`${entry.timestamp}-${idx}`} className="flex gap-2.5">
                         <span className="shrink-0 tabular-nums text-[#64748B]">
                           {new Date(entry.timestamp).toLocaleTimeString()}
                         </span>
-                        <span className="shrink-0 text-blue-400">[{entry.stage}]</span>
+                        <span className="shrink-0 text-purple-400">[{entry.stage}]</span>
                         <span
                           className={
                             entry.level === 'error'
                               ? 'text-red-300'
                               : entry.level === 'warn'
-                                ? 'text-amber-300'
+                                ? 'text-purple-300'
                                 : 'text-[#CBD5E1]'
                           }
                         >

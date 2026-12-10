@@ -3,19 +3,25 @@ import {
   AlertCircle,
   CheckCircle2,
   FolderOpen,
+  FolderSearch,
   RefreshCw,
   Upload,
 } from 'lucide-react';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { DriveBrowserModal } from '../components/DriveBrowserModal';
 import { GoogleSignInButton } from '../components/GoogleSignInButton';
-import { queueJob, scanDriveInputFolder } from '../services/apiClient';
+import {
+  discoverDriveStructure,
+  queueJob,
+  triggerMonitorScan,
+} from '../services/apiClient';
 import { classifyInputFileRole, formatBytes, validateInputFileSet } from '../shared/inputValidator';
 import { parseAndValidateSrt } from '../shared/srtParser';
 import { calculateTimelinePlan, deriveOutputNames, formatTimecode } from '../shared/timelineRules';
 import type {
   DriveFolderMapping,
   DriveItemRef,
+  DriveMonitorStatus,
   InputFileMeta,
   InputValidationResult,
   JobRecord,
@@ -25,15 +31,25 @@ import type {
 
 interface InputFilesPageProps {
   config: StudioConfig;
+  monitor: DriveMonitorStatus | null;
   driveConnected: boolean;
   driveUserEmail: string | null;
   onSignInDrive: () => Promise<void>;
   onSignOutDrive: () => Promise<void>;
   onUpdateFolders: (folders: DriveFolderMapping) => Promise<void>;
+  onConfigReplaced: (nextConfig: StudioConfig) => void;
+  onRefresh: () => Promise<void>;
   onJobQueued: (job: JobRecord) => void;
 }
 
-type FolderSlotKey = keyof DriveFolderMapping;
+type FolderSlotKey =
+  | 'mainFolder'
+  | 'introFolder'
+  | 'outroFolder'
+  | 'layerFolder'
+  | 'inputFolder'
+  | 'completedFolder'
+  | 'archiveFolder';
 
 const FOLDER_SLOTS: Array<{
   key: FolderSlotKey;
@@ -43,49 +59,58 @@ const FOLDER_SLOTS: Array<{
 }> = [
   {
     key: 'mainFolder',
-    label: 'Main Automation Folder',
+    label: 'Root Folder (VIDEO_AUTOMATION/)',
     mode: 'folder',
-    hint: 'Top-level Google Drive folder containing your episode workflow.',
+    hint: 'Select your root VIDEO_AUTOMATION folder to auto-map STATIC, LAYER, INCOMING, and COMPLETED.',
+  },
+  {
+    key: 'introFolder',
+    label: 'STATIC / intro Folder',
+    mode: 'folder',
+    hint: 'Must contain one intro video (e.g. intro.mp4) played once at 00:00.',
+  },
+  {
+    key: 'outroFolder',
+    label: 'STATIC / outro Folder',
+    mode: 'folder',
+    hint: 'Must contain one silent outro video (e.g. outro1.mp4) appended after main audio.',
+  },
+  {
+    key: 'layerFolder',
+    label: 'LAYER Folder',
+    mode: 'folder',
+    hint: 'Contains layer_audio.mp3 and layer_video.mp4 overlaid during the main image section.',
   },
   {
     key: 'inputFolder',
-    label: 'Input Folder',
+    label: 'INCOMING Folder (Auto-Monitored)',
     mode: 'folder',
-    hint: 'Must contain strictly 1 image, 1 main audio, and 1 SRT file.',
-  },
-  {
-    key: 'templateFile',
-    label: 'Original DaVinci Resolve Template (.drp)',
-    mode: 'drp',
-    hint: 'Preserved read-only; worker always edits a separate working copy.',
-  },
-  {
-    key: 'processingFolder',
-    label: 'Processing Folder',
-    mode: 'folder',
-    hint: 'Active working files during download and render stages.',
+    hint: 'Monitored continuously for project subfolders (project001/, project002/, ...).',
   },
   {
     key: 'completedFolder',
-    label: 'Completed Output Folder',
+    label: 'COMPLETED Output Folder',
     mode: 'folder',
-    hint: 'Destination for verified _Project.drp and _Final.mp4 outputs.',
+    hint: 'Receives finished <srtName>.mp4 videos rendered locally via FFmpeg.',
   },
   {
-    key: 'failedFolder',
-    label: 'Failed Jobs Folder',
+    key: 'archiveFolder',
+    label: 'ARCHIVED Folder (Post-Render Move)',
     mode: 'folder',
-    hint: 'Preserves inputs and logs when a render fails for safe retry.',
+    hint: 'Once a video completes, its INCOMING project folder is automatically moved here.',
   },
 ];
 
 export function InputFilesPage({
   config,
+  monitor,
   driveConnected,
   driveUserEmail,
   onSignInDrive,
   onSignOutDrive,
   onUpdateFolders,
+  onConfigReplaced,
+  onRefresh,
   onJobQueued,
 }: InputFilesPageProps) {
   const [browserTarget, setBrowserTarget] = useState<{
@@ -94,7 +119,9 @@ export function InputFilesPage({
     mode: 'folder' | 'drp';
   } | null>(null);
 
+  const [discovering, setDiscovering] = useState(false);
   const [scanningDrive, setScanningDrive] = useState(false);
+  const [driveMessage, setDriveMessage] = useState<string | null>(null);
   const [driveError, setDriveError] = useState<string | null>(null);
 
   const [files, setFiles] = useState<InputFileMeta[]>([]);
@@ -104,7 +131,7 @@ export function InputFilesPage({
   const [mainAudioDurationSec, setMainAudioDurationSec] = useState<number>(240);
   const [customJobName, setCustomJobName] = useState<string>('');
   const [allowRerun, setAllowRerun] = useState<boolean>(false);
-  const [duplicateJob, setDuplicateJob] = useState<JobRecord | null>(null);
+  const [duplicateJob] = useState<JobRecord | null>(null);
 
   const [queueError, setQueueError] = useState<string | null>(null);
   const [queueSuccess, setQueueSuccess] = useState<string | null>(null);
@@ -113,33 +140,70 @@ export function InputFilesPage({
 
   const handleSelectDriveItem = async (item: DriveItemRef) => {
     if (!browserTarget) return;
+    const key = browserTarget.key;
+    setBrowserTarget(null);
+    setDriveError(null);
+    setDriveMessage(null);
+
+    if (key === 'mainFolder') {
+      setDiscovering(true);
+      try {
+        const res = await discoverDriveStructure(item);
+        onConfigReplaced(res.config);
+        setDriveMessage(
+          res.warnings.length > 0
+            ? `Mapped VIDEO_AUTOMATION with notes: ${res.warnings.join(' ')}`
+            : `Auto-discovered STATIC/intro, STATIC/outro, LAYER, INCOMING, and COMPLETED inside "${item.name}".`
+        );
+        await onRefresh();
+      } catch (err) {
+        setDriveError(err instanceof Error ? err.message : 'Auto-discovery failed.');
+      } finally {
+        setDiscovering(false);
+      }
+      return;
+    }
+
     const nextFolders: DriveFolderMapping = {
       ...config.driveFolders,
-      [browserTarget.key]: item,
+      [key]: item,
     };
-    setBrowserTarget(null);
     await onUpdateFolders(nextFolders);
   };
 
-  const handleScanDriveFolder = async () => {
-    if (!config.driveFolders.inputFolder) {
-      setDriveError('Select an Input Folder first.');
-      return;
+  const handleAutoDiscoverCurrentRoot = async () => {
+    if (!config.driveFolders.mainFolder) return;
+    setDiscovering(true);
+    setDriveError(null);
+    setDriveMessage(null);
+    try {
+      const res = await discoverDriveStructure(config.driveFolders.mainFolder);
+      onConfigReplaced(res.config);
+      setDriveMessage(
+        res.warnings.length > 0
+          ? `Discovered with warnings: ${res.warnings.join(' ')}`
+          : 'All STATIC, LAYER, INCOMING, and COMPLETED folders mapped and verified.'
+      );
+      await onRefresh();
+    } catch (err) {
+      setDriveError(err instanceof Error ? err.message : 'Unable to auto-discover subfolders.');
+    } finally {
+      setDiscovering(false);
     }
+  };
+
+  const handleScanIncomingNow = async () => {
     setScanningDrive(true);
     setDriveError(null);
-    setQueueError(null);
-    setQueueSuccess(null);
-
+    setDriveMessage(null);
     try {
-      const result = await scanDriveInputFolder(config.driveFolders.inputFolder.id);
-      setFiles(result.files);
-      setValidation(result.validation);
-      setSrtValidation(result.srtValidation);
-      setSrtRawText(result.srtValidation?.rawText ?? '');
-      setDuplicateJob(result.duplicateJob);
+      const res = await triggerMonitorScan();
+      setDriveMessage(
+        `Scan completed: ${res.monitor.discoveredProjects.length} project folder(s) found in INCOMING/.`
+      );
+      await onRefresh();
     } catch (err) {
-      setDriveError(err instanceof Error ? err.message : 'Unable to scan Google Drive Input Folder.');
+      setDriveError(err instanceof Error ? err.message : 'Unable to scan INCOMING folder.');
     } finally {
       setScanningDrive(false);
     }
@@ -170,7 +234,6 @@ export function InputFilesPage({
     setDriveError(null);
     setQueueError(null);
     setQueueSuccess(null);
-    setDuplicateJob(null);
 
     const metas: InputFileMeta[] = [];
     let detectedAudioDuration = mainAudioDurationSec;
@@ -223,25 +286,25 @@ export function InputFilesPage({
     const now = new Date().toISOString();
     const fixtureFiles: InputFileMeta[] = [
       {
-        id: 'fixture_img_s1_sh3',
-        name: 'S1_Sh3.png',
-        mimeType: 'image/png',
+        id: 'fixture_img_p1',
+        name: 'image.jpg',
+        mimeType: 'image/jpeg',
         size: 3_420_160,
         modifiedTime: now,
         role: 'image',
       },
       {
-        id: 'fixture_aud_s1_sh3',
-        name: 'S1_Sh3_Narration.wav',
-        mimeType: 'audio/wav',
-        size: 23_040_000,
+        id: 'fixture_aud_p1',
+        name: 'main_audio.mp3',
+        mimeType: 'audio/mpeg',
+        size: 4_840_000,
         modifiedTime: now,
         role: 'audio',
         durationSec: 240,
       },
       {
-        id: 'fixture_srt_s1_sh3',
-        name: 'S1_Sh3.srt',
+        id: 'fixture_srt_p1',
+        name: 'subtitles.srt',
         mimeType: 'application/x-subrip',
         size: new Blob([sampleSrt]).size,
         modifiedTime: now,
@@ -254,7 +317,7 @@ export function InputFilesPage({
     setMainAudioDurationSec(240);
     setSrtRawText(sampleSrt);
     setSrtValidation(parseAndValidateSrt(sampleSrt, 240));
-    setDuplicateJob(null);
+    setCustomJobName('project001');
     setQueueError(null);
     setQueueSuccess(null);
   };
@@ -263,9 +326,7 @@ export function InputFilesPage({
     introDurationSec: config.templateMapping.introDurationSec,
     mainAudioDurationSec,
     conclusionDurationSec: config.templateMapping.conclusionDurationSec,
-    secondAudioStartSec: config.templateMapping.secondAudioStartSec,
-    secondAudioDurationSec: config.templateMapping.secondAudioDurationSec,
-    overlayTracks: config.templateMapping.overlayTracks,
+    dynamicLayerMode: true,
     templateMapping: config.templateMapping,
   });
 
@@ -295,7 +356,7 @@ export function InputFilesPage({
         allowRerun,
       });
       setQueueSuccess(
-        `Job "${job.baseName}" validated and added to queue (${job.outputDrpName} & ${job.outputMp4Name}).`
+        `Job "${job.baseName}" validated and added to queue (${job.outputMp4Name}).`
       );
       onJobQueued(job);
     } catch (err) {
@@ -307,32 +368,50 @@ export function InputFilesPage({
 
   return (
     <div className="space-y-8">
-      {/* Google Drive OAuth 2.0 Connection */}
-      <section className="rounded-xl border border-[#242A38] bg-[#141821] p-6">
+      {/* Google Drive Structure Mapping */}
+      <section className="rounded-xl border border-[#1F1F2E] bg-[#0C0C12] p-6">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <h1 className="font-display text-xl font-semibold text-[#F8FAFC]">
-              Google Drive Connection &amp; Folder Mapping
+              Google Drive Folder Mapping (VIDEO_AUTOMATION/)
             </h1>
             <p className="mt-1 text-sm text-[#94A3B8]">
-              Connect with Google OAuth 2.0 to browse Drive folders, select your master .drp
-              template, and scan incoming 3-file sets.
+              Select your <code className="font-mono text-xs text-[#E2E8F0]">VIDEO_AUTOMATION</code>{' '}
+              root folder to automatically map <code className="font-mono text-xs">STATIC/intro</code>,{' '}
+              <code className="font-mono text-xs">STATIC/outro</code>,{' '}
+              <code className="font-mono text-xs">LAYER</code>,{' '}
+              <code className="font-mono text-xs">INCOMING</code>, and{' '}
+              <code className="font-mono text-xs">COMPLETED</code>. Original Drive files are never modified or deleted.
             </p>
           </div>
 
-          <div className="shrink-0">
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            {config.driveFolders.mainFolder && driveConnected && (
+              <button
+                type="button"
+                disabled={discovering}
+                onClick={handleAutoDiscoverCurrentRoot}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-purple-500/40 bg-purple-500/15 px-3 py-1.5 text-xs font-medium text-purple-200 hover:bg-purple-500/25 disabled:opacity-50"
+              >
+                <FolderSearch className="h-3.5 w-3.5" />
+                <span>{discovering ? 'Discovering...' : 'Re-Discover Subfolders'}</span>
+              </button>
+            )}
+
             {driveConnected ? (
               <div className="flex items-center gap-3">
                 <span className="text-xs text-emerald-400">
-                  Connected · {driveUserEmail}
+                  {driveUserEmail ? `Connected · ${driveUserEmail}` : monitor?.authDetail || 'Drive Connected'}
                 </span>
-                <button
-                  type="button"
-                  onClick={onSignOutDrive}
-                  className="rounded-lg border border-[#2D3548] bg-[#1A202C] px-3 py-1.5 text-xs font-medium text-[#CBD5E1] hover:bg-[#242A38]"
-                >
-                  Disconnect
-                </button>
+                {driveUserEmail && (
+                  <button
+                    type="button"
+                    onClick={onSignOutDrive}
+                    className="rounded-lg border border-[#242438] bg-[#141420] px-3 py-1.5 text-xs font-medium text-[#CBD5E1] hover:bg-[#1F1F2E]"
+                  >
+                    Disconnect
+                  </button>
+                )}
               </div>
             ) : (
               <GoogleSignInButton onClick={onSignInDrive} />
@@ -340,13 +419,24 @@ export function InputFilesPage({
           </div>
         </div>
 
+        {driveMessage && (
+          <div className="mt-4 rounded-lg border border-emerald-500/30 bg-emerald-950/25 p-3.5 text-sm text-emerald-300">
+            {driveMessage}
+          </div>
+        )}
+        {driveError && (
+          <div className="mt-4 rounded-lg border border-red-500/30 bg-red-950/25 p-3.5 text-sm text-red-300">
+            {driveError}
+          </div>
+        )}
+
         <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {FOLDER_SLOTS.map((slot) => {
             const selected = config.driveFolders[slot.key];
             return (
               <div
                 key={slot.key}
-                className="flex flex-col justify-between rounded-lg border border-[#242A38] bg-[#10131A] p-4"
+                className="flex flex-col justify-between rounded-lg border border-[#1F1F2E] bg-[#0A0A10] p-4"
               >
                 <div>
                   <div className="text-sm font-medium text-[#E2E8F0]">{slot.label}</div>
@@ -360,9 +450,9 @@ export function InputFilesPage({
                     type="button"
                     disabled={!driveConnected}
                     onClick={() => setBrowserTarget(slot)}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-[#2D3548] bg-[#1A202C] px-2.5 py-1 text-xs font-medium text-[#E2E8F0] hover:bg-[#242A38] disabled:cursor-not-allowed disabled:opacity-45 shrink-0"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-[#242438] bg-[#141420] px-2.5 py-1 text-xs font-medium text-[#E2E8F0] hover:bg-[#1F1F2E] disabled:cursor-not-allowed disabled:opacity-45 shrink-0"
                   >
-                    <FolderOpen className="h-3.5 w-3.5 text-blue-400" />
+                    <FolderOpen className="h-3.5 w-3.5 text-purple-400" />
                     <span>Browse</span>
                   </button>
                 </div>
@@ -372,31 +462,129 @@ export function InputFilesPage({
         </div>
       </section>
 
-      {/* Input Set Inspection & Strict 3-File Validation */}
-      <section className="rounded-xl border border-[#242A38] bg-[#141821] p-6">
+      {/* Automated INCOMING/ Batch Monitor */}
+      <section className="rounded-xl border border-[#1F1F2E] bg-[#0C0C12] p-6">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
           <div>
             <h2 className="text-lg font-semibold text-[#F8FAFC]">
-              Input Set Validation (1 Image · 1 Main Audio · 1 SRT)
+              Automatic INCOMING/ Batch Monitor
             </h2>
             <p className="mt-1 text-sm text-[#94A3B8]">
-              Refuses to silently select from multiple files or stale uploads. Every file type, SRT
-              timestamp, and timeline duration must pass before queueing.
+              Watches <code className="font-mono text-xs">INCOMING/&lt;project&gt;/</code> subfolders,
+              triggers with <strong className="text-[#F5F5FA]">2 files (WAV/MP3 + SRT)</strong> and automatically pulls the matching Shloka image from <code className="font-mono text-xs text-purple-300">IMAGES/&lt;Kanda&gt;/Sarga X/</code> (or uses an image uploaded inside INCOMING).
+            </p>
+          </div>
+
+          <button
+            type="button"
+            disabled={!driveConnected || !config.driveFolders.inputFolder || scanningDrive}
+            onClick={handleScanIncomingNow}
+            className="inline-flex items-center gap-2 rounded-lg bg-purple-600 px-4 py-2 text-xs font-semibold text-white hover:bg-purple-500 disabled:cursor-not-allowed disabled:opacity-50 shrink-0"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${scanningDrive || monitor?.scanning ? 'animate-spin' : ''}`} />
+            <span>Scan INCOMING Now</span>
+          </button>
+        </div>
+
+        <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="rounded-lg border border-[#1F1F2E] bg-[#0A0A10] p-3.5">
+            <div className="text-xs text-[#64748B]">STATIC / intro</div>
+            <div className="mt-1 truncate font-mono text-xs text-[#F1F5F9]">
+              {monitor?.staticAssets.introName ?? 'Pending scan'}
+            </div>
+          </div>
+          <div className="rounded-lg border border-[#1F1F2E] bg-[#0A0A10] p-3.5">
+            <div className="text-xs text-[#64748B]">STATIC / outro</div>
+            <div className="mt-1 truncate font-mono text-xs text-[#F1F5F9]">
+              {monitor?.staticAssets.outroName ?? 'Pending scan'}
+            </div>
+          </div>
+          <div className="rounded-lg border border-[#1F1F2E] bg-[#0A0A10] p-3.5">
+            <div className="text-xs text-[#64748B]">LAYER / Audio</div>
+            <div className="mt-1 truncate font-mono text-xs text-[#F1F5F9]">
+              {monitor?.staticAssets.layerAudioName ?? 'None'}
+            </div>
+          </div>
+          <div className="rounded-lg border border-[#1F1F2E] bg-[#0A0A10] p-3.5">
+            <div className="text-xs text-[#64748B]">LAYER / Video</div>
+            <div className="mt-1 truncate font-mono text-xs text-[#F1F5F9]">
+              {monitor?.staticAssets.layerVideoName ?? 'None'}
+            </div>
+          </div>
+        </div>
+
+        {monitor?.lastError && (
+          <div className="mt-4 rounded-lg border border-purple-500/30 bg-purple-950/20 p-3 text-xs text-purple-200">
+            Monitor note: {monitor.lastError}
+          </div>
+        )}
+
+        <div className="mt-5 overflow-x-auto rounded-lg border border-[#1F1F2E]">
+          <table className="w-full border-collapse text-left text-sm">
+            <thead className="border-b border-[#1F1F2E] bg-[#0A0A10] text-xs font-medium text-[#94A3B8]">
+              <tr>
+                <th className="px-4 py-3">Project Folder</th>
+                <th className="px-4 py-3">Files</th>
+                <th className="px-4 py-3">Monitor State</th>
+                <th className="px-4 py-3">Detail</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#1F1F2E] bg-[#0C0C12]">
+              {!monitor || monitor.discoveredProjects.length === 0 ? (
+                <tr>
+                  <td colSpan={4} className="px-4 py-6 text-center text-xs text-[#64748B]">
+                    No subfolders discovered in INCOMING/ yet. Map your Drive folders and click Scan
+                    INCOMING Now, or let the background monitor poll automatically.
+                  </td>
+                </tr>
+              ) : (
+                monitor.discoveredProjects.map((proj) => (
+                  <tr key={proj.folderId} className="hover:bg-[#171C28]">
+                    <td className="px-4 py-3 font-mono text-xs font-medium text-[#F1F5F9]">
+                      INCOMING/{proj.folderName}/
+                    </td>
+                    <td className="px-4 py-3 font-mono text-xs tabular-nums text-[#94A3B8]">
+                      {proj.fileCount}
+                    </td>
+                    <td className="px-4 py-3 font-mono text-xs">
+                      <span
+                        className={
+                          proj.state === 'completed'
+                            ? 'text-emerald-400'
+                            : proj.state === 'failed' || proj.state === 'invalid'
+                              ? 'text-red-400'
+                              : proj.state === 'waiting-upload'
+                                ? 'text-purple-300'
+                                : 'text-purple-400'
+                        }
+                      >
+                        {proj.state}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-xs text-[#CBD5E1]">{proj.detail}</td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* Manual 3-File Validator / Local Test */}
+      <section className="rounded-xl border border-[#1F1F2E] bg-[#0C0C12] p-6">
+        <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+          <div>
+            <h2 className="text-lg font-semibold text-[#F8FAFC]">
+              Manual 3-File Inspection &amp; Validation
+            </h2>
+            <p className="mt-1 text-sm text-[#94A3B8]">
+              Inspect a local 3-file project set (1 image, 1 main audio, 1 SRT) to verify SRT timing
+              and timeline math before batch runs.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            <button
-              type="button"
-              disabled={!driveConnected || !config.driveFolders.inputFolder || scanningDrive}
-              onClick={handleScanDriveFolder}
-              className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${scanningDrive ? 'animate-spin' : ''}`} />
-              <span>Scan Drive Input Folder</span>
-            </button>
-
-            <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#2D3548] bg-[#1A202C] px-4 py-2 text-xs font-medium text-[#E2E8F0] hover:bg-[#242A38]">
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#242438] bg-[#141420] px-4 py-2 text-xs font-medium text-[#E2E8F0] hover:bg-[#1F1F2E]">
               <Upload className="h-3.5 w-3.5 text-purple-400" />
               <span>Inspect Local 3-File Set</span>
               <input
@@ -411,23 +599,16 @@ export function InputFilesPage({
             <button
               type="button"
               onClick={handleLoadValidationFixture}
-              className="rounded-lg border border-[#2D3548] bg-[#1A202C] px-3 py-2 text-xs font-medium text-[#94A3B8] hover:bg-[#242A38] hover:text-[#E2E8F0]"
+              className="rounded-lg border border-[#242438] bg-[#141420] px-3 py-2 text-xs font-medium text-[#94A3B8] hover:bg-[#1F1F2E] hover:text-[#E2E8F0]"
             >
               Load Sample 3-File Kit
             </button>
           </div>
         </div>
 
-        {driveError && (
-          <div className="mt-4 rounded-lg border border-red-500/30 bg-red-950/25 p-3.5 text-sm text-red-300">
-            {driveError}
-          </div>
-        )}
-
-        {/* File Table */}
-        <div className="mt-6 overflow-x-auto rounded-lg border border-[#242A38]">
+        <div className="mt-6 overflow-x-auto rounded-lg border border-[#1F1F2E]">
           <table className="w-full border-collapse text-left text-sm">
-            <thead className="border-b border-[#242A38] bg-[#10131A] text-xs font-medium text-[#94A3B8]">
+            <thead className="border-b border-[#1F1F2E] bg-[#0A0A10] text-xs font-medium text-[#94A3B8]">
               <tr>
                 <th className="px-4 py-3">Role</th>
                 <th className="px-4 py-3">Filename</th>
@@ -436,12 +617,12 @@ export function InputFilesPage({
                 <th className="px-4 py-3">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#242A38] bg-[#12161F]">
+            <tbody className="divide-y divide-[#1F1F2E] bg-[#0C0C12]">
               {files.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center text-sm text-[#64748B]">
-                    No files inspected yet. Scan your Google Drive Input Folder or select 3 local
-                    files (PNG/JPG, MP3/WAV, SRT) to validate.
+                  <td colSpan={5} className="px-4 py-6 text-center text-sm text-[#64748B]">
+                    No local files inspected. Use the Automatic INCOMING Monitor above for Drive
+                    projects, or select 3 local files here to test validation.
                   </td>
                 </tr>
               ) : (
@@ -480,20 +661,16 @@ export function InputFilesPage({
           </table>
         </div>
 
-        {/* Duration, Naming & Validation Diagnostics */}
         {validation && (
           <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <div className="space-y-4 rounded-lg border border-[#242A38] bg-[#10131A] p-5">
+            <div className="space-y-4 rounded-lg border border-[#1F1F2E] bg-[#0A0A10] p-5">
               <h3 className="text-sm font-semibold text-[#F1F5F9]">
                 Audio Duration &amp; Output Naming
               </h3>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label
-                    htmlFor="input-audio-duration"
-                    className="block text-xs font-medium text-[#94A3B8]"
-                  >
+                  <label htmlFor="input-audio-duration" className="block text-xs font-medium text-[#94A3B8]">
                     Main Audio Duration (seconds)
                   </label>
                   <input
@@ -508,7 +685,7 @@ export function InputFilesPage({
                         setSrtValidation(parseAndValidateSrt(srtRawText, val));
                       }
                     }}
-                    className="mt-1.5 w-full rounded-lg border border-[#2D3548] bg-[#161B26] px-3 py-2 font-mono text-sm tabular-nums text-[#F8FAFC] focus:border-blue-500 focus:outline-none"
+                    className="mt-1.5 w-full rounded-lg border border-[#242438] bg-[#161B26] px-3 py-2 font-mono text-sm tabular-nums text-[#F8FAFC] focus:border-purple-500 focus:outline-none"
                   />
                   <div className="mt-1 font-mono text-xs tabular-nums text-[#64748B]">
                     Timecode: {formatTimecode(mainAudioDurationSec)} · Intro:{' '}
@@ -517,51 +694,28 @@ export function InputFilesPage({
                 </div>
 
                 <div>
-                  <label
-                    htmlFor="custom-job-name"
-                    className="block text-xs font-medium text-[#94A3B8]"
-                  >
-                    Output Base Name (optional override)
+                  <label htmlFor="custom-job-name" className="block text-xs font-medium text-[#94A3B8]">
+                    Project Name
                   </label>
                   <input
                     id="custom-job-name"
                     type="text"
-                    placeholder={validation.imageFile?.name.replace(/\.[^/.]+$/, '') || 'S1_Sh3'}
+                    placeholder="project001"
                     value={customJobName}
                     onChange={(e) => setCustomJobName(e.target.value)}
-                    className="mt-1.5 w-full rounded-lg border border-[#2D3548] bg-[#161B26] px-3 py-2 text-sm text-[#F8FAFC] focus:border-blue-500 focus:outline-none"
+                    className="mt-1.5 w-full rounded-lg border border-[#242438] bg-[#161B26] px-3 py-2 text-sm text-[#F8FAFC] focus:border-purple-500 focus:outline-none"
                   />
                   {outputPreview && (
                     <div className="mt-1 font-mono text-xs text-[#94A3B8]">
-                      {outputPreview.drpName} · {outputPreview.mp4Name}
+                      {outputPreview.baseName}.mp4
                     </div>
                   )}
                 </div>
               </div>
-
-              {duplicateJob && (
-                <div className="rounded-lg border border-amber-500/30 bg-amber-950/25 p-3 text-xs text-amber-300">
-                  <div>
-                    Duplicate set detected: already queued/completed as{' '}
-                    <span className="font-semibold">{duplicateJob.baseName}</span> (
-                    {duplicateJob.status}).
-                  </div>
-                  <label className="mt-2 inline-flex items-center gap-2 font-medium text-amber-200">
-                    <input
-                      type="checkbox"
-                      checked={allowRerun}
-                      onChange={(e) => setAllowRerun(e.target.checked)}
-                      className="rounded border-amber-500 bg-transparent"
-                    />
-                    <span>Explicitly allow rerun for this identical input set</span>
-                  </label>
-                </div>
-              )}
             </div>
 
-            <div className="space-y-3 rounded-lg border border-[#242A38] bg-[#10131A] p-5">
+            <div className="space-y-3 rounded-lg border border-[#1F1F2E] bg-[#0A0A10] p-5">
               <h3 className="text-sm font-semibold text-[#F1F5F9]">Validation Report</h3>
-
               <ul className="space-y-2 text-xs">
                 {validation.errors.map((err) => (
                   <li key={err} className="flex items-start gap-2 text-red-400">
@@ -569,7 +723,6 @@ export function InputFilesPage({
                     <span>{err}</span>
                   </li>
                 ))}
-
                 {srtValidation && !srtValidation.valid &&
                   srtValidation.errors.map((err) => (
                     <li key={err} className="flex items-start gap-2 text-red-400">
@@ -577,14 +730,12 @@ export function InputFilesPage({
                       <span>SRT: {err}</span>
                     </li>
                   ))}
-
                 {!timelinePlan.valid && timelinePlan.error && (
                   <li className="flex items-start gap-2 text-red-400">
                     <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                     <span>{timelinePlan.error}</span>
                   </li>
                 )}
-
                 {validation.valid && srtValidation?.valid && timelinePlan.valid && (
                   <>
                     <li className="flex items-start gap-2 text-emerald-400">
@@ -600,7 +751,7 @@ export function InputFilesPage({
                     <li className="flex items-start gap-2 text-emerald-400">
                       <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                       <span className="tabular-nums">
-                        Timeline ready: Middle image = {formatTimecode(timelinePlan.middleImageDurationSec)},
+                        Timeline ready: Main image = {formatTimecode(timelinePlan.middleImageDurationSec)},
                         Total = {formatTimecode(timelinePlan.finalVideoDurationSec)}.
                       </span>
                     </li>
@@ -624,7 +775,7 @@ export function InputFilesPage({
                   type="button"
                   disabled={!canQueue || submitting}
                   onClick={() => setConfirmQueueOpen(true)}
-                  className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-45"
+                  className="rounded-lg bg-purple-600 px-4 py-2 text-sm font-semibold text-white hover:bg-purple-500 disabled:cursor-not-allowed disabled:opacity-45"
                 >
                   {submitting ? 'Queueing Job...' : 'Queue Validated Job'}
                 </button>
@@ -644,10 +795,10 @@ export function InputFilesPage({
 
       <ConfirmDialog
         open={confirmQueueOpen}
-        title="Queue Verified Automation Job?"
+        title="Queue Validated Video Job?"
         description={
           outputPreview
-            ? `This will queue ${outputPreview.baseName} using a separate copy of the .drp template and generate ${outputPreview.drpName} and ${outputPreview.mp4Name}. The original template will never be overwritten.`
+            ? `This will queue ${outputPreview.baseName} for local FFmpeg rendering (${outputPreview.baseName}.mp4).`
             : 'Queue this validated job?'
         }
         confirmLabel="Queue Job"
