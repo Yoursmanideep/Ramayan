@@ -9,6 +9,8 @@ import {
 } from './db';
 import {
   findOrCreateDriveSubfolder,
+  listDriveFolderChildren,
+  moveDriveItemToFolder,
   uploadFileToDriveResumable,
 } from './driveClient';
 import {
@@ -150,8 +152,18 @@ const currentAutopilot: AutopilotState = {
   updatedAt: new Date().toISOString(),
 };
 
+let lastLoggedProgressLine = '';
+
 function updateState(patch: Partial<AutopilotState>): void {
+  const prevMessage = currentAutopilot.message;
   Object.assign(currentAutopilot, patch, { updatedAt: new Date().toISOString() });
+  const msg = currentAutopilot.message;
+  const detail = currentAutopilot.detail;
+  const logLine = detail ? `${msg} (${detail})` : msg;
+  if ((patch.message && patch.message !== prevMessage) || (process.env.CI === 'true' && logLine !== lastLoggedProgressLine)) {
+    lastLoggedProgressLine = logLine;
+    console.log(`[Autopilot] ${logLine}`);
+  }
 }
 
 export function getAutopilotStatus(): AutopilotState {
@@ -424,14 +436,49 @@ async function runSingleShlokaIteration(params: {
       namingStyle: 'kanda_sarga_shloka',
     });
 
-    updateState({
-      baseName,
-      phase: 'scripting',
-      stepNumber: 2,
-      message: `${params.batchIndexLabel} · Step 2/7 Writing Telugu script (${baseName})...`,
-      detail: `${source.kandaNameEnglish} · Sarga ${source.sargaNumber} · Shloka ${params.shloka}`,
-      validations: { ...currentAutopilot.validations, sourceVerified: true },
-    });
+    let completedMp4DriveId = '';
+    let completedStage2JobId = '';
+
+    // Fast-path: if COMPLETED/<baseName>.mp4 already exists on Drive (e.g., rendered previously),
+    // skip re-spending Gemini TTS quota & FFmpeg time and proceed straight to YouTube scheduling + archiving.
+    const preToken = await params.runner.driveAuth.getAccessToken();
+    const preConfig = getStudioConfig();
+    if (preToken && preConfig.driveFolders.completedFolder?.id) {
+      const completedItems = await listDriveFolderChildren(preToken, preConfig.driveFolders.completedFolder.id).catch(() => []);
+      const existingCompletedMp4 = completedItems.find(
+        (f) => f.mimeType !== 'application/vnd.google-apps.folder' && f.name.trim().toLowerCase() === `${baseName}.mp4`.toLowerCase()
+      );
+      if (existingCompletedMp4) {
+        completedMp4DriveId = existingCompletedMp4.id;
+        updateState({
+          baseName,
+          phase: 'youtube_publishing',
+          stepNumber: 7,
+          message: `${params.batchIndexLabel} · Reusing existing COMPLETED/${existingCompletedMp4.name} for YouTube schedule...`,
+          detail: 'Skipping duplicate TTS & FFmpeg render',
+          validations: {
+            sourceVerified: true,
+            scriptVerified: true,
+            audioSynced: true,
+            imageGenerated: true,
+            drivePushed: true,
+            videoRendered: true,
+            youtubePublished: false,
+            archivedTogether: false,
+          },
+        });
+      }
+    }
+
+    if (!completedMp4DriveId) {
+      updateState({
+        baseName,
+        phase: 'scripting',
+        stepNumber: 2,
+        message: `${params.batchIndexLabel} · Step 2/7 Writing Telugu script (${baseName})...`,
+        detail: `${source.kandaNameEnglish} · Sarga ${source.sargaNumber} · Shloka ${params.shloka}`,
+        validations: { ...currentAutopilot.validations, sourceVerified: true },
+      });
 
     // STEP 2: Generate & verify Telugu script using smart ModelManager (auto + full backups)
     const scriptResult = await analyzeSargaAndGenerateScript({
@@ -664,12 +711,17 @@ async function runSingleShlokaIteration(params: {
       });
     }
 
+    if (!imageReadyForRender && process.env.CI === 'true') {
+      throw new Error(
+        `Missing Shloka ${params.shloka} image in ${libLookup.folderPathLabel}. WAV + SRT were saved to INCOMING/${baseName}/; upload the image to complete rendering on the next run.`
+      );
+    }
+
     await params.runner.triggerImmediateScan();
 
-    let completedMp4DriveId = '';
-    let completedStage2JobId = '';
     let lastScanAt = Date.now();
-    const renderDeadline = Date.now() + (imgDiskPath ? 20 : 120) * 60_000;
+    let lastCompletedCheckAt = 0;
+    const renderDeadline = Date.now() + (imageReadyForRender ? 20 : 120) * 60_000;
     while (Date.now() < renderDeadline) {
       if (currentAutopilot.batch.stopRequested && !completedStage2JobId) {
         throw new Error('STOPPED_WAITING_MANUAL_IMAGE');
@@ -695,9 +747,32 @@ async function runSingleShlokaIteration(params: {
           completedMp4DriveId = job.outputMp4DriveId;
           break;
         }
-      } else if (!imgDiskPath && Date.now() - lastScanAt > 6000) {
-        lastScanAt = Date.now();
-        await params.runner.triggerImmediateScan().catch(() => {});
+      } else {
+        const discovered = params.runner
+          .getStatus()
+          .discoveredProjects.find((p) => p.folderId === projectFolder.id);
+        if (discovered?.state === 'invalid') {
+          throw new Error(`Stage 2 validation failed: ${discovered.detail}`);
+        }
+        if (discovered?.state === 'completed' || Date.now() - lastCompletedCheckAt > 12_000) {
+          lastCompletedCheckAt = Date.now();
+          const tok = await params.runner.driveAuth.getAccessToken();
+          const compId = getStudioConfig().driveFolders.completedFolder?.id;
+          if (tok && compId) {
+            const compItems = await listDriveFolderChildren(tok, compId).catch(() => []);
+            const foundMp4 = compItems.find(
+              (f) => f.mimeType !== 'application/vnd.google-apps.folder' && f.name.trim().toLowerCase() === `${baseName}.mp4`.toLowerCase()
+            );
+            if (foundMp4) {
+              completedMp4DriveId = foundMp4.id;
+              break;
+            }
+          }
+        }
+        if (Date.now() - lastScanAt > 6000) {
+          lastScanAt = Date.now();
+          await params.runner.triggerImmediateScan().catch(() => {});
+        }
       }
       await sleep(3000);
     }
@@ -705,6 +780,7 @@ async function runSingleShlokaIteration(params: {
     if (!completedMp4DriveId) {
       throw new Error('Timed out waiting for Stage 2 FFmpeg render to complete.');
     }
+    } // end if (!completedMp4DriveId) fast-path
 
     // STEP 7: Schedule onto next fixed 9 AM / 3 PM / 7 PM slot, upload to YouTube & archive MP4 alongside inputs
     updateState({
@@ -758,6 +834,25 @@ async function runSingleShlokaIteration(params: {
 
     if (!videoRecord?.youtubeVideoId) {
       throw new Error('Timed out waiting for YouTube upload confirmation.');
+    }
+
+    // Also archive any leftover INCOMING/<baseName>/ subfolder (e.g. when reusing pre-existing COMPLETED MP4)
+    try {
+      const cleanupToken = await params.runner.driveAuth.getAccessToken();
+      const cleanupCfg = getStudioConfig();
+      const incomingId = cleanupCfg.driveFolders.inputFolder?.id;
+      const archId = cleanupCfg.driveFolders.archiveFolder?.id;
+      if (cleanupToken && incomingId && archId) {
+        const incChildren = await listDriveFolderChildren(cleanupToken, incomingId).catch(() => []);
+        const leftover = incChildren.find(
+          (f) => f.mimeType === 'application/vnd.google-apps.folder' && f.name.trim().toLowerCase() === baseName.toLowerCase()
+        );
+        if (leftover) {
+          await moveDriveItemToFolder(cleanupToken, leftover.id, archId, incomingId).catch(() => {});
+        }
+      }
+    } catch {
+      // Non-fatal cleanup
     }
 
     updateState({
