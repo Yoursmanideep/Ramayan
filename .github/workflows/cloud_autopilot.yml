@@ -51,7 +51,7 @@ jobs:
         if: ${{ github.event.inputs.action != 'health' }}
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ffmpeg python3 fonts-noto-core fonts-noto-extra
+          sudo apt-get install -y --no-install-recommends ffmpeg python3 fonts-noto-core
 
       - name: Install Studio Dependencies
         run: npm ci --legacy-peer-deps || npm install --legacy-peer-deps
