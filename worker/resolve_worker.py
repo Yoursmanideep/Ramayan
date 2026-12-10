@@ -1,12 +1,10 @@
 """
-Ramayana Video Automation Studio — DaVinci Resolve Rendering Worker
+Ramayana Video Automation Studio — Standalone Local Worker (FFmpeg + Optional DaVinci Resolve)
 
-Runs on a local workstation (Windows/macOS/Linux) with DaVinci Resolve Studio
-installed and external scripting enabled. Polls the studio backend securely via
-X-Worker-Key, downloads the validated 3-file input set from Google Drive, clones
-the .drp template without touching the original, applies exact timeline rules,
-imports SRT subtitles, exports <BaseName>_Project.drp + <BaseName>_Final.mp4,
-verifies output sizes, and uploads both files to the Google Drive Completed folder.
+Polls the Studio backend via X-Worker-Key when running in external worker mode,
+supports the VIDEO_AUTOMATION/ (STATIC/intro, STATIC/outro, LAYER, INCOMING, COMPLETED)
+folder structure, renders MP4 locally with FFmpeg (default) or DaVinci Resolve,
+and uploads completed MP4 outputs back to Google Drive COMPLETED/.
 """
 
 import json
@@ -25,6 +23,7 @@ from google.oauth2 import service_account
 from googleapiclient.discovery import build
 from googleapiclient.http import MediaFileUpload, MediaIoBaseDownload
 
+from ffmpeg_renderer import find_ffmpeg_binaries, probe_media, render_project_video
 from srt_utils import parse_and_validate_srt
 from timeline_math import compute_timeline_plan, seconds_to_frames
 
@@ -52,7 +51,7 @@ GOOGLE_SA_JSON = (
     or str(_file_cfg.get("google_service_account_json") or "")
 ).strip()
 POLL_INTERVAL_SEC = int(os.environ.get("WORKER_POLL_INTERVAL_SEC", "10"))
-WORKER_ID = os.environ.get("WORKER_ID", f"resolve-{socket.gethostname()}")
+WORKER_ID = os.environ.get("WORKER_ID", f"studio-worker-{socket.gethostname()}")
 
 
 def safe_work_path(job_id: str, filename: str) -> Path:
@@ -78,8 +77,7 @@ def connect_resolve() -> Optional[Any]:
     try:
         import DaVinciResolveScript as bmd  # type: ignore
 
-        resolve = bmd.scriptapp("Resolve")
-        return resolve
+        return bmd.scriptapp("Resolve")
     except Exception:
         return None
 
@@ -92,16 +90,16 @@ def build_drive_service():
             scopes=["https://www.googleapis.com/auth/drive"],
         )
         return build("drive", "v3", credentials=creds)
-    # Zero-setup mode: relay Drive downloads/uploads through the authenticated Studio server
     return None
 
 
 def download_drive_file(drive, file_id: str, dest_path: Path) -> Path:
+    dest_path.parent.mkdir(parents=True, exist_ok=True)
     if drive is None:
         resp = requests.get(
             f"{STUDIO_API_URL}/api/worker/drive/download/{file_id}",
             headers={"X-Worker-Key": WORKER_API_KEY},
-            timeout=120,
+            timeout=180,
         )
         resp.raise_for_status()
         dest_path.write_bytes(resp.content)
@@ -121,23 +119,24 @@ def upload_drive_file(drive, folder_id: str, file_path: Path, mime_type: str) ->
     if not file_path.exists() or file_path.stat().st_size <= 0:
         raise RuntimeError(f"Refusing to upload missing or empty output: {file_path}")
     if drive is None:
-        resp = requests.post(
-            f"{STUDIO_API_URL}/api/worker/drive/upload",
-            headers={
-                "X-Worker-Key": WORKER_API_KEY,
-                "X-Folder-Id": folder_id,
-                "X-File-Name": file_path.name,
-                "X-Mime-Type": mime_type,
-            },
-            data=file_path.read_bytes(),
-            timeout=600,
-        )
+        with open(file_path, "rb") as fh:
+            resp = requests.post(
+                f"{STUDIO_API_URL}/api/worker/drive/upload",
+                headers={
+                    "X-Worker-Key": WORKER_API_KEY,
+                    "X-Folder-Id": folder_id,
+                    "X-File-Name": file_path.name,
+                    "X-Mime-Type": mime_type,
+                },
+                data=fh,
+                timeout=600,
+            )
         resp.raise_for_status()
         return resp.json()
 
     metadata = {"name": file_path.name, "parents": [folder_id]}
     media = MediaFileUpload(str(file_path), mimetype=mime_type, resumable=True)
-    uploaded = (
+    return (
         drive.files()
         .create(
             body=metadata,
@@ -147,7 +146,6 @@ def upload_drive_file(drive, folder_id: str, file_path: Path, mime_type: str) ->
         )
         .execute()
     )
-    return uploaded
 
 
 def api_headers() -> Dict[str, str]:
@@ -169,7 +167,7 @@ def report_progress(job_id: str, status: str, progress: int, stage: str, message
 
 
 def send_heartbeat(resolve: Optional[Any], active_job_id: Optional[str] = None):
-    resolve_version = "Unavailable"
+    resolve_version = "FFmpeg Local Worker"
     resolve_connected = False
     if resolve is not None:
         try:
@@ -195,6 +193,47 @@ def send_heartbeat(resolve: Optional[Any], active_job_id: Optional[str] = None):
     ).raise_for_status()
 
 
+def ensure_static_assets(drive) -> Dict[str, Optional[Path]]:
+    resp = requests.get(
+        f"{STUDIO_API_URL}/api/worker/drive/assets",
+        headers=api_headers(),
+        timeout=30,
+    )
+    resp.raise_for_status()
+    assets_meta = resp.json()
+
+    cache_dir = WORK_DIR / "_static_cache"
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    result: Dict[str, Optional[Path]] = {
+        "intro": None,
+        "outro": None,
+        "layerAudio": None,
+        "layerVideo": None,
+    }
+    for slot in ("intro", "outro", "layerAudio", "layerVideo"):
+        ref = assets_meta.get(slot)
+        if not ref:
+            continue
+        local_file = cache_dir / f"{slot}_{Path(ref['name']).name}"
+        meta_file = cache_dir / f"{slot}_{Path(ref['name']).name}.meta.json"
+        need_dl = True
+        if local_file.exists() and meta_file.exists() and local_file.stat().st_size > 0:
+            try:
+                prev = json.loads(meta_file.read_text(encoding="utf-8"))
+                if prev.get("id") == ref.get("id") and prev.get("modifiedTime") == ref.get("modifiedTime"):
+                    need_dl = False
+            except Exception:
+                need_dl = True
+        if need_dl:
+            download_drive_file(drive, ref["id"], local_file)
+            meta_file.write_text(json.dumps(ref), encoding="utf-8")
+        result[slot] = local_file
+
+    if not result["intro"] or not result["outro"]:
+        raise RuntimeError("STATIC/intro and STATIC/outro videos are required on Google Drive.")
+    return result
+
+
 def find_clip_by_name(timeline, track_type: str, track_index: int, target_name: str):
     items = timeline.GetItemListInTrack(track_type, track_index) or []
     for item in items:
@@ -210,34 +249,79 @@ def process_job(resolve, drive, job: Dict[str, Any], config: Dict[str, Any]):
     tpl = config["templateMapping"]
     gen = config["generalSettings"]
 
-    if not folders.get("templateFile") or not folders.get("completedFolder"):
-        raise RuntimeError("Drive template .drp and Completed folder must be configured.")
+    if not folders.get("completedFolder"):
+        raise RuntimeError("Drive COMPLETED folder must be configured.")
 
-    # 1. Download template + 3 validated inputs
-    report_progress(job_id, "Downloading files", 20, "Downloading inputs & template .drp", "Downloading validated 3-file set from Drive.")
-    template_path = safe_work_path(job_id, folders["templateFile"]["name"])
-    working_template_copy = safe_work_path(job_id, f"{base_name}_WorkingCopy.drp")
+    report_progress(job_id, "Downloading files", 20, "Downloading inputs from Drive", f"Downloading 3-file set for {base_name}.")
     image_path = safe_work_path(job_id, job["imageFile"]["name"])
     audio_path = safe_work_path(job_id, job["audioFile"]["name"])
     srt_path = safe_work_path(job_id, job["srtFile"]["name"])
 
-    download_drive_file(drive, folders["templateFile"]["id"], template_path)
-    shutil.copy2(template_path, working_template_copy)
     download_drive_file(drive, job["imageFile"]["id"], image_path)
     download_drive_file(drive, job["audioFile"]["id"], audio_path)
     download_drive_file(drive, job["srtFile"]["id"], srt_path)
-
-    # Validate SRT verbatim before opening Resolve
     parse_and_validate_srt(srt_path.read_text(encoding="utf-8-sig"))
 
-    # Compute mandatory timeline rules
+    # Default FFmpeg local pipeline
+    if gen.get("executionMode", "ffmpeg") == "ffmpeg":
+        assets = ensure_static_assets(drive)
+        output_mp4_path = safe_work_path(job_id, job["outputMp4Name"])
+        spec = {
+            "introVideoPath": str(assets["intro"]),
+            "outroVideoPath": str(assets["outro"]),
+            "layerAudioPath": str(assets["layerAudio"]) if assets.get("layerAudio") else None,
+            "layerVideoPath": str(assets["layerVideo"]) if assets.get("layerVideo") else None,
+            "imagePath": str(image_path),
+            "mainAudioPath": str(audio_path),
+            "srtPath": str(srt_path),
+            "outputMp4Path": str(output_mp4_path),
+            "generalSettings": gen,
+            "subtitleSettings": config.get("subtitleSettings") or {},
+            "layerSettings": config.get("layerSettings") or {},
+        }
+        render_res = render_project_video(
+            spec,
+            progress_cb=lambda pct, st, msg: report_progress(job_id, st, pct, msg, msg),
+        )
+        report_progress(job_id, "Uploading outputs", 94, "Uploading MP4 to COMPLETED/", f"Uploading {output_mp4_path.name}.")
+        mp4_uploaded = upload_drive_file(drive, folders["completedFolder"]["id"], output_mp4_path, "video/mp4")
+        requests.post(
+            f"{STUDIO_API_URL}/api/worker/jobs/{job_id}/complete",
+            headers=api_headers(),
+            json={
+                "outputMp4DriveId": mp4_uploaded["id"],
+                "outputMp4Url": mp4_uploaded["webViewLink"],
+                "mp4SizeBytes": render_res["mp4SizeBytes"],
+            },
+            timeout=20,
+        ).raise_for_status()
+        return
+
+    # Optional Resolve mode
+    if resolve is None:
+        raise RuntimeError("DaVinci Resolve Scripting API is not connected.")
+
+    if not folders.get("templateFile"):
+        assets = ensure_static_assets(drive)
+        from internal_console_runner import _process_dynamic_resolve_timeline
+
+        _process_dynamic_resolve_timeline(
+            resolve, STUDIO_API_URL, WORKER_API_KEY, WORK_DIR, job, config, assets, image_path, audio_path, srt_path
+        )
+        return
+
+    # Legacy .drp template mode
+    template_path = safe_work_path(job_id, folders["templateFile"]["name"])
+    working_template_copy = safe_work_path(job_id, f"{base_name}_WorkingCopy.drp")
+    download_drive_file(drive, folders["templateFile"]["id"], template_path)
+    shutil.copy2(template_path, working_template_copy)
+
     plan = compute_timeline_plan(
         intro_duration_sec=float(tpl["introDurationSec"]),
         main_audio_duration_sec=float(job["mainAudioDurationSec"]),
         conclusion_duration_sec=float(tpl["conclusionDurationSec"]),
     )
 
-    # 2. Open copied project in DaVinci Resolve
     report_progress(job_id, "Opening Resolve", 32, "Importing working copy into DaVinci Resolve", f"Opening working project copy {working_template_copy.name}.")
     pm = resolve.GetProjectManager()
     working_project_name = f"{base_name}_{uuid.uuid4().hex[:6]}"
@@ -260,10 +344,9 @@ def process_job(resolve, drive, job: Dict[str, Any], config: Dict[str, Any]):
         raise RuntimeError(f"Configured timeline '{tpl['timelineName']}' not found in template.")
     project.SetCurrentTimeline(timeline)
 
-    fps = float(tpl.get("fps") or gen.get("frameRate") or 30)
+    fps = float(tpl.get("fps") or gen.get("frameRate") or 24)
     media_storage = resolve.GetMediaStorage()
 
-    # 3. Replace Image & Main Audio (leaving Second Audio & Overlays untouched)
     report_progress(job_id, "Replacing image", 46, "Replacing middle image clip", f"Importing {image_path.name} into Media Pool.")
     imported_img = media_storage.AddItemListToMediaPool([str(image_path)])
     if not imported_img:
@@ -274,7 +357,6 @@ def process_job(resolve, drive, job: Dict[str, Any], config: Dict[str, Any]):
     if not imported_aud:
         raise RuntimeError("Resolve MediaPool failed to import replacement main audio.")
 
-    # 4. Adjust timeline durations & positions using Resolve API
     report_progress(
         job_id,
         "Adjusting timeline",
@@ -327,18 +409,15 @@ def process_job(resolve, drive, job: Dict[str, Any], config: Dict[str, Any]):
                 "endFrame": concl_in + concl_dur,
             }])
 
-    # 5. Import supplied SRT subtitles verbatim
     report_progress(job_id, "Importing subtitles", 72, "Importing supplied SRT subtitle file", f"Importing {srt_path.name}.")
     media_storage.AddItemListToMediaPool([str(srt_path)])
 
-    # 6. Export new .drp project
-    output_drp_path = safe_work_path(job_id, job["outputDrpName"])
+    output_drp_path = safe_work_path(job_id, job["outputDrpName"] or f"{base_name}_Project.drp")
     output_mp4_path = safe_work_path(job_id, job["outputMp4Name"])
     report_progress(job_id, "Saving project", 80, "Exporting new .drp project", f"Saving {output_drp_path.name}.")
     if not pm.ExportProject(working_project_name, str(output_drp_path)):
         raise RuntimeError("Failed to export finished .drp project from Resolve.")
 
-    # 7. Render final MP4
     report_progress(job_id, "Rendering video", 86, "Rendering final MP4 in DaVinci Resolve", f"Rendering {output_mp4_path.name}.")
     width, height = map(int, gen["videoResolution"].split("x"))
     project.SetRenderSettings({
@@ -362,7 +441,6 @@ def process_job(resolve, drive, job: Dict[str, Any], config: Dict[str, Any]):
     if render_status.get("JobStatus") != "Complete":
         raise RuntimeError(f"DaVinci Resolve render failed: {render_status}")
 
-    # 8. Verify outputs & upload to Google Drive
     report_progress(job_id, "Uploading outputs", 94, "Uploading .drp and .mp4 to Google Drive", "Verifying rendered file sizes before upload.")
     drp_uploaded = upload_drive_file(drive, folders["completedFolder"]["id"], output_drp_path, "application/octet-stream")
     mp4_uploaded = upload_drive_file(drive, folders["completedFolder"]["id"], output_mp4_path, "video/mp4")
@@ -392,10 +470,6 @@ def main():
         resolve = connect_resolve()
         try:
             send_heartbeat(resolve)
-            if resolve is None:
-                time.sleep(POLL_INTERVAL_SEC)
-                continue
-
             poll_res = requests.post(
                 f"{STUDIO_API_URL}/api/worker/poll",
                 headers=api_headers(),

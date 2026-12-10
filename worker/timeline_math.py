@@ -16,6 +16,8 @@ class TimelinePlan:
     main_audio_start_sec: float
     main_audio_duration_sec: float
     final_video_duration_sec: float
+    layer_start_sec: float = 0.0
+    layer_duration_sec: float = 0.0
 
 
 def compute_timeline_plan(
@@ -50,6 +52,8 @@ def compute_timeline_plan(
         main_audio_start_sec=0.0,
         main_audio_duration_sec=main_audio_duration_sec,
         final_video_duration_sec=final_video_duration_sec,
+        layer_start_sec=intro_duration_sec,
+        layer_duration_sec=middle_image_duration_sec,
     )
 
 

@@ -2,7 +2,7 @@ import re
 from dataclasses import dataclass
 from typing import List
 
-SRT_TIME_RE = re.compile(r"^(\d{2}):(\d{2}):(\d{2})[,.](\d{3})$")
+SRT_TIME_RE = re.compile(r"^(\d{1,2}):(\d{2}):(\d{2})[,.](\d{3})$")
 
 
 class SrtValidationError(ValueError):
