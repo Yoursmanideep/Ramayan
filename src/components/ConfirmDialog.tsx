@@ -28,7 +28,7 @@ export function ConfirmDialog({
       aria-modal="true"
       aria-labelledby="confirm-dialog-title"
     >
-      <div className="w-full max-w-md rounded-xl border border-[#242A38] bg-[#161A23] p-6 shadow-2xl">
+      <div className="w-full max-w-md rounded-xl border border-[#1F1F2E] bg-[#161A23] p-6 shadow-2xl">
         <h2 id="confirm-dialog-title" className="text-lg font-semibold text-[#F1F5F9]">
           {title}
         </h2>
@@ -37,7 +37,7 @@ export function ConfirmDialog({
           <button
             type="button"
             onClick={onCancel}
-            className="rounded-lg border border-[#2D3548] bg-[#1B202C] px-4 py-2 text-sm font-medium text-[#CBD5E1] transition-colors hover:bg-[#242A38] whitespace-nowrap"
+            className="rounded-lg border border-[#242438] bg-[#141420] px-4 py-2 text-sm font-medium text-[#CBD5E1] transition-colors hover:bg-[#1F1F2E] whitespace-nowrap"
           >
             {cancelLabel}
           </button>
@@ -47,7 +47,7 @@ export function ConfirmDialog({
             className={`rounded-lg px-4 py-2 text-sm font-medium text-white transition-colors whitespace-nowrap ${
               destructive
                 ? 'bg-red-600 hover:bg-red-500'
-                : 'bg-blue-600 hover:bg-blue-500'
+                : 'bg-purple-600 text-white hover:bg-purple-500'
             }`}
           >
             {confirmLabel}
