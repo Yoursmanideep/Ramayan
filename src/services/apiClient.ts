@@ -1,6 +1,8 @@
 import { getInMemoryAccessToken } from './driveAuth';
 import type {
   DashboardSummary,
+  DriveItemRef,
+  DriveMonitorStatus,
   InputFileMeta,
   InputValidationResult,
   JobRecord,
@@ -34,12 +36,9 @@ async function parseJsonOrThrow<T>(res: Response): Promise<T> {
   return data as T;
 }
 
-function getDriveAuthHeaders(): Record<string, string> {
+function getOptionalDriveAuthHeaders(): Record<string, string> {
   const token = getInMemoryAccessToken();
-  if (!token) {
-    throw new Error('Sign in with Google Drive first to access Drive folders.');
-  }
-  return { Authorization: `Bearer ${token}` };
+  return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
 export async function fetchDashboard(): Promise<DashboardSummary> {
@@ -61,8 +60,21 @@ export async function saveConfig(config: StudioConfig): Promise<StudioConfig> {
   return parseJsonOrThrow<StudioConfig>(res);
 }
 
-export async function resetConfig(): Promise<StudioConfig> {
-  const res = await fetch('/api/config/reset', { method: 'POST' });
+export async function saveAsDefaultConfig(config: StudioConfig): Promise<StudioConfig> {
+  const res = await fetch('/api/config/save-defaults', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(config),
+  });
+  return parseJsonOrThrow<StudioConfig>(res);
+}
+
+export async function resetConfig(mode: 'custom' | 'factory' = 'custom'): Promise<StudioConfig> {
+  const res = await fetch('/api/config/reset', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ mode }),
+  });
   return parseJsonOrThrow<StudioConfig>(res);
 }
 
@@ -106,10 +118,34 @@ export async function listDriveFolder(
 ): Promise<InputFileMeta[]> {
   const params = new URLSearchParams({ folderId, kind });
   const res = await fetch(`/api/drive/files?${params.toString()}`, {
-    headers: getDriveAuthHeaders(),
+    headers: getOptionalDriveAuthHeaders(),
   });
   const data = await parseJsonOrThrow<{ files?: InputFileMeta[] }>(res);
   return Array.isArray(data.files) ? data.files : [];
+}
+
+export async function discoverDriveStructure(rootFolder: DriveItemRef): Promise<{
+  config: StudioConfig;
+  warnings: string[];
+  monitor: DriveMonitorStatus;
+}> {
+  const res = await fetch('/api/drive/discover-structure', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...getOptionalDriveAuthHeaders(),
+    },
+    body: JSON.stringify({ rootFolder }),
+  });
+  return parseJsonOrThrow(res);
+}
+
+export async function triggerMonitorScan(): Promise<{ monitor: DriveMonitorStatus }> {
+  const res = await fetch('/api/monitor/scan', {
+    method: 'POST',
+    headers: getOptionalDriveAuthHeaders(),
+  });
+  return parseJsonOrThrow(res);
 }
 
 export async function scanDriveInputFolder(inputFolderId: string): Promise<{
@@ -122,7 +158,7 @@ export async function scanDriveInputFolder(inputFolderId: string): Promise<{
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      ...getDriveAuthHeaders(),
+      ...getOptionalDriveAuthHeaders(),
     },
     body: JSON.stringify({ inputFolderId }),
   });
@@ -133,6 +169,7 @@ export async function fetchWorkerStatus(): Promise<{
   worker: WorkerStatus;
   workerKeyConfigured: boolean;
   envKeyOverride: boolean;
+  monitor: DriveMonitorStatus;
 }> {
   const res = await fetch('/api/worker/status');
   return parseJsonOrThrow(res);
@@ -144,6 +181,40 @@ export async function bootstrapWorkerKey(): Promise<{
 }> {
   const res = await fetch('/api/worker/bootstrap-key', { method: 'POST' });
   return parseJsonOrThrow(res);
+}
+
+export async function saveServiceAccountCredentials(jsonText: string): Promise<{
+  ok: boolean;
+  auth: { authMode: string; detail: string };
+}> {
+  const res = await fetch('/api/drive/credentials/service-account', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ jsonText }),
+  });
+  return parseJsonOrThrow(res);
+}
+
+export async function saveOAuthRefreshCredentials(payload: {
+  clientId: string;
+  clientSecret: string;
+  refreshToken: string;
+  email?: string;
+}): Promise<{
+  ok: boolean;
+  auth: { authMode: string; detail: string };
+}> {
+  const res = await fetch('/api/drive/credentials/oauth-refresh', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return parseJsonOrThrow(res);
+}
+
+export async function clearPersistentDriveCredentials(): Promise<void> {
+  const res = await fetch('/api/drive/credentials', { method: 'DELETE' });
+  await parseJsonOrThrow(res);
 }
 
 export async function linkDriveToWorker(accessToken: string): Promise<void> {
