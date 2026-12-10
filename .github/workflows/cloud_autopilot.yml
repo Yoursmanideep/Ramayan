@@ -47,11 +47,14 @@ jobs:
           node-version: '22'
           cache: 'npm'
 
-      - name: Install FFmpeg, Python 3 & Telugu/Devanagari Fonts
+      - name: Ensure FFmpeg, Python 3 & Telugu/Devanagari Fonts
         if: ${{ github.event.inputs.action != 'health' }}
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ffmpeg python3 fonts-noto-core
+          PKGS="fonts-noto-core"
+          command -v ffmpeg >/dev/null 2>&1 || PKGS="$PKGS ffmpeg"
+          command -v python3 >/dev/null 2>&1 || PKGS="$PKGS python3"
+          sudo apt-get install -y --no-install-recommends $PKGS
 
       - name: Install Studio Dependencies
         run: npm ci --legacy-peer-deps || npm install --legacy-peer-deps
