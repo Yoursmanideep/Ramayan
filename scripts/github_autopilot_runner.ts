@@ -6,7 +6,7 @@ import { getDailySlotRun, upsertDailySlotRun } from '../server/db';
 import { refreshDiscoveredModels } from '../server/modelManager';
 import { getNotifierSettings, saveNotifierSettings, sendStudioAlert } from '../server/notifier';
 import { startBackgroundWorker } from '../server/youtubeStudio/worker';
-import { syncYouTubePlaylists } from '../server/youtubeStudio/youtube';
+import { getValidYouTubeAccessToken, syncYouTubePlaylists } from '../server/youtubeStudio/youtube';
 
 function getIstClock(now = new Date()): {
   dateStr: string;
@@ -112,11 +112,14 @@ async function main() {
     );
   }
 
+  // Eagerly exchange YOUTUBE_REFRESH_TOKEN on fresh VMs before checking channel status
+  await getValidYouTubeAccessToken();
+
   if (action === 'health') {
     const scheduler = getDailySchedulerSettings();
     const target = pickTargetSlot(scheduler.slotsIst, slotOverride);
     console.log(
-      `[GitHub Autopilot] Health check passed cleanly. Next open IST slot: ${target.slotDate} ${target.slotTime} IST`
+      `[GitHub Autopilot] Health check passed cleanly (Drive + YouTube tokens verified). Next open IST slot: ${target.slotDate} ${target.slotTime} IST`
     );
     process.exit(0);
   }
