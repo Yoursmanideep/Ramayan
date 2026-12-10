@@ -15,6 +15,7 @@ export type JobStatus =
 
 export type NavPageId =
   | 'dashboard'
+  | 'audio-studio'
   | 'inputs'
   | 'template'
   | 'timeline'
@@ -22,8 +23,10 @@ export type NavPageId =
   | 'settings'
   | 'queue'
   | 'completed'
+  | 'youtube'
   | 'failed'
-  | 'worker';
+  | 'worker'
+  | 'tutorial';
 
 export interface DriveItemRef {
   id: string;
@@ -34,11 +37,18 @@ export interface DriveItemRef {
 
 export interface DriveFolderMapping {
   mainFolder: DriveItemRef | null;
+  staticFolder: DriveItemRef | null;
+  introFolder: DriveItemRef | null;
+  outroFolder: DriveItemRef | null;
+  layerFolder: DriveItemRef | null;
   inputFolder: DriveItemRef | null;
-  templateFile: DriveItemRef | null;
-  processingFolder: DriveItemRef | null;
   completedFolder: DriveItemRef | null;
-  failedFolder: DriveItemRef | null;
+  archiveFolder: DriveItemRef | null;
+  imagesFolder?: DriveItemRef | null;
+  // Optional legacy fields retained for backward compatibility with Resolve template mode
+  templateFile?: DriveItemRef | null;
+  processingFolder?: DriveItemRef | null;
+  failedFolder?: DriveItemRef | null;
 }
 
 export interface OverlayTrackMapping {
@@ -49,6 +59,30 @@ export interface OverlayTrackMapping {
   startSec: number;
   durationSec: number;
   locked: boolean;
+}
+
+export interface LayerAudioSettings {
+  enabled: boolean;
+  volume: number;
+  preservePitch: boolean;
+  fadeInSec: number;
+  fadeOutSec: number;
+}
+
+export interface LayerVideoSettings {
+  enabled: boolean;
+  opacity: number;
+  scaleMode: 'fill' | 'fit' | 'stretch' | 'custom';
+  scalePct: number;
+  positionPreset: 'center' | 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right' | 'custom';
+  offsetX: number;
+  offsetY: number;
+  blendMode: 'normal' | 'screen' | 'add';
+}
+
+export interface LayerSettings {
+  audio: LayerAudioSettings;
+  video: LayerVideoSettings;
 }
 
 export interface TemplateMapping {
@@ -76,36 +110,50 @@ export interface TemplateMapping {
 export interface SubtitleSettings {
   fontFamily: string;
   fontSize: number;
+  zoom: number;
+  lineSpacing: number;
   fontColor: string;
   outlineColor: string;
   outlineThickness: number;
   backgroundColor: string;
   backgroundOpacity: number;
+  cornerRadius: number;
   position: 'bottom' | 'lower-third' | 'center' | 'top';
   horizontalAlign: 'left' | 'center' | 'right';
   verticalAlign: 'top' | 'middle' | 'bottom';
+  verticalOffsetPct: number;
   maxLineLength: number;
   safeMarginX: number;
   safeMarginY: number;
 }
 
 export interface GeneralSettings {
+  executionMode: 'ffmpeg' | 'resolve';
+  autoMonitorEnabled: boolean;
+  uploadStabilitySec: number;
+  introAudioEnabled: boolean;
+  transitionType: 'none' | 'fade';
+  transitionDurationSec: number;
   imageScalingMode: 'fit' | 'fill' | 'crop' | 'stretch';
   imagePositioning: 'center' | 'top' | 'bottom' | 'ken-burns-subtle';
-  videoResolution: '1920x1080' | '3840x2160' | '1280x720';
+  videoResolution: '2048x1152' | '1920x1080' | '3840x2160' | '1280x720';
   frameRate: 24 | 25 | 30 | 60;
   exportFormat: 'mp4';
   renderQuality: 'high' | 'medium' | 'master';
   audioCodec: 'aac' | 'pcm';
   audioSampleRate: 48000 | 44100;
   audioBitrateKbps: 192 | 256 | 320;
-  outputNamingConvention: '{baseName}_Project.drp / {baseName}_Final.mp4';
+  outputNamingConvention:
+    | '{srtName}.mp4'
+    | '{projectName}.mp4'
+    | '{baseName}_Project.drp / {baseName}_Final.mp4';
   autoPollIntervalSec: number;
 }
 
 export interface StudioConfig {
   driveFolders: DriveFolderMapping;
   templateMapping: TemplateMapping;
+  layerSettings: LayerSettings;
   subtitleSettings: SubtitleSettings;
   generalSettings: GeneralSettings;
   lastSavedAt: string | null;
@@ -194,6 +242,8 @@ export interface JobLogEntry {
 export interface JobRecord {
   id: string;
   baseName: string;
+  projectFolderId?: string | null;
+  projectFolderName?: string | null;
   inputFingerprint: string;
   status: JobStatus;
   progress: number;
@@ -229,6 +279,36 @@ export interface WorkerStatus {
   workDir: string;
 }
 
+export interface DiscoveredIncomingProject {
+  folderId: string;
+  folderName: string;
+  state: 'waiting-upload' | 'waiting-image' | 'queued' | 'processing' | 'completed' | 'failed' | 'invalid';
+  detail: string;
+  fileCount: number;
+  jobId?: string;
+}
+
+export interface DriveMonitorStatus {
+  monitoringActive: boolean;
+  scanning: boolean;
+  authMode: 'service-account' | 'oauth-refresh' | 'session-token' | 'none';
+  authDetail: string;
+  lastScanAt: string | null;
+  nextScanAt: string | null;
+  lastError: string | null;
+  staticAssets: {
+    introName: string | null;
+    outroName: string | null;
+    layerAudioName: string | null;
+    layerVideoName: string | null;
+    ready: boolean;
+    error: string | null;
+  };
+  discoveredProjects: DiscoveredIncomingProject[];
+  ffmpegAvailable: boolean;
+  ffmpegVersion: string | null;
+}
+
 export interface DashboardSummary {
   totalProcessed: number;
   completedCount: number;
@@ -238,4 +318,5 @@ export interface DashboardSummary {
   latestCompleted: JobRecord | null;
   nextQueued: JobRecord | null;
   worker: WorkerStatus;
+  monitor: DriveMonitorStatus;
 }

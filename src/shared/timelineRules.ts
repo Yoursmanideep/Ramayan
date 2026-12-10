@@ -4,9 +4,10 @@ export interface TimelineCalculationInput {
   introDurationSec: number;
   mainAudioDurationSec: number;
   conclusionDurationSec: number;
-  secondAudioStartSec: number;
-  secondAudioDurationSec: number;
-  overlayTracks: OverlayTrackMapping[];
+  secondAudioStartSec?: number;
+  secondAudioDurationSec?: number;
+  overlayTracks?: OverlayTrackMapping[];
+  dynamicLayerMode?: boolean;
   templateMapping?: Pick<
     TemplateMapping,
     | 'introTrackIndex'
@@ -64,12 +65,33 @@ export function calculateTimelinePlan(input: TimelineCalculationInput): Timeline
 
   const middleImageDurationSec = Number((mainAudioDuration - introDuration).toFixed(3));
   const finalVideoDurationSec = Number((mainAudioDuration + conclusionDuration).toFixed(3));
-
   const mapping = input.templateMapping;
+
+  const overlayTracks: OverlayTrackMapping[] = input.dynamicLayerMode
+    ? [
+        {
+          id: 'layer-video',
+          label: 'LAYER/layer_video.mp4 (Looped & Trimmed)',
+          videoTrackIndex: 2,
+          clipName: 'layer_video.mp4',
+          startSec: introDuration,
+          durationSec: middleImageDurationSec,
+          locked: false,
+        },
+      ]
+    : (input.overlayTracks ?? []);
+
+  const secondAudioStart = input.dynamicLayerMode
+    ? introDuration
+    : (input.secondAudioStartSec ?? introDuration);
+  const secondAudioDur = input.dynamicLayerMode
+    ? middleImageDurationSec
+    : (input.secondAudioDurationSec ?? middleImageDurationSec);
+
   const segments: TimelineSegment[] = [
     {
       id: 'intro',
-      label: mapping?.introClipName || 'Intro Video',
+      label: mapping?.introClipName || 'STATIC/intro/intro.mp4',
       trackLabel: `V${mapping?.introTrackIndex ?? 1}`,
       trackType: 'video',
       startSec: 0,
@@ -80,7 +102,7 @@ export function calculateTimelinePlan(input: TimelineCalculationInput): Timeline
     },
     {
       id: 'middle-image',
-      label: mapping?.imageClipName || 'Replacement Image',
+      label: mapping?.imageClipName || 'Main Image',
       trackLabel: `V${mapping?.imageTrackIndex ?? 1}`,
       trackType: 'video',
       startSec: introDuration,
@@ -91,7 +113,7 @@ export function calculateTimelinePlan(input: TimelineCalculationInput): Timeline
     },
     {
       id: 'conclusion',
-      label: mapping?.conclusionClipName || 'Conclusion Video',
+      label: mapping?.conclusionClipName || 'STATIC/outro/outro1.mp4 (Silent)',
       trackLabel: `V${mapping?.conclusionTrackIndex ?? 1}`,
       trackType: 'video',
       startSec: mainAudioDuration,
@@ -100,15 +122,15 @@ export function calculateTimelinePlan(input: TimelineCalculationInput): Timeline
       protectedUnchanged: true,
       accent: 'neutral',
     },
-    ...input.overlayTracks.map((overlay) => ({
+    ...overlayTracks.map((overlay) => ({
       id: `overlay-${overlay.id}`,
-      label: `${overlay.label} (${overlay.clipName})`,
+      label: overlay.clipName === 'layer_video.mp4' ? overlay.label : `${overlay.label} (${overlay.clipName})`,
       trackLabel: `V${overlay.videoTrackIndex}`,
       trackType: 'overlay' as const,
       startSec: overlay.startSec,
       endSec: overlay.startSec + overlay.durationSec,
       durationSec: overlay.durationSec,
-      protectedUnchanged: true,
+      protectedUnchanged: overlay.locked,
       accent: 'purple' as const,
     })),
     {
@@ -124,18 +146,20 @@ export function calculateTimelinePlan(input: TimelineCalculationInput): Timeline
     },
     {
       id: 'second-audio',
-      label: mapping?.secondAudioClipName || 'Second Audio Track',
+      label: input.dynamicLayerMode
+        ? 'LAYER/layer_audio.mp3 (Pitch-Preserved Stretch)'
+        : (mapping?.secondAudioClipName || 'Layer Audio'),
       trackLabel: `A${mapping?.secondAudioTrackIndex ?? 2}`,
       trackType: 'audio',
-      startSec: input.secondAudioStartSec,
-      endSec: input.secondAudioStartSec + input.secondAudioDurationSec,
-      durationSec: input.secondAudioDurationSec,
-      protectedUnchanged: true,
+      startSec: secondAudioStart,
+      endSec: secondAudioStart + secondAudioDur,
+      durationSec: secondAudioDur,
+      protectedUnchanged: !input.dynamicLayerMode,
       accent: 'amber',
     },
     {
       id: 'subtitles',
-      label: 'SRT Subtitle Track (Synchronized)',
+      label: 'SRT Subtitle Track (00:00 to Main Audio End)',
       trackLabel: 'ST1',
       trackType: 'subtitle',
       startSec: 0,
@@ -193,6 +217,11 @@ export function sanitizeBaseName(filename: string): string {
   return sanitized || 'Ramayana_Output';
 }
 
+export function sanitizeFolderBaseName(folderName: string): string {
+  const sanitized = folderName.trim().replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '');
+  return sanitized || 'Ramayana_Output';
+}
+
 export function deriveOutputNames(imageFilename: string, customJobName?: string): {
   baseName: string;
   drpName: string;
@@ -203,5 +232,31 @@ export function deriveOutputNames(imageFilename: string, customJobName?: string)
     baseName,
     drpName: `${baseName}_Project.drp`,
     mp4Name: `${baseName}_Final.mp4`,
+  };
+}
+
+export function deriveProjectOutputNames(
+  projectFolderName: string,
+  executionMode: 'ffmpeg' | 'resolve' = 'ffmpeg',
+  srtFilename?: string,
+  namingConvention:
+    | '{srtName}.mp4'
+    | '{projectName}.mp4'
+    | '{baseName}_Project.drp / {baseName}_Final.mp4' = '{srtName}.mp4'
+): {
+  baseName: string;
+  drpName: string;
+  mp4Name: string;
+} {
+  const useSrtName = namingConvention === '{srtName}.mp4' && Boolean(srtFilename);
+  const rawName = useSrtName && srtFilename
+    ? srtFilename.replace(/\.[^/.]+$/, '').trim()
+    : projectFolderName.trim();
+  // Keep readable characters (spaces, hyphens, letters, Unicode) while stripping filesystem-unsafe chars
+  const cleanName = rawName.replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').replace(/^[.\s]+|[.\s]+$/g, '') || 'Ramayana_Output';
+  return {
+    baseName: cleanName,
+    drpName: executionMode === 'resolve' ? `${cleanName}_Project.drp` : '',
+    mp4Name: `${cleanName}.mp4`,
   };
 }

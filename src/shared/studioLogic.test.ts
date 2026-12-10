@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calculateTimelinePlan, deriveOutputNames, formatTimecode } from './timelineRules';
+import { calculateTimelinePlan, deriveOutputNames, deriveProjectOutputNames, formatTimecode } from './timelineRules';
 import { parseAndValidateSrt } from './srtParser';
 import { classifyInputFileRole, validateInputFileSet } from './inputValidator';
+import { computeNextScheduledSlot } from '../lib/ramayanam';
+import { buildContextualBaseFilename } from '../utils/drivePathUtils';
 import type { InputFileMeta } from './types';
 
 test('calculateTimelinePlan matches exact prompt example (4m audio, 1m30s intro, 1m conclusion)', () => {
@@ -142,4 +144,82 @@ test('validateInputFileSet requires exactly 1 image, 1 audio, 1 SRT and blocks m
 
   assert.equal(extraImageRes.valid, false);
   assert.ok(extraImageRes.errors.some((e) => e.includes('Multiple image files detected')));
+});
+
+test('deriveProjectOutputNames names MP4 after project folder and dynamicLayerMode places layers on main image', () => {
+  const names = deriveProjectOutputNames('project001', 'ffmpeg');
+  assert.equal(names.baseName, 'project001');
+  assert.equal(names.mp4Name, 'project001.mp4');
+  assert.equal(names.drpName, '');
+
+  const plan = calculateTimelinePlan({
+    introDurationSec: 39,
+    mainAudioDurationSec: 247,
+    conclusionDurationSec: 3.5,
+    dynamicLayerMode: true,
+  });
+  assert.equal(plan.valid, true);
+  assert.equal(plan.middleImageStartSec, 39);
+  assert.equal(plan.middleImageDurationSec, 208);
+  assert.equal(plan.conclusionStartSec, 247);
+  assert.equal(plan.finalVideoDurationSec, 250.5);
+
+  const layerVid = plan.segments.find((s) => s.id === 'overlay-layer-video');
+  const layerAud = plan.segments.find((s) => s.id === 'second-audio');
+  assert.ok(layerVid && layerAud);
+  assert.equal(layerVid.startSec, 39);
+  assert.equal(layerVid.durationSec, 208);
+  assert.equal(layerAud.startSec, 39);
+  assert.equal(layerAud.durationSec, 208);
+});
+
+test('buildContextualBaseFilename always includes Shloka number in folder and file names', () => {
+  assert.equal(
+    buildContextualBaseFilename({
+      requestedUrl: 'https://heritage.iitk.ac.in/VRAM/1.1.4',
+      kandaNumber: 1,
+      sargaNumber: 1,
+    }),
+    'BalaKanda_Sarga_01_Shloka_04'
+  );
+  assert.equal(
+    buildContextualBaseFilename({
+      kandaNumber: 1,
+      sargaNumber: 1,
+      shlokaNumber: '7',
+    }),
+    'BalaKanda_Sarga_01_Shloka_07'
+  );
+  assert.equal(
+    buildContextualBaseFilename({
+      kandaNumber: 2,
+      sargaNumber: 3,
+    }),
+    'AyodhyaKanda_Sarga_03_Shloka_01'
+  );
+});
+
+test('computeNextScheduledSlot assigns 9 AM / 3 PM / 7 PM slots cleanly across days from 4 PM', () => {
+  // 2026-12-09 16:00:00 IST = 2026-12-09T10:30:00.000Z
+  const now4Pm = new Date('2026-12-09T10:30:00.000Z');
+  const existing: string[] = [];
+  const picked: Array<{ date: string; time: string }> = [];
+
+  for (let i = 0; i < 5; i += 1) {
+    const slot = computeNextScheduledSlot({
+      existingPublishAtUtcList: existing,
+      timezone: 'Asia/Kolkata',
+      now: now4Pm,
+    });
+    picked.push({ date: slot.scheduledDate, time: slot.scheduledTime });
+    existing.push(slot.publishAtUtc);
+  }
+
+  assert.deepEqual(picked, [
+    { date: '2026-12-09', time: '19:00' }, // today 7 PM
+    { date: '2026-12-10', time: '09:00' }, // tomorrow 9 AM
+    { date: '2026-12-10', time: '15:00' }, // tomorrow 3 PM
+    { date: '2026-12-10', time: '19:00' }, // tomorrow 7 PM
+    { date: '2026-12-11', time: '09:00' }, // day after 9 AM
+  ]);
 });

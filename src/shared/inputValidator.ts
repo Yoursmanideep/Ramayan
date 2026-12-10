@@ -1,6 +1,6 @@
 import type { InputFileMeta, InputFileRole, InputValidationResult } from './types';
 
-const IMAGE_EXTENSIONS = ['.png', '.jpg', '.jpeg'];
+const IMAGE_EXTENSIONS = ['.png', '.jpg', '.jpeg', '.webp'];
 const AUDIO_EXTENSIONS = ['.mp3', '.wav'];
 const SRT_EXTENSIONS = ['.srt'];
 
@@ -11,7 +11,8 @@ export function classifyInputFileRole(filename: string, mimeType = ''): InputFil
   if (
     IMAGE_EXTENSIONS.some((ext) => lower.endsWith(ext)) ||
     mime === 'image/png' ||
-    mime === 'image/jpeg'
+    mime === 'image/jpeg' ||
+    mime === 'image/webp'
   ) {
     return 'image';
   }
@@ -34,7 +35,10 @@ export function classifyInputFileRole(filename: string, mimeType = ''): InputFil
   return 'unsupported';
 }
 
-export function validateInputFileSet(files: InputFileMeta[]): InputValidationResult {
+export function validateInputFileSet(
+  files: InputFileMeta[],
+  options?: { allowExternalImage?: boolean }
+): InputValidationResult {
   const images = files.filter((f) => f.role === 'image');
   const audios = files.filter((f) => f.role === 'audio');
   const srts = files.filter((f) => f.role === 'srt');
@@ -43,8 +47,8 @@ export function validateInputFileSet(files: InputFileMeta[]): InputValidationRes
   const errors: string[] = [];
   const warnings: string[] = [];
 
-  if (images.length === 0) {
-    errors.push('Missing image file: exactly 1 PNG or JPG image is required.');
+  if (images.length === 0 && !options?.allowExternalImage) {
+    errors.push('Missing image file: upload matching image in IMAGES/<Kanda>/Sarga X/ or inside this folder.');
   } else if (images.length > 1) {
     errors.push(
       `Multiple image files detected (${images.map((i) => i.name).join(', ')}). Exactly 1 image is allowed—refusing to silently pick one.`
@@ -89,10 +93,10 @@ export function validateInputFileSet(files: InputFileMeta[]): InputValidationRes
     errors.push(`Subtitle file "${srtFile.name}" is empty (0 bytes).`);
   }
 
-  const valid = errors.length === 0 && Boolean(imageFile && audioFile && srtFile);
-  const fingerprint = valid && imageFile && audioFile && srtFile
-    ? [imageFile.id, audioFile.id, srtFile.id].sort().join('::')
-    : null;
+  const hasRequiredImage = Boolean(imageFile) || Boolean(options?.allowExternalImage);
+  const valid = errors.length === 0 && hasRequiredImage && Boolean(audioFile && srtFile);
+  const fingerprintParts = [audioFile?.id, srtFile?.id, imageFile?.id].filter(Boolean) as string[];
+  const fingerprint = valid && audioFile && srtFile ? fingerprintParts.sort().join('::') : null;
 
   return {
     valid,
