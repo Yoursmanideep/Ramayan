@@ -6,9 +6,11 @@ import express, { type Request, type Response, type NextFunction } from 'express
 import { createServer as createViteServer } from 'vite';
 import {
   claimNextQueuedJob,
+  clearDriveCredentials,
   createJob,
   findDuplicateJobByFingerprint,
   generateAndStoreWorkerKey,
+  getAppSecret,
   getDashboardSummary,
   getJobById,
   getStudioConfig,
@@ -16,15 +18,87 @@ import {
   isWorkerKeyConfigured,
   listJobs,
   resetStudioConfig,
+  saveAsCustomDefaultConfig,
+  saveDriveCredentials,
   saveStudioConfig,
+  setAppSecret,
   updateJob,
   upsertWorkerStatus,
   verifyWorkerKey,
 } from './server/db';
+import { AutomationRunner } from './server/automationRunner';
+import { registerAudioStudioRoutes } from './server/audioRoutes';
+import {
+  getAutopilotStatus,
+  requestAutopilotStop,
+  startAutopilotPipeline,
+  uploadManualImageForAutopilot,
+} from './server/autopilot';
+import { registerYouTubeStudioRoutes } from './server/youtubeRoutes';
+import {
+  getOAuthTokens as getYouTubeOAuthTokens,
+  getSettings as getYouTubeSettings,
+  listVideos as listYouTubeVideos,
+} from './server/youtubeStudio/db';
+import { startBackgroundWorker as startYouTubeBackgroundWorker } from './server/youtubeStudio/worker';
+import {
+  getAiModelPreferences,
+  getCapacityForecast,
+  getModelRuntimeStatuses,
+  refreshDiscoveredModels,
+  resetQuotaTrackingToday,
+  saveAiModelPreferences,
+} from './server/modelManager';
+import {
+  fetchIitkKandaSargaStructure,
+  findImageInKandaSarga,
+  getImageFolderSyncStatus,
+  startSyncAllKandaSargaFolders,
+  uploadShlokaImageToLibrary,
+} from './server/imageLibraryManager';
+import {
+  acknowledgeNotifications,
+  getNotifications,
+  getNotifierSettings,
+  saveNotifierSettings,
+} from './server/notifier';
+import {
+  getDailySchedulerStatus,
+  saveDailySchedulerSettings,
+  startDailyScheduler,
+  triggerNextOpenSlotNow,
+} from './server/dailyScheduler';
+import {
+  autoStartTunnelIfEnabled,
+  getTunnelSettings,
+  getTunnelStatus,
+  saveTunnelSettings,
+  startUniversalTunnel,
+  stopUniversalTunnel,
+} from './server/tunnelManager';
+import {
+  backupCloudStateToDrive,
+  bootstrapCloudEnvironment,
+  exportCloudSecretsBundle,
+  restoreCloudStateFromDrive,
+} from './server/cloudStateSync';
+import { isOAuthConfigured } from './server/youtubeStudio/youtube';
+import type { ScriptDurationMinutes, VoiceNameOption } from './src/types/ramayana';
+import {
+  autoDiscoverVideoAutomationFolders,
+  listDriveFolderChildren,
+} from './server/driveClient';
 import { classifyInputFileRole, validateInputFileSet } from './src/shared/inputValidator';
 import { parseAndValidateSrt } from './src/shared/srtParser';
-import { calculateTimelinePlan, deriveOutputNames } from './src/shared/timelineRules';
-import type { InputFileMeta, JobRecord, JobStatus, StudioConfig, WorkerStatus } from './src/shared/types';
+import { calculateTimelinePlan, deriveOutputNames, deriveProjectOutputNames } from './src/shared/timelineRules';
+import type {
+  DriveItemRef,
+  InputFileMeta,
+  JobRecord,
+  JobStatus,
+  StudioConfig,
+  WorkerStatus,
+} from './src/shared/types';
 
 const VALID_JOB_STATUSES = new Set<JobStatus>([
   'Waiting for files',
@@ -152,40 +226,456 @@ async function fetchDriveTextFile(accessToken: string, fileId: string): Promise<
 }
 
 async function startServer() {
+  // Hydrate persisted secrets from SQLite on server startup
+  if (!process.env.GEMINI_API_KEY?.trim()) {
+    const dbGemini = getAppSecret('GEMINI_API_KEY');
+    if (dbGemini) process.env.GEMINI_API_KEY = dbGemini;
+  }
+  if (!process.env.GOOGLE_CLIENT_ID?.trim()) {
+    const dbClientId = getAppSecret('GOOGLE_CLIENT_ID');
+    if (dbClientId) process.env.GOOGLE_CLIENT_ID = dbClientId;
+  }
+  if (!process.env.GOOGLE_CLIENT_SECRET?.trim()) {
+    const dbClientSecret = getAppSecret('GOOGLE_CLIENT_SECRET');
+    if (dbClientSecret) process.env.GOOGLE_CLIENT_SECRET = dbClientSecret;
+  }
+
   const app = express();
   const PORT = Number(process.env.PORT ?? 3000);
   const isProd = process.env.NODE_ENV === 'production';
 
-  app.use(express.json({ limit: '2mb' }));
+  const runner = new AutomationRunner();
 
-  // In-memory short-lived session Drive token so the local Resolve worker can download/upload without needing a GCP service account JSON
-  let activeDriveSession: { token: string; expiresAt: number } | null = null;
-  const cacheSessionDriveToken = (token: string | null) => {
-    if (token) {
-      activeDriveSession = { token, expiresAt: Date.now() + 55 * 60 * 1000 };
-    }
-  };
-  const getValidSessionDriveToken = (): string | null => {
-    if (!activeDriveSession || Date.now() > activeDriveSession.expiresAt) {
-      activeDriveSession = null;
-      return null;
-    }
-    return activeDriveSession.token;
-  };
+  app.use(express.json({ limit: '30mb' }));
 
-  // Security headers for studio server
   app.use((_req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     next();
   });
 
+  // Optional Remote Passcode Gate for external Cloudflare Tunnel requests (localhost always bypasses automatically)
+  const validRemoteSessions = new Set<string>();
+  const isLocalRequest = (req: Request): boolean => {
+    const host = (req.hostname || '').toLowerCase();
+    const forwarded = req.header('cf-connecting-ip') || req.header('x-forwarded-for');
+    if (forwarded) return false;
+    return host === 'localhost' || host === '127.0.0.1' || host === '::1';
+  };
+  const parseCookies = (raw: string | undefined): Record<string, string> => {
+    const out: Record<string, string> = {};
+    for (const part of (raw || '').split(';')) {
+      const idx = part.indexOf('=');
+      if (idx > 0) {
+        out[part.slice(0, idx).trim()] = decodeURIComponent(part.slice(idx + 1).trim());
+      }
+    }
+    return out;
+  };
+
+  app.get('/api/auth/remote-status', (req, res) => {
+    const passcode = getTunnelSettings().remotePasscode;
+    const isLocal = isLocalRequest(req);
+    const cookieToken = parseCookies(req.headers.cookie).ramayana_remote_pin;
+    const unlocked =
+      isLocal || !passcode || (cookieToken ? validRemoteSessions.has(cookieToken) : false);
+    res.json({ required: Boolean(passcode) && !isLocal, unlocked, isLocal });
+  });
+
+  app.post('/api/auth/remote-unlock', (req, res) => {
+    const passcode = getTunnelSettings().remotePasscode;
+    const candidate = String((req.body as { passcode?: string })?.passcode || '').trim();
+    if (!passcode || candidate === passcode) {
+      const token = crypto.randomBytes(24).toString('hex');
+      validRemoteSessions.add(token);
+      res.setHeader(
+        'Set-Cookie',
+        `ramayana_remote_pin=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000`
+      );
+      res.json({ ok: true, unlocked: true });
+      return;
+    }
+    res.status(401).json({ error: 'Incorrect remote passcode.' });
+  });
+
+  app.use('/api', (req, res, next) => {
+    if (
+      req.path === '/health' ||
+      req.path === '/auth/remote-status' ||
+      req.path === '/auth/remote-unlock' ||
+      req.path.startsWith('/worker/')
+    ) {
+      next();
+      return;
+    }
+    const passcode = getTunnelSettings().remotePasscode;
+    if (!passcode || isLocalRequest(req)) {
+      next();
+      return;
+    }
+    const cookieToken = parseCookies(req.headers.cookie).ramayana_remote_pin;
+    const headerPin = req.header('x-remote-passcode')?.trim();
+    if ((cookieToken && validRemoteSessions.has(cookieToken)) || (headerPin && headerPin === passcode)) {
+      next();
+      return;
+    }
+    res.status(401).json({ error: 'REMOTE_PIN_REQUIRED' });
+  });
+
   app.get('/api/health', (_req, res) => {
-    res.json({ ok: true, service: 'ramayana-video-automation-studio', time: new Date().toISOString() });
+    res.json({
+      ok: true,
+      service: 'ramayana-video-automation-studio',
+      time: new Date().toISOString(),
+      monitor: runner.getStatus(),
+    });
   });
 
   app.get('/api/dashboard', (_req, res) => {
-    res.json(getDashboardSummary());
+    res.json(getDashboardSummary(runner.getStatus()));
+  });
+
+  app.get('/api/unified-overview', async (_req, res) => {
+    const ytTokens = getYouTubeOAuthTokens();
+    const ytVideos = listYouTubeVideos();
+    const ytSettings = getYouTubeSettings();
+    const geminiConfigured = Boolean(
+      process.env.GEMINI_API_KEY?.trim() || getAppSecret('GEMINI_API_KEY')
+    );
+    const scheduler = getDailySchedulerStatus();
+    const capacityForecast = getCapacityForecast(scheduler.settings.durationMinutes);
+    const tunnel = await getTunnelStatus();
+
+    res.json({
+      dashboard: getDashboardSummary(runner.getStatus()),
+      autopilot: getAutopilotStatus(),
+      geminiConfigured,
+      capacityForecast,
+      scheduler,
+      notifications: getNotifications(20),
+      notifierSettings: getNotifierSettings(),
+      imageSync: getImageFolderSyncStatus(),
+      tunnel,
+      youtube: {
+        connected: Boolean(ytTokens),
+        hasRefreshToken: Boolean(ytTokens?.refreshToken),
+        offlineOAuthConfigured: isOAuthConfigured(),
+        channelTitle: ytTokens?.channelTitle || null,
+        channelThumbnail: ytTokens?.channelThumbnail || null,
+        kandaNumber: ytSettings.kandaNumber || 1,
+        nextSarga: ytSettings.nextSarga || 1,
+        nextShloka: ytSettings.nextShloka || 1,
+        totalQueued: ytVideos.length,
+        activeUpload: ytVideos.find((v) => v.status === 'UPLOADING') || null,
+        scheduledCount: ytVideos.filter((v) => v.status === 'SCHEDULED').length,
+        publishedCount: ytVideos.filter((v) => v.status === 'PUBLISHED').length,
+        failedCount: ytVideos.filter((v) => v.status === 'FAILED').length,
+        recentVideos: ytVideos.slice(0, 5),
+      },
+    });
+  });
+
+  // Model Manager & Quota / Capacity APIs
+  app.get('/api/models/status', (req, res) => {
+    const durRaw = Number(req.query.durationMinutes || 5);
+    const duration = ([3, 5, 8, 10].includes(durRaw) ? durRaw : 5) as ScriptDurationMinutes;
+    res.json({
+      preferences: getAiModelPreferences(),
+      models: getModelRuntimeStatuses(),
+      forecast: getCapacityForecast(duration),
+    });
+  });
+
+  app.post('/api/models/refresh', async (_req, res) => {
+    const refreshed = await refreshDiscoveredModels(true);
+    res.json({
+      ...refreshed,
+      preferences: getAiModelPreferences(),
+      models: getModelRuntimeStatuses(),
+      forecast: getCapacityForecast(getDailySchedulerStatus().settings.durationMinutes),
+    });
+  });
+
+  app.put('/api/models/preferences', (req, res) => {
+    const updated = saveAiModelPreferences((req.body ?? {}) as Record<string, unknown>);
+    res.json({
+      preferences: updated,
+      models: getModelRuntimeStatuses(),
+      forecast: getCapacityForecast(getDailySchedulerStatus().settings.durationMinutes),
+    });
+  });
+
+  app.post('/api/models/reset-quota', (_req, res) => {
+    resetQuotaTrackingToday();
+    res.json({
+      ok: true,
+      models: getModelRuntimeStatuses(),
+      forecast: getCapacityForecast(getDailySchedulerStatus().settings.durationMinutes),
+    });
+  });
+
+  // Kanda / Sarga Image Library APIs
+  app.get('/api/images/structure', async (_req, res) => {
+    try {
+      const kandas = await fetchIitkKandaSargaStructure();
+      res.json({ kandas, sync: getImageFolderSyncStatus() });
+    } catch (err) {
+      res.status(500).json({ error: err instanceof Error ? err.message : 'Failed fetching Kanda/Sarga map.' });
+    }
+  });
+
+  app.post('/api/images/sync-folders', async (req, res) => {
+    const token = await resolveDriveToken(req);
+    if (!token) {
+      res.status(401).json({ error: 'Google Drive authentication is required first.' });
+      return;
+    }
+    const onlyKanda = req.body?.kandaNumber ? Number(req.body.kandaNumber) : undefined;
+    const status = await startSyncAllKandaSargaFolders(token, onlyKanda);
+    res.json({ sync: status });
+  });
+
+  app.get('/api/images/check', async (req, res) => {
+    const token = await resolveDriveToken(req);
+    if (!token) {
+      res.status(401).json({ error: 'Google Drive authentication is required.' });
+      return;
+    }
+    const kanda = Math.max(1, Number(req.query.kanda || 1));
+    const sarga = Math.max(1, Number(req.query.sarga || 1));
+    const shloka = Math.max(1, Number(req.query.shloka || 1));
+    try {
+      const result = await findImageInKandaSarga(token, getStudioConfig(), kanda, sarga, shloka);
+      res.json(result);
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Drive image check failed.' });
+    }
+  });
+
+  app.post('/api/images/upload', async (req, res) => {
+    const token = await resolveDriveToken(req);
+    if (!token) {
+      res.status(401).json({ error: 'Google Drive authentication is required.' });
+      return;
+    }
+    const { kanda, sarga, shloka, imageDataUrl, imageMimeType } = (req.body ?? {}) as {
+      kanda?: number;
+      sarga?: number;
+      shloka?: number;
+      imageDataUrl?: string;
+      imageMimeType?: string;
+    };
+    try {
+      const uploaded = await uploadShlokaImageToLibrary({
+        accessToken: token,
+        kandaNumber: Math.max(1, Number(kanda || 1)),
+        sargaNumber: Math.max(1, Number(sarga || 1)),
+        shlokaNumber: Math.max(1, Number(shloka || 1)),
+        imageDataUrl: String(imageDataUrl || ''),
+        imageMimeType,
+      });
+      void runner.triggerImmediateScan();
+      res.json(uploaded);
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Failed uploading Shloka image.' });
+    }
+  });
+
+  // Cloud Hosting ($0 Laptop-Off) State Sync & Secrets Bundle APIs
+  app.get('/api/cloud/export-secrets', (_req, res) => {
+    res.json(exportCloudSecretsBundle());
+  });
+
+  app.post('/api/cloud/backup-now', async (req, res) => {
+    const token = await resolveDriveToken(req);
+    if (!token) {
+      res.status(401).json({ error: 'Connect Google Drive first.' });
+      return;
+    }
+    try {
+      const ok = await backupCloudStateToDrive(token, true);
+      res.json({ ok, message: ok ? 'Backed up Studio config, OAuth state & Shloka pointer to Drive _CLOUD_STATE/.' : 'Map VIDEO_AUTOMATION root folder first.' });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Cloud backup failed.' });
+    }
+  });
+
+  app.post('/api/cloud/restore-now', async (req, res) => {
+    const token = await resolveDriveToken(req);
+    if (!token) {
+      res.status(401).json({ error: 'Connect Google Drive first.' });
+      return;
+    }
+    try {
+      const ok = await restoreCloudStateFromDrive(token);
+      res.json({ ok, message: ok ? 'Restored latest Studio state from Drive _CLOUD_STATE/.' : 'No _CLOUD_STATE snapshot found in Drive yet.' });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Cloud restore failed.' });
+    }
+  });
+
+  // 24/7 Daily 3-Video Scheduler & Notifications APIs
+  app.get('/api/scheduler/status', (_req, res) => {
+    res.json(getDailySchedulerStatus());
+  });
+
+  app.put('/api/scheduler/settings', (req, res) => {
+    saveDailySchedulerSettings((req.body ?? {}) as Record<string, unknown>);
+    res.json(getDailySchedulerStatus());
+  });
+
+  app.post('/api/scheduler/run-next', async (_req, res) => {
+    try {
+      const run = await triggerNextOpenSlotNow();
+      res.json({ run, scheduler: getDailySchedulerStatus() });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Could not trigger slot now.' });
+    }
+  });
+
+  app.get('/api/notifications', (_req, res) => {
+    res.json({ notifications: getNotifications(30), settings: getNotifierSettings() });
+  });
+
+  app.post('/api/notifications/read-all', (_req, res) => {
+    acknowledgeNotifications();
+    res.json({ ok: true });
+  });
+
+  app.put('/api/notifications/settings', (req, res) => {
+    const saved = saveNotifierSettings((req.body ?? {}) as Record<string, unknown>);
+    res.json({ settings: saved });
+  });
+
+  // Free Universal Link (Cloudflare Tunnel) APIs
+  app.get('/api/tunnel/status', async (_req, res) => {
+    res.json(await getTunnelStatus());
+  });
+
+  app.put('/api/tunnel/settings', async (req, res) => {
+    saveTunnelSettings((req.body ?? {}) as Record<string, unknown>);
+    res.json(await getTunnelStatus());
+  });
+
+  app.post('/api/tunnel/start', async (_req, res) => {
+    try {
+      const status = await startUniversalTunnel(PORT);
+      res.json(status);
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Failed starting tunnel.' });
+    }
+  });
+
+  app.post('/api/tunnel/stop', async (_req, res) => {
+    res.json(await stopUniversalTunnel());
+  });
+
+  // Persistent Google OAuth Web Client credentials for non-expiring Drive + YouTube login
+  app.get('/api/google-oauth/credentials', (_req, res) => {
+    const clientId = (process.env.GOOGLE_CLIENT_ID || getAppSecret('GOOGLE_CLIENT_ID') || '').trim();
+    const clientSecret = (process.env.GOOGLE_CLIENT_SECRET || getAppSecret('GOOGLE_CLIENT_SECRET') || '').trim();
+    res.json({
+      configured: Boolean(clientId && clientSecret),
+      maskedClientId: clientId ? `${clientId.slice(0, 12)}...${clientId.slice(-10)}` : null,
+    });
+  });
+
+  app.put('/api/google-oauth/credentials', (req, res) => {
+    const { clientId, clientSecret } = (req.body ?? {}) as {
+      clientId?: string;
+      clientSecret?: string;
+    };
+    const id = String(clientId || '').trim();
+    const secret = String(clientSecret || '').trim();
+    if (!id || !secret) {
+      res.status(400).json({ error: 'Both Google Client ID and Client Secret are required.' });
+      return;
+    }
+    setAppSecret('GOOGLE_CLIENT_ID', id);
+    setAppSecret('GOOGLE_CLIENT_SECRET', secret);
+    process.env.GOOGLE_CLIENT_ID = id;
+    process.env.GOOGLE_CLIENT_SECRET = secret;
+    res.json({
+      ok: true,
+      configured: true,
+      maskedClientId: `${id.slice(0, 12)}...${id.slice(-10)}`,
+    });
+  });
+
+  app.get('/api/autopilot/status', (_req, res) => {
+    res.json(getAutopilotStatus());
+  });
+
+  app.post('/api/autopilot/stop', (_req, res) => {
+    res.json(requestAutopilotStop());
+  });
+
+  app.post('/api/autopilot/upload-manual-image', async (req, res) => {
+    const bearer = extractBearerToken(req);
+    const { imageDataUrl, imageMimeType } = (req.body ?? {}) as {
+      imageDataUrl?: string;
+      imageMimeType?: string;
+    };
+    try {
+      const state = await uploadManualImageForAutopilot({
+        runner,
+        imageDataUrl: String(imageDataUrl || ''),
+        imageMimeType,
+        bearerToken: bearer,
+      });
+      res.json(state);
+    } catch (err) {
+      res.status(400).json({
+        error: err instanceof Error ? err.message : 'Failed uploading image to Drive INCOMING.',
+      });
+    }
+  });
+
+  app.post('/api/autopilot/start', async (req, res) => {
+    const bearer = extractBearerToken(req);
+    if (bearer) {
+      runner.driveAuth.setSessionToken(bearer);
+    }
+    const { kanda, sarga, shloka, url, voiceName, durationMinutes, continuousBatch } = (req.body ?? {}) as {
+      kanda?: number;
+      sarga?: number;
+      shloka?: number;
+      url?: string;
+      voiceName?: VoiceNameOption;
+      durationMinutes?: ScriptDurationMinutes;
+      continuousBatch?: boolean;
+    };
+    try {
+      const state = await startAutopilotPipeline({
+        kanda,
+        sarga,
+        shloka,
+        url,
+        voiceName,
+        durationMinutes,
+        continuousBatch,
+        runner,
+        bearerToken: bearer,
+      });
+      res.json(state);
+    } catch (err) {
+      res.status(400).json({
+        error: err instanceof Error ? err.message : 'Unable to start 1-Click Automation.',
+      });
+    }
+  });
+
+  app.get('/api/monitor/status', (_req, res) => {
+    res.json({ monitor: runner.getStatus() });
+  });
+
+  app.post('/api/monitor/scan', async (req, res) => {
+    const token = extractBearerToken(req);
+    if (token) {
+      runner.driveAuth.setSessionToken(token);
+    }
+    const monitor = await runner.triggerImmediateScan();
+    res.json({ monitor });
   });
 
   app.get('/api/config', (_req, res) => {
@@ -209,15 +699,196 @@ async function startServer() {
     res.json(saved);
   });
 
-  app.post('/api/config/reset', (_req, res) => {
-    res.json(resetStudioConfig());
+  app.post('/api/config/save-defaults', (req, res) => {
+    const incoming = req.body as StudioConfig | undefined;
+    if (!incoming || !incoming.templateMapping || !incoming.subtitleSettings || !incoming.generalSettings) {
+      res.status(400).json({ error: 'Incomplete configuration payload.' });
+      return;
+    }
+    const saved = saveAsCustomDefaultConfig(incoming);
+    res.json(saved);
   });
 
-  // Google Drive proxy routes using client OAuth Bearer token
-  app.get('/api/drive/files', async (req, res) => {
-    const token = extractBearerToken(req);
+  app.post('/api/config/reset', (req, res) => {
+    const mode = req.body?.mode === 'factory' ? 'factory' : 'custom';
+    res.json(resetStudioConfig(mode));
+  });
+
+  // Persistent Drive credentials for unattended Windows startup monitoring
+  app.get('/api/drive/auth-status', (_req, res) => {
+    res.json(runner.driveAuth.getAuthSummary());
+  });
+
+  app.get('/api/drive/session-token', async (_req, res) => {
+    try {
+      const token = await runner.driveAuth.getValidatedAccessToken(true);
+      const summary = runner.driveAuth.getAuthSummary();
+      res.json({
+        connected: Boolean(token),
+        accessToken: token,
+        authMode: summary.authMode,
+        detail: summary.detail,
+      });
+    } catch {
+      const summary = runner.driveAuth.getAuthSummary();
+      res.json({
+        connected: false,
+        accessToken: null,
+        authMode: summary.authMode,
+        detail: summary.detail,
+      });
+    }
+  });
+
+  app.post('/api/drive/credentials/browser-session', async (req, res) => {
+    const { accessToken, email } = (req.body ?? {}) as {
+      accessToken?: string;
+      email?: string;
+    };
+    const token = String(accessToken || '').trim();
     if (!token) {
-      res.status(401).json({ error: 'Google Drive OAuth Bearer token is required.' });
+      res.status(400).json({ error: 'accessToken is required.' });
+      return;
+    }
+    try {
+      const checkRes = await fetch('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)', {
+        headers: { Authorization: `Bearer ${token}` },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (checkRes.status === 401) {
+        runner.driveAuth.clearExpiredSessionToken(token);
+        res.status(401).json({ error: 'Google Drive session token is expired. Please sign in again.' });
+        return;
+      }
+    } catch {
+      // Transient check failure tolerated
+    }
+    runner.driveAuth.setSessionToken(token, typeof email === 'string' ? email : undefined);
+    void runner.triggerImmediateScan();
+    res.json({ ok: true, auth: runner.driveAuth.getAuthSummary() });
+  });
+
+  app.post('/api/drive/credentials/service-account', async (req, res) => {
+    const body = (req.body ?? {}) as { jsonText?: string };
+    if (!body.jsonText || typeof body.jsonText !== 'string') {
+      res.status(400).json({ error: 'Paste the full service-account.json contents.' });
+      return;
+    }
+    try {
+      const parsed = JSON.parse(body.jsonText) as {
+        client_email?: string;
+        private_key?: string;
+        token_uri?: string;
+      };
+      if (!parsed.client_email || !parsed.private_key) {
+        res.status(400).json({ error: 'Invalid service account JSON: client_email and private_key are required.' });
+        return;
+      }
+      saveDriveCredentials({
+        type: 'service-account',
+        clientEmail: parsed.client_email,
+        privateKey: parsed.private_key,
+        tokenUri: parsed.token_uri || 'https://oauth2.googleapis.com/token',
+      });
+      runner.driveAuth.invalidatePersistentCache();
+      const token = await runner.driveAuth.getAccessToken();
+      if (!token) {
+        throw new Error('Could not mint an access token from the provided service account JSON.');
+      }
+      void runner.triggerImmediateScan();
+      res.json({ ok: true, auth: runner.driveAuth.getAuthSummary() });
+    } catch (err) {
+      res.status(400).json({
+        error: err instanceof Error ? err.message : 'Failed to validate service account JSON.',
+      });
+    }
+  });
+
+  app.post('/api/drive/credentials/oauth-refresh', async (req, res) => {
+    const body = (req.body ?? {}) as {
+      clientId?: string;
+      clientSecret?: string;
+      refreshToken?: string;
+      email?: string;
+    };
+    if (!body.clientId?.trim() || !body.clientSecret?.trim() || !body.refreshToken?.trim()) {
+      res.status(400).json({ error: 'clientId, clientSecret, and refreshToken are required.' });
+      return;
+    }
+    try {
+      saveDriveCredentials({
+        type: 'oauth-refresh',
+        clientId: body.clientId.trim(),
+        clientSecret: body.clientSecret.trim(),
+        refreshToken: body.refreshToken.trim(),
+        email: body.email?.trim() || undefined,
+      });
+      runner.driveAuth.invalidatePersistentCache();
+      const token = await runner.driveAuth.getAccessToken();
+      if (!token) {
+        throw new Error('OAuth refresh token exchange did not return a valid access token.');
+      }
+      void runner.triggerImmediateScan();
+      res.json({ ok: true, auth: runner.driveAuth.getAuthSummary() });
+    } catch (err) {
+      clearDriveCredentials();
+      res.status(400).json({
+        error: err instanceof Error ? err.message : 'OAuth refresh token validation failed.',
+      });
+    }
+  });
+
+  app.delete('/api/drive/credentials', (_req, res) => {
+    clearDriveCredentials();
+    runner.driveAuth.invalidatePersistentCache();
+    res.json({ ok: true, auth: runner.driveAuth.getAuthSummary() });
+  });
+
+  // Google Drive proxy routes (accepts either Bearer header OR persistent server credentials)
+  async function resolveDriveToken(req: Request): Promise<string | null> {
+    const bearer = extractBearerToken(req);
+    if (bearer && !runner.driveAuth.isTokenInvalidated(bearer)) {
+      runner.driveAuth.setSessionToken(bearer);
+      return bearer;
+    }
+    return runner.driveAuth.getValidatedAccessToken(false);
+  }
+
+  app.get('/api/secrets/gemini-key', (_req, res) => {
+    const dbKey = getAppSecret('GEMINI_API_KEY');
+    const activeKey = process.env.GEMINI_API_KEY?.trim() || dbKey || '';
+    res.json({
+      configured: Boolean(activeKey),
+      source: dbKey ? 'database' : activeKey ? 'env' : 'none',
+      masked: activeKey ? `${activeKey.slice(0, 6)}...${activeKey.slice(-4)}` : null,
+    });
+  });
+
+  app.put('/api/secrets/gemini-key', (req, res) => {
+    const { apiKey } = (req.body ?? {}) as { apiKey?: string };
+    const trimmed = String(apiKey || '').trim();
+    if (!trimmed) {
+      setAppSecret('GEMINI_API_KEY', '');
+      res.json({ ok: true, configured: Boolean(process.env.GEMINI_API_KEY?.trim()), source: 'env' });
+      return;
+    }
+    setAppSecret('GEMINI_API_KEY', trimmed);
+    process.env.GEMINI_API_KEY = trimmed;
+    res.json({
+      ok: true,
+      configured: true,
+      source: 'database',
+      masked: `${trimmed.slice(0, 6)}...${trimmed.slice(-4)}`,
+    });
+  });
+
+  await registerAudioStudioRoutes(app, runner, resolveDriveToken);
+  registerYouTubeStudioRoutes(app, resolveDriveToken);
+
+  app.get('/api/drive/files', async (req, res) => {
+    const token = await resolveDriveToken(req);
+    if (!token) {
+      res.status(401).json({ error: 'Google Drive authentication is required.' });
       return;
     }
 
@@ -233,10 +904,34 @@ async function startServer() {
     }
   });
 
-  app.get('/api/drive/file/:fileId/srt', async (req, res) => {
-    const token = extractBearerToken(req);
+  app.post('/api/drive/discover-structure', async (req, res) => {
+    const token = await resolveDriveToken(req);
     if (!token) {
-      res.status(401).json({ error: 'Google Drive OAuth Bearer token is required.' });
+      res.status(401).json({ error: 'Google Drive authentication is required.' });
+      return;
+    }
+    const { rootFolder } = (req.body ?? {}) as { rootFolder?: DriveItemRef };
+    if (!rootFolder?.id || !DRIVE_ID_REGEX.test(rootFolder.id)) {
+      res.status(400).json({ error: 'Select a valid VIDEO_AUTOMATION root folder first.' });
+      return;
+    }
+    try {
+      const current = getStudioConfig();
+      const result = await autoDiscoverVideoAutomationFolders(token, rootFolder, current.driveFolders);
+      const saved = saveStudioConfig({ ...current, driveFolders: result.mapping });
+      const monitor = await runner.triggerImmediateScan();
+      res.json({ config: saved, warnings: result.warnings, monitor });
+    } catch (err) {
+      res.status(400).json({
+        error: err instanceof Error ? err.message : 'Failed to discover VIDEO_AUTOMATION subfolders.',
+      });
+    }
+  });
+
+  app.get('/api/drive/file/:fileId/srt', async (req, res) => {
+    const token = await resolveDriveToken(req);
+    if (!token) {
+      res.status(401).json({ error: 'Google Drive authentication is required.' });
       return;
     }
 
@@ -251,19 +946,17 @@ async function startServer() {
   });
 
   app.post('/api/drive/validate-input', async (req, res) => {
-    const token = extractBearerToken(req);
+    const token = await resolveDriveToken(req);
     if (!token) {
-      res.status(401).json({ error: 'Google Drive OAuth Bearer token is required.' });
+      res.status(401).json({ error: 'Google Drive authentication is required.' });
       return;
     }
 
-  const { inputFolderId } = (req.body ?? {}) as { inputFolderId?: string };
+    const { inputFolderId } = (req.body ?? {}) as { inputFolderId?: string };
     if (!inputFolderId || !DRIVE_ID_REGEX.test(inputFolderId)) {
       res.status(400).json({ error: 'Select a valid Google Drive Input Folder before scanning.' });
       return;
     }
-
-    cacheSessionDriveToken(token);
 
     try {
       const rawFiles = await fetchDriveFiles(token, inputFolderId, 'all');
@@ -355,9 +1048,7 @@ async function startServer() {
       introDurationSec: config.templateMapping.introDurationSec,
       mainAudioDurationSec,
       conclusionDurationSec: config.templateMapping.conclusionDurationSec,
-      secondAudioStartSec: config.templateMapping.secondAudioStartSec,
-      secondAudioDurationSec: config.templateMapping.secondAudioDurationSec,
-      overlayTracks: config.templateMapping.overlayTracks,
+      dynamicLayerMode: true,
       templateMapping: config.templateMapping,
     });
 
@@ -366,7 +1057,16 @@ async function startServer() {
       return;
     }
 
-    const names = deriveOutputNames(fileValidation.imageFile.name, body.customJobName);
+    const names = body.customJobName?.trim()
+      ? deriveOutputNames(fileValidation.imageFile.name, body.customJobName)
+      : deriveProjectOutputNames(
+          fileValidation.srtFile.name,
+          config.generalSettings.executionMode,
+          fileValidation.srtFile.name,
+          config.generalSettings.outputNamingConvention
+        );
+    const mp4Name =
+      config.generalSettings.executionMode === 'ffmpeg' ? `${names.baseName}.mp4` : names.mp4Name;
     const now = new Date().toISOString();
     const worker = getWorkerStatus();
 
@@ -377,9 +1077,11 @@ async function startServer() {
       status: 'Waiting for files',
       progress: 5,
       currentStage:
-        worker.status === 'offline'
-          ? 'Validated & queued (waiting for external DaVinci Resolve worker)'
-          : 'Validated & queued for DaVinci Resolve worker pickup',
+        config.generalSettings.executionMode === 'ffmpeg'
+          ? 'Validated & queued for local FFmpeg pipeline'
+          : worker.status === 'offline'
+            ? 'Validated & queued (waiting for external DaVinci Resolve worker)'
+            : 'Validated & queued for DaVinci Resolve worker pickup',
       startedAt: null,
       completedAt: null,
       createdAt: now,
@@ -389,10 +1091,10 @@ async function startServer() {
       srtFile: fileValidation.srtFile,
       mainAudioDurationSec,
       timelineSummary: timelinePlan,
-      outputDrpName: names.drpName,
+      outputDrpName: config.generalSettings.executionMode === 'ffmpeg' ? '' : names.drpName,
       outputDrpDriveId: null,
       outputDrpUrl: null,
-      outputMp4Name: names.mp4Name,
+      outputMp4Name: mp4Name,
       outputMp4DriveId: null,
       outputMp4Url: null,
       logs: [
@@ -402,19 +1104,11 @@ async function startServer() {
           level: 'info',
           message: `Validated exact 3-file set: ${fileValidation.imageFile.name}, ${fileValidation.audioFile.name}, ${fileValidation.srtFile.name}.`,
         },
-        {
-          timestamp: now,
-          stage: 'Waiting for files',
-          level: worker.status === 'offline' ? 'warn' : 'info',
-          message:
-            worker.status === 'offline'
-              ? 'Job queued. Waiting for local DaVinci Resolve Python worker to come online.'
-              : `Job queued for worker ${worker.hostname}.`,
-        },
       ],
     };
 
     createJob(job, Boolean(body.allowRerun));
+    void runner.processNextJob();
     res.status(201).json({ job });
   });
 
@@ -431,7 +1125,7 @@ async function startServer() {
       {
         status: 'Waiting for files',
         progress: 5,
-        currentStage: 'Re-queued for external DaVinci Resolve worker',
+        currentStage: 'Re-queued for processing',
         errorDetails: null,
         completedAt: null,
       },
@@ -443,6 +1137,7 @@ async function startServer() {
       }
     );
 
+    void runner.processNextJob();
     res.json({ job: updated });
   });
 
@@ -482,6 +1177,7 @@ async function startServer() {
       worker: getWorkerStatus(),
       workerKeyConfigured: isWorkerKeyConfigured(),
       envKeyOverride: false,
+      monitor: runner.getStatus(),
     });
   });
 
@@ -489,11 +1185,12 @@ async function startServer() {
     const result = generateAndStoreWorkerKey();
     res.json({
       workerApiKey: result.plaintextKey,
-      message: 'Download worker_config.json or copy this key into your DaVinci Resolve workstation folder.',
+      message: 'Download worker_config.json or copy this key into your worker folder.',
     });
   });
 
   const WORKER_FILES_ALLOWLIST = new Set([
+    'ffmpeg_renderer.py',
     'resolve_worker.py',
     'internal_console_runner.py',
     'timeline_math.py',
@@ -540,20 +1237,63 @@ async function startServer() {
       res.status(401).json({ error: 'Google Drive Bearer token required.' });
       return;
     }
-    cacheSessionDriveToken(token);
+    runner.driveAuth.setSessionToken(token);
+    void runner.triggerImmediateScan();
     res.json({ linked: true });
   });
 
   app.post('/api/worker/unlink-drive', (_req, res) => {
-    activeDriveSession = null;
+    runner.driveAuth.setSessionToken(null);
     res.json({ linked: false });
   });
 
+  app.get('/api/worker/drive/assets', requireWorkerAuth, async (_req, res) => {
+    const token = await runner.driveAuth.getAccessToken();
+    if (!token) {
+      res.status(401).json({ error: 'No active Google Drive authentication on server.' });
+      return;
+    }
+    const config = getStudioConfig();
+    const folders = config.driveFolders;
+    if (!folders.introFolder || !folders.outroFolder) {
+      res.status(400).json({ error: 'STATIC/intro and STATIC/outro folders are not configured.' });
+      return;
+    }
+    try {
+      const introItems = await listDriveFolderChildren(token, folders.introFolder.id);
+      const outroItems = await listDriveFolderChildren(token, folders.outroFolder.id);
+      const layerItems = folders.layerFolder
+        ? await listDriveFolderChildren(token, folders.layerFolder.id)
+        : [];
+
+      const intro =
+        introItems.find((f) => f.name.toLowerCase() === 'intro.mp4') ??
+        introItems.find((f) => f.mimeType.startsWith('video/') || f.name.toLowerCase().endsWith('.mp4')) ??
+        null;
+      const outro =
+        outroItems.find((f) => f.name.toLowerCase() === 'outro1.mp4') ??
+        outroItems.find((f) => f.mimeType.startsWith('video/') || f.name.toLowerCase().endsWith('.mp4')) ??
+        null;
+      const layerAudio =
+        layerItems.find((f) => f.name.toLowerCase() === 'layer_audio.mp3') ??
+        layerItems.find((f) => f.mimeType.startsWith('audio/') || /\.(mp3|wav)$/i.test(f.name)) ??
+        null;
+      const layerVideo =
+        layerItems.find((f) => f.name.toLowerCase() === 'layer_video.mp4') ??
+        layerItems.find((f) => f.mimeType.startsWith('video/') || /\.(mp4|mov)$/i.test(f.name)) ??
+        null;
+
+      res.json({ intro, outro, layerAudio, layerVideo });
+    } catch (err) {
+      res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to list STATIC/LAYER assets.' });
+    }
+  });
+
   app.get('/api/worker/drive/download/:fileId', requireWorkerAuth, async (req, res) => {
-    const token = getValidSessionDriveToken();
+    const token = await runner.driveAuth.getAccessToken();
     if (!token) {
       res.status(401).json({
-        error: 'No active Google Drive session on server. Click Connect Drive in the web dashboard.',
+        error: 'No active Google Drive session on server. Click Connect Drive or configure persistent Drive auth.',
       });
       return;
     }
@@ -580,10 +1320,10 @@ async function startServer() {
     requireWorkerAuth,
     express.raw({ type: '*/*', limit: '500mb' }),
     async (req, res) => {
-      const token = getValidSessionDriveToken();
+      const token = await runner.driveAuth.getAccessToken();
       if (!token) {
         res.status(401).json({
-          error: 'No active Google Drive session on server. Click Connect Drive in the web dashboard.',
+          error: 'No active Google Drive session on server.',
         });
         return;
       }
@@ -632,7 +1372,7 @@ async function startServer() {
     }
   );
 
-  // External Python DaVinci Resolve Worker API (authenticated with X-Worker-Key)
+  // External Python Worker API (authenticated with X-Worker-Key)
   app.post('/api/worker/heartbeat', requireWorkerAuth, (req, res) => {
     const body = (req.body ?? {}) as Partial<WorkerStatus>;
     if (!body.workerId || !body.hostname) {
@@ -643,12 +1383,12 @@ async function startServer() {
     const saved = upsertWorkerStatus({
       workerId: String(body.workerId),
       hostname: String(body.hostname),
-      resolveVersion: String(body.resolveVersion ?? 'DaVinci Resolve Studio'),
+      resolveVersion: String(body.resolveVersion ?? 'FFmpeg / Resolve Worker'),
       resolveConnected: Boolean(body.resolveConnected),
       status: body.activeJobId ? 'busy' : 'online',
       lastHeartbeatAt: new Date().toISOString(),
       activeJobId: body.activeJobId ? String(body.activeJobId) : null,
-      osPlatform: String(body.osPlatform ?? 'Unknown OS'),
+      osPlatform: String(body.osPlatform ?? 'Windows'),
       pythonVersion: String(body.pythonVersion ?? '3.11'),
       workDir: String(body.workDir ?? './resolve_workdir'),
     });
@@ -657,8 +1397,8 @@ async function startServer() {
   });
 
   app.post('/api/worker/poll', requireWorkerAuth, (_req, res) => {
-    const job = claimNextQueuedJob();
     const config = getStudioConfig();
+    const job = config.generalSettings.executionMode === 'resolve' ? claimNextQueuedJob() : null;
     res.json({ job, config });
   });
 
@@ -715,16 +1455,12 @@ async function startServer() {
     };
 
     if (
-      !body.outputDrpDriveId ||
       !body.outputMp4DriveId ||
-      !isSafeHttpsUrl(body.outputDrpUrl) ||
       !isSafeHttpsUrl(body.outputMp4Url) ||
-      Number(body.drpSizeBytes ?? 0) <= 0 ||
       Number(body.mp4SizeBytes ?? 0) <= 0
     ) {
       res.status(400).json({
-        error:
-          'Completion refused: both .drp and .mp4 Drive IDs, https:// links, and positive verified file sizes are mandatory.',
+        error: 'Completion refused: MP4 Drive ID, https:// link, and positive verified file size are mandatory.',
       });
       return;
     }
@@ -735,10 +1471,12 @@ async function startServer() {
       {
         status: 'Completed',
         progress: 100,
-        currentStage: 'Completed — .drp and .mp4 verified & uploaded to Google Drive',
+        currentStage: body.outputDrpDriveId
+          ? 'Completed — .drp and .mp4 verified & uploaded to Google Drive'
+          : 'Completed — .mp4 verified & uploaded to Google Drive COMPLETED/',
         completedAt: now,
-        outputDrpDriveId: body.outputDrpDriveId,
-        outputDrpUrl: body.outputDrpUrl,
+        outputDrpDriveId: body.outputDrpDriveId ?? null,
+        outputDrpUrl: isSafeHttpsUrl(body.outputDrpUrl) ? body.outputDrpUrl : null,
         outputMp4DriveId: body.outputMp4DriveId,
         outputMp4Url: body.outputMp4Url,
         ...(body.timelineSummary ? { timelineSummary: body.timelineSummary } : {}),
@@ -747,7 +1485,7 @@ async function startServer() {
         timestamp: now,
         stage: 'Completed',
         level: 'info',
-        message: `Verified outputs uploaded to Google Drive (DRP: ${body.drpSizeBytes} bytes, MP4: ${body.mp4SizeBytes} bytes).`,
+        message: `Verified MP4 uploaded to Google Drive (MP4: ${body.mp4SizeBytes} bytes).`,
       }
     );
 
@@ -809,13 +1547,33 @@ async function startServer() {
   } else {
     const distDir = path.resolve(process.cwd(), 'dist');
     app.use(express.static(distDir));
-    app.get('*', (_req, res) => {
+    app.get('*', (req, res) => {
+      if (req.path.startsWith('/api/')) {
+        res.status(404).json({ error: 'API endpoint not found.' });
+        return;
+      }
       res.sendFile(path.join(distDir, 'index.html'));
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Ramayana Video Automation Studio listening on http://0.0.0.0:${PORT}`);
+  await bootstrapCloudEnvironment(runner.driveAuth).catch(() => {});
+  await runner.checkFfmpegAvailability();
+
+  app.listen(PORT, () => {
+    console.log(`Ramayana Video Automation Studio listening on http://localhost:${PORT}`);
+    void refreshDiscoveredModels(false);
+    void runner.start();
+    startYouTubeBackgroundWorker(runner.driveAuth);
+    startDailyScheduler(runner);
+    void autoStartTunnelIfEnabled(PORT);
+
+    // Periodically persist cloud state snapshot to Google Drive (_CLOUD_STATE/studio_state.json)
+    setInterval(() => {
+      void runner.driveAuth
+        .getAccessToken()
+        .then((tok) => (tok ? backupCloudStateToDrive(tok, true) : false))
+        .catch(() => {});
+    }, 5 * 60_000);
   });
 }
 
