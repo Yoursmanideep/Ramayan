@@ -1,0 +1,82 @@
+name: Ramayana Cloud 24-7 Serverless Autopilot
+
+# Runs 100% on GitHub's cloud servers at $0 cost even when your laptop is OFF (no Hugging Face required).
+# Triggers 2 hours before 9:00 AM, 3:00 PM, and 7:00 PM IST daily.
+on:
+  schedule:
+    # 7:00 AM IST = 01:30 UTC (prepares 9:00 AM IST episode)
+    - cron: '30 1 * * *'
+    # 1:00 PM IST = 07:30 UTC (prepares 3:00 PM IST episode)
+    - cron: '30 7 * * *'
+    # 5:00 PM IST = 11:30 UTC (prepares 7:00 PM IST episode)
+    - cron: '30 11 * * *'
+  workflow_dispatch:
+    inputs:
+      slot:
+        description: 'IST Publish Slot (auto picks next open 9AM/3PM/7PM slot)'
+        required: true
+        default: 'auto'
+        type: choice
+        options:
+          - auto
+          - '09:00'
+          - '15:00'
+          - '19:00'
+      action:
+        description: 'Mode (serverless runs full FFmpeg+YouTube pipeline on GitHub; health checks setup)'
+        required: true
+        default: 'serverless'
+        type: choice
+        options:
+          - serverless
+          - health
+
+concurrency:
+  group: ramayana-autopilot-pipeline
+  cancel-in-progress: false
+
+jobs:
+  run-autopilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install FFmpeg, Python 3 & Telugu/Devanagari Fonts
+        if: ${{ github.event.inputs.action != 'health' }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg python3 fonts-noto-core fonts-noto-extra
+
+      - name: Install Studio Dependencies
+        run: npm ci --legacy-peer-deps || npm install --legacy-peer-deps
+
+      - name: Execute 1 Episode Slot (Script -> Audio/SRT -> Image -> FFmpeg -> YouTube -> Archive)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          GOOGLE_DRIVE_REFRESH_TOKEN: ${{ secrets.GOOGLE_DRIVE_REFRESH_TOKEN }}
+          GOOGLE_DRIVE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_DRIVE_SERVICE_ACCOUNT_JSON }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          DRIVE_ROOT_FOLDER_ID: ${{ secrets.DRIVE_ROOT_FOLDER_ID }}
+          YOUTUBE_CHANNEL_ID: ${{ secrets.YOUTUBE_CHANNEL_ID }}
+          YOUTUBE_CHANNEL_TITLE: ${{ secrets.YOUTUBE_CHANNEL_TITLE }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
+          CLOUD_STUDIO_URL: ${{ secrets.CLOUD_STUDIO_URL }}
+          REMOTE_PASSCODE: ${{ secrets.REMOTE_PASSCODE }}
+          CLOUD_ACTION: ${{ github.event.inputs.action || 'serverless' }}
+          SLOT_OVERRIDE: ${{ github.event.inputs.slot || 'auto' }}
+          PYTHON_BIN: python3
+        run: |
+          if [ -n "$CLOUD_STUDIO_URL" ] && [ "$CLOUD_ACTION" = "ping-hf" ]; then
+            node scripts/cloud_heartbeat.mjs
+          else
+            ./node_modules/.bin/tsx scripts/github_autopilot_runner.ts
+          fi
