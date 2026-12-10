@@ -1,0 +1,848 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import {
+  CachedPlaylist,
+  getOAuthTokens,
+  getSettings,
+  replacePlaylistsCache,
+  saveOAuthTokens,
+  updateSettings,
+} from './db';
+import { DriveAuthManager, downloadDriveFileToDisk } from '../driveClient';
+import { getAppSecret, saveDriveCredentials, setAppSecret } from '../db';
+import { VideoQueueItem, buildYouTubeUploadResource } from '../../src/lib/ramayanam';
+
+export const YOUTUBE_SCOPES = [
+  'https://www.googleapis.com/auth/youtube.upload',
+  'https://www.googleapis.com/auth/youtube',
+  'https://www.googleapis.com/auth/youtube.readonly',
+];
+
+export const DRIVE_OAUTH_SCOPES = ['https://www.googleapis.com/auth/drive'];
+
+export type OAuthPurpose = 'youtube' | 'drive';
+
+const pendingStates = new Map<
+  string,
+  { redirectUri: string; purpose: OAuthPurpose; createdAt: number }
+>();
+
+function getGoogleClientCreds(): { clientId: string; clientSecret: string } {
+  const clientId = (process.env.GOOGLE_CLIENT_ID || getAppSecret('GOOGLE_CLIENT_ID') || '').trim();
+  const clientSecret = (process.env.GOOGLE_CLIENT_SECRET || getAppSecret('GOOGLE_CLIENT_SECRET') || '').trim();
+  return { clientId, clientSecret };
+}
+
+export function isOAuthConfigured(): boolean {
+  const { clientId, clientSecret } = getGoogleClientCreds();
+  return Boolean(clientId && clientSecret);
+}
+
+export function getAppBaseUrl(requestOrigin?: string): string {
+  const envUrl = process.env.APP_URL?.trim();
+  if (envUrl && envUrl !== 'MY_APP_URL' && /^https?:\/\//i.test(envUrl)) {
+    return envUrl.replace(/\/+$/, '');
+  }
+  if (requestOrigin && /^https?:\/\//i.test(requestOrigin)) {
+    return requestOrigin.replace(/\/+$/, '');
+  }
+  return 'http://localhost:3000';
+}
+
+export function createGoogleOAuthUrl(
+  requestOrigin?: string,
+  purpose: OAuthPurpose = 'youtube'
+): { url: string; redirectUri: string; purpose: OAuthPurpose } {
+  const { clientId, clientSecret } = getGoogleClientCreds();
+  if (!clientId || !clientSecret) {
+    throw new Error(
+      'Google OAuth credentials (GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET) are not configured yet. Enter them in the Dashboard Connection dialog for permanent non-expiring Drive + YouTube login.'
+    );
+  }
+
+  const baseUrl = getAppBaseUrl(requestOrigin);
+  const redirectUri = `${baseUrl}/auth/youtube/callback`;
+  const state = crypto.randomBytes(24).toString('hex');
+
+  // Prune stale states (> 15 mins)
+  const cutoff = Date.now() - 15 * 60_000;
+  for (const [k, v] of pendingStates.entries()) {
+    if (v.createdAt < cutoff) pendingStates.delete(k);
+  }
+  pendingStates.set(state, { redirectUri, purpose, createdAt: Date.now() });
+
+  // Google forbids combining YouTube & Drive scopes in one consent screen, and
+  // include_granted_scopes=true pulls prior Drive/YouTube grants together -> Error 400.
+  const scopes = purpose === 'drive' ? DRIVE_OAUTH_SCOPES : YOUTUBE_SCOPES;
+
+  const params = new URLSearchParams({
+    client_id: clientId,
+    redirect_uri: redirectUri,
+    response_type: 'code',
+    scope: scopes.join(' '),
+    access_type: 'offline',
+    prompt: 'consent select_account',
+    include_granted_scopes: 'false',
+    state,
+  });
+
+  return {
+    url: `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`,
+    redirectUri,
+    purpose,
+  };
+}
+
+export type OAuthCallbackResult =
+  | {
+      purpose: 'youtube';
+      channel: {
+        id: string;
+        title: string;
+        thumbnail: string;
+        subscriberCount: string;
+      };
+    }
+  | {
+      purpose: 'drive';
+      email: string;
+    };
+
+export async function handleOAuthCallback(
+  code: string,
+  state: string,
+  fallbackOrigin?: string
+): Promise<OAuthCallbackResult> {
+  const stateEntry = pendingStates.get(state);
+  if (!stateEntry) {
+    throw new Error('Invalid or expired OAuth state parameter. Please start the Google connection again.');
+  }
+  pendingStates.delete(state);
+  const purpose: OAuthPurpose = stateEntry.purpose || 'youtube';
+
+  const { clientId, clientSecret } = getGoogleClientCreds();
+  if (!clientId || !clientSecret) {
+    throw new Error('Google OAuth client credentials are missing on the server.');
+  }
+
+  const redirectUri = stateEntry.redirectUri || `${getAppBaseUrl(fallbackOrigin)}/auth/youtube/callback`;
+
+  const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      code,
+      client_id: clientId,
+      client_secret: clientSecret,
+      redirect_uri: redirectUri,
+      grant_type: 'authorization_code',
+    }),
+  });
+
+  const tokenData = (await tokenRes.json()) as {
+    access_token?: string;
+    refresh_token?: string;
+    expires_in?: number;
+    scope?: string;
+    error?: string;
+    error_description?: string;
+  };
+
+  if (!tokenRes.ok || !tokenData.access_token) {
+    throw new Error(
+      `Google OAuth token exchange failed: ${tokenData.error_description || tokenData.error || tokenRes.statusText}`
+    );
+  }
+
+  if (purpose === 'drive') {
+    let email = 'Permanent Drive OAuth';
+    try {
+      const aboutRes = await fetch(
+        'https://www.googleapis.com/drive/v3/about?fields=user(emailAddress,displayName)',
+        { headers: { Authorization: `Bearer ${tokenData.access_token}` } }
+      );
+      if (aboutRes.ok) {
+        const about = (await aboutRes.json()) as {
+          user?: { emailAddress?: string; displayName?: string };
+        };
+        email = about.user?.emailAddress || about.user?.displayName || email;
+      }
+    } catch {
+      // Non-fatal Drive profile lookup
+    }
+
+    const existingDriveRefresh = getAppSecret('DRIVE_CREDENTIALS_JSON');
+    let fallbackRefresh = '';
+    if (existingDriveRefresh) {
+      try {
+        const parsed = JSON.parse(existingDriveRefresh) as {
+          type?: string;
+          refreshToken?: string;
+        };
+        if (parsed.type === 'oauth-refresh' && parsed.refreshToken) {
+          fallbackRefresh = parsed.refreshToken;
+        }
+      } catch {
+        // Ignore parse failure
+      }
+    }
+    const effectiveDriveRefresh = tokenData.refresh_token || fallbackRefresh;
+    if (!effectiveDriveRefresh) {
+      throw new Error(
+        'Google did not return a Drive Refresh Token. Revoke prior access in your Google Account security permissions and reconnect.'
+      );
+    }
+
+    saveDriveCredentials({
+      type: 'oauth-refresh',
+      clientId,
+      clientSecret,
+      refreshToken: effectiveDriveRefresh,
+      email,
+    });
+
+    return { purpose: 'drive', email };
+  }
+
+  const expiryDate = Date.now() + Number(tokenData.expires_in || 3600) * 1000;
+  const channel = await fetchConnectedChannel(tokenData.access_token);
+  const existing = getOAuthTokens();
+  const effectiveRefresh = tokenData.refresh_token || existing?.refreshToken || '';
+
+  saveOAuthTokens({
+    accessToken: tokenData.access_token,
+    refreshToken: effectiveRefresh,
+    expiryDate,
+    scope: tokenData.scope || YOUTUBE_SCOPES.join(' '),
+    channelId: channel.id,
+    channelTitle: channel.title,
+    channelThumbnail: channel.thumbnail,
+    subscriberCount: channel.subscriberCount,
+    connectedAt: new Date().toISOString(),
+  });
+
+  // Update saved channel defaults & sync real playlists
+  const settings = getSettings();
+  updateSettings({
+    channelId: channel.id,
+    channelTitle: channel.title,
+  });
+
+  try {
+    const playlists = await syncYouTubePlaylists();
+    if (!settings.defaultPlaylistId) {
+      const target = playlists.find(
+        (p) => p.title.trim().toLowerCase() === settings.defaultPlaylistTitle.trim().toLowerCase()
+      );
+      if (target) {
+        updateSettings({
+          defaultPlaylistId: target.id,
+          defaultPlaylistTitle: target.title,
+        });
+      }
+    }
+  } catch {
+    // Playlists sync error shouldn't block OAuth completion
+  }
+
+  return { purpose: 'youtube', channel };
+}
+
+export async function connectWithPermanentRefreshToken(params: {
+  clientId?: string;
+  clientSecret?: string;
+  refreshToken: string;
+}) {
+  const existingCreds = getGoogleClientCreds();
+  const clientId = (params.clientId || existingCreds.clientId).trim();
+  const clientSecret = (params.clientSecret || existingCreds.clientSecret).trim();
+  const refreshToken = params.refreshToken.trim();
+
+  if (!clientId || !clientSecret || !refreshToken) {
+    throw new Error('Client ID, Client Secret, and Refresh Token are all required.');
+  }
+
+  const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      client_id: clientId,
+      client_secret: clientSecret,
+      refresh_token: refreshToken,
+      grant_type: 'refresh_token',
+    }),
+  });
+  const tokenData = (await tokenRes.json()) as {
+    access_token?: string;
+    expires_in?: number;
+    scope?: string;
+    error?: string;
+    error_description?: string;
+  };
+  if (!tokenRes.ok || !tokenData.access_token) {
+    throw new Error(
+      `Refresh token validation failed (${tokenData.error || tokenRes.status}): ${tokenData.error_description || 'Check Client ID, Secret & Refresh Token.'}`
+    );
+  }
+
+  setAppSecret('GOOGLE_CLIENT_ID', clientId);
+  setAppSecret('GOOGLE_CLIENT_SECRET', clientSecret);
+  process.env.GOOGLE_CLIENT_ID = clientId;
+  process.env.GOOGLE_CLIENT_SECRET = clientSecret;
+
+  const channel = await fetchConnectedChannel(tokenData.access_token);
+  saveOAuthTokens({
+    accessToken: tokenData.access_token,
+    refreshToken,
+    expiryDate: Date.now() + Number(tokenData.expires_in || 3600) * 1000,
+    scope: tokenData.scope || YOUTUBE_SCOPES.join(' '),
+    channelId: channel.id,
+    channelTitle: channel.title,
+    channelThumbnail: channel.thumbnail,
+    subscriberCount: channel.subscriberCount,
+    connectedAt: new Date().toISOString(),
+  });
+
+  // Also test/enable Drive refresh token if Drive scope was included
+  if ((tokenData.scope || '').includes('drive')) {
+    saveDriveCredentials({
+      type: 'oauth-refresh',
+      clientId,
+      clientSecret,
+      refreshToken,
+      email: channel.title || 'Permanent Google OAuth',
+    });
+  }
+
+  updateSettings({ channelId: channel.id, channelTitle: channel.title });
+  let playlists: CachedPlaylist[] = [];
+  try {
+    playlists = await syncYouTubePlaylists();
+  } catch {
+    // Non-fatal
+  }
+  return { channel, playlists, driveLinked: (tokenData.scope || '').includes('drive') };
+}
+
+export async function connectYouTubeWithBearerToken(accessToken: string) {
+  const cleanToken = accessToken.trim();
+  if (!cleanToken) {
+    throw new Error('Missing Google OAuth access token.');
+  }
+
+  const channel = await fetchConnectedChannel(cleanToken);
+  const expiryDate = Date.now() + 55 * 60_000;
+
+  saveOAuthTokens({
+    accessToken: cleanToken,
+    refreshToken: '',
+    expiryDate,
+    scope: YOUTUBE_SCOPES.join(' '),
+    channelId: channel.id,
+    channelTitle: channel.title,
+    channelThumbnail: channel.thumbnail,
+    subscriberCount: channel.subscriberCount,
+    connectedAt: new Date().toISOString(),
+  });
+
+  const settings = getSettings();
+  updateSettings({
+    channelId: channel.id,
+    channelTitle: channel.title,
+  });
+
+  let playlists: CachedPlaylist[] = [];
+  try {
+    playlists = await syncYouTubePlaylists();
+    if (!settings.defaultPlaylistId) {
+      const target = playlists.find(
+        (p) => p.title.trim().toLowerCase() === settings.defaultPlaylistTitle.trim().toLowerCase()
+      );
+      if (target) {
+        updateSettings({
+          defaultPlaylistId: target.id,
+          defaultPlaylistTitle: target.title,
+        });
+      }
+    }
+  } catch {
+    // Playlists sync error shouldn't block channel connection
+  }
+
+  return { channel, playlists };
+}
+
+async function fetchConnectedChannel(accessToken: string): Promise<{
+  id: string;
+  title: string;
+  thumbnail: string;
+  subscriberCount: string;
+}> {
+  const res = await fetch(
+    'https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&mine=true',
+    {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    }
+  );
+  const data = (await res.json()) as {
+    items?: Array<{
+      id: string;
+      snippet?: {
+        title?: string;
+        thumbnails?: { default?: { url?: string }; medium?: { url?: string } };
+      };
+      statistics?: { subscriberCount?: string };
+    }>;
+    error?: { message?: string };
+  };
+
+  if (!res.ok) {
+    throw new Error(data.error?.message || `YouTube channels.list failed (${res.status})`);
+  }
+
+  const ch = data.items?.[0];
+  if (!ch) {
+    throw new Error('No YouTube channel found for the signed-in Google account.');
+  }
+
+  return {
+    id: ch.id,
+    title: ch.snippet?.title || 'Connected YouTube Channel',
+    thumbnail: ch.snippet?.thumbnails?.medium?.url || ch.snippet?.thumbnails?.default?.url || '',
+    subscriberCount: ch.statistics?.subscriberCount || '0',
+  };
+}
+
+export async function getValidYouTubeAccessToken(): Promise<string> {
+  const tokens = getOAuthTokens();
+  if (!tokens) {
+    throw new Error('YouTube channel is not connected. Authorize your YouTube account first.');
+  }
+
+  // Refresh if expired or within 2 minutes of expiry
+  if (tokens.expiryDate > Date.now() + 120_000) {
+    return tokens.accessToken;
+  }
+
+  if (!tokens.refreshToken) {
+    throw new Error(
+      'YouTube access token expired and no refresh token is stored. Please reconnect your YouTube channel.'
+    );
+  }
+
+  const { clientId, clientSecret } = getGoogleClientCreds();
+  if (!clientId || !clientSecret) {
+    throw new Error('Missing GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET to refresh YouTube token.');
+  }
+
+  const res = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      client_id: clientId,
+      client_secret: clientSecret,
+      refresh_token: tokens.refreshToken,
+      grant_type: 'refresh_token',
+    }),
+  });
+
+  const data = (await res.json()) as {
+    access_token?: string;
+    expires_in?: number;
+    scope?: string;
+    error?: string;
+    error_description?: string;
+  };
+
+  if (!res.ok || !data.access_token) {
+    throw new Error(
+      `Failed to refresh YouTube OAuth token (${data.error || res.status}): ${data.error_description || 'Reconnect YouTube channel.'}`
+    );
+  }
+
+  saveOAuthTokens({
+    ...tokens,
+    accessToken: data.access_token,
+    expiryDate: Date.now() + Number(data.expires_in || 3600) * 1000,
+    scope: data.scope || tokens.scope,
+  });
+
+  return data.access_token;
+}
+
+export async function syncYouTubePlaylists(): Promise<CachedPlaylist[]> {
+  const accessToken = await getValidYouTubeAccessToken();
+  const playlists: CachedPlaylist[] = [];
+  let pageToken = '';
+  const syncedAt = new Date().toISOString();
+
+  do {
+    const url = new URL('https://www.googleapis.com/youtube/v3/playlists');
+    url.searchParams.set('part', 'snippet,contentDetails,status');
+    url.searchParams.set('mine', 'true');
+    url.searchParams.set('maxResults', '50');
+    if (pageToken) url.searchParams.set('pageToken', pageToken);
+
+    const res = await fetch(url.toString(), {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    const data = (await res.json()) as {
+      items?: Array<{
+        id: string;
+        snippet?: {
+          title?: string;
+          description?: string;
+          thumbnails?: { medium?: { url?: string }; default?: { url?: string } };
+        };
+        contentDetails?: { itemCount?: number };
+        status?: { privacyStatus?: string };
+      }>;
+      nextPageToken?: string;
+      error?: { message?: string; errors?: Array<{ reason?: string }> };
+    };
+
+    if (!res.ok) {
+      const reason = data.error?.errors?.[0]?.reason;
+      if (reason === 'quotaExceeded') {
+        throw new Error('YouTube Data API v3 daily quota exceeded while listing playlists.');
+      }
+      throw new Error(data.error?.message || `YouTube playlists.list failed (${res.status})`);
+    }
+
+    for (const item of data.items || []) {
+      playlists.push({
+        id: item.id,
+        title: item.snippet?.title || 'Untitled Playlist',
+        description: item.snippet?.description || '',
+        itemCount: item.contentDetails?.itemCount || 0,
+        privacyStatus: item.status?.privacyStatus || 'public',
+        thumbnailUrl:
+          item.snippet?.thumbnails?.medium?.url || item.snippet?.thumbnails?.default?.url || '',
+        syncedAt,
+      });
+    }
+
+    pageToken = data.nextPageToken || '';
+  } while (pageToken);
+
+  replacePlaylistsCache(playlists);
+  return playlists;
+}
+
+export async function uploadVideoToYouTubeResumable(
+  item: VideoQueueItem,
+  requirePublishApproval: boolean,
+  onProgress: (percent: number) => void,
+  driveAuth?: DriveAuthManager
+): Promise<{ youtubeVideoId: string; youtubeUrl: string }> {
+  if (item.youtubeVideoId) {
+    return {
+      youtubeVideoId: item.youtubeVideoId,
+      youtubeUrl: item.youtubeUrl || `https://www.youtube.com/watch?v=${item.youtubeVideoId}`,
+    };
+  }
+
+  let localUploadPath = item.filePath && fs.existsSync(item.filePath) ? item.filePath : '';
+  let transientDrivePath = '';
+
+  if (!localUploadPath && item.driveFileId) {
+    if (!driveAuth) {
+      throw new Error('Google Drive authentication is required to stream the video from Drive COMPLETED/.');
+    }
+    const driveToken = await driveAuth.getAccessToken();
+    if (!driveToken) {
+      throw new Error('Google Drive is disconnected. Connect Google Drive in the header to upload Drive videos.');
+    }
+    const tmpDir = path.resolve(process.cwd(), 'data', 'youtube_tmp');
+    fs.mkdirSync(tmpDir, { recursive: true });
+    const safeName = item.originalFilename.replace(/[^a-zA-Z0-9._-]+/g, '_') || `${item.id}.mp4`;
+    transientDrivePath = path.join(tmpDir, `${item.id}_${safeName}`);
+    onProgress(5);
+    await downloadDriveFileToDisk(driveToken, item.driveFileId, transientDrivePath);
+    localUploadPath = transientDrivePath;
+  }
+
+  if (!localUploadPath || !fs.existsSync(localUploadPath)) {
+    throw new Error(`Video source is missing both in Google Drive and local disk (${item.originalFilename}).`);
+  }
+
+  try {
+    const stat = fs.statSync(localUploadPath);
+    const totalBytes = stat.size;
+    if (totalBytes <= 0) {
+      throw new Error('Video file is empty (0 bytes).');
+    }
+
+    const accessToken = await getValidYouTubeAccessToken();
+    const resource = buildYouTubeUploadResource({
+      title: item.title,
+      description: item.description,
+      tags: item.tags,
+      madeForKids: item.madeForKids,
+      publishAtUtc: item.publishAtUtc,
+      requirePublishApproval,
+      approvedForPublish: item.approvedForPublish,
+    });
+
+    // Step 1: Initiate YouTube Resumable Upload session
+    const initRes = await fetch(
+      'https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status',
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json; charset=UTF-8',
+          'X-Upload-Content-Length': String(totalBytes),
+          'X-Upload-Content-Type': item.mimeType || 'video/mp4',
+        },
+        body: JSON.stringify(resource),
+      }
+    );
+
+    if (!initRes.ok) {
+      const errText = await initRes.text();
+      if (errText.includes('quotaExceeded')) {
+        throw new Error('YouTube Data API v3 upload quota exceeded. Retry after quota reset.');
+      }
+      throw new Error(`YouTube resumable upload initialization failed (${initRes.status}): ${errText}`);
+    }
+
+    const uploadSessionUrl = initRes.headers.get('location');
+    if (!uploadSessionUrl) {
+      throw new Error('YouTube did not return a resumable upload session Location header.');
+    }
+
+    // Step 2: Upload in 2 MB chunks (multiple of 256 KB per YouTube specification)
+    const chunkSize = 2 * 1024 * 1024;
+    const fd = fs.openSync(localUploadPath, 'r');
+
+    try {
+      let offset = 0;
+      while (offset < totalBytes) {
+        const end = Math.min(offset + chunkSize, totalBytes);
+        const length = end - offset;
+        const buffer = Buffer.alloc(length);
+        fs.readSync(fd, buffer, 0, length, offset);
+
+        const putRes = await fetch(uploadSessionUrl, {
+          method: 'PUT',
+          headers: {
+            'Content-Length': String(length),
+            'Content-Range': `bytes ${offset}-${end - 1}/${totalBytes}`,
+            'Content-Type': item.mimeType || 'video/mp4',
+          },
+          body: buffer,
+        });
+
+        if (putRes.status === 308) {
+          // Resume Incomplete — check Range header if YouTube received partial bytes
+          const rangeHeader = putRes.headers.get('range');
+          if (rangeHeader) {
+            const match = rangeHeader.match(/bytes=0-(\d+)/);
+            if (match) {
+              offset = Number(match[1]) + 1;
+            } else {
+              offset = end;
+            }
+          } else {
+            offset = end;
+          }
+          onProgress(Math.min(99, Math.max(10, Math.round((offset / totalBytes) * 100))));
+          continue;
+        }
+
+        if (putRes.status === 200 || putRes.status === 201) {
+          const uploaded = (await putRes.json()) as { id?: string };
+          if (!uploaded.id) {
+            throw new Error('YouTube upload completed without returning a video ID.');
+          }
+          onProgress(100);
+          return {
+            youtubeVideoId: uploaded.id,
+            youtubeUrl: `https://www.youtube.com/watch?v=${uploaded.id}`,
+          };
+        }
+
+        const errorBody = await putRes.text();
+        throw new Error(`YouTube chunk upload failed (${putRes.status}): ${errorBody}`);
+      }
+    } finally {
+      fs.closeSync(fd);
+    }
+
+    throw new Error('Upload loop exited unexpectedly without confirmation from YouTube.');
+  } finally {
+    if (transientDrivePath && fs.existsSync(transientDrivePath)) {
+      try {
+        fs.unlinkSync(transientDrivePath);
+      } catch {
+        // Ignore temp file cleanup error
+      }
+    }
+  }
+}
+
+export async function verifyYouTubeVideo(youtubeVideoId: string): Promise<{
+  exists: boolean;
+  privacyStatus: string;
+  publishAt: string | null;
+  processingStatus: string;
+  title: string;
+}> {
+  const accessToken = await getValidYouTubeAccessToken();
+  const url = `https://www.googleapis.com/youtube/v3/videos?part=snippet,status,processingDetails&id=${encodeURIComponent(youtubeVideoId)}`;
+  const res = await fetch(url, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  const data = (await res.json()) as {
+    items?: Array<{
+      id: string;
+      snippet?: { title?: string };
+      status?: { privacyStatus?: string; publishAt?: string };
+      processingDetails?: { processingStatus?: string };
+    }>;
+    error?: { message?: string };
+  };
+
+  if (!res.ok) {
+    throw new Error(data.error?.message || `YouTube videos.list failed (${res.status})`);
+  }
+
+  const vid = data.items?.[0];
+  if (!vid) {
+    return {
+      exists: false,
+      privacyStatus: '',
+      publishAt: null,
+      processingStatus: '',
+      title: '',
+    };
+  }
+
+  return {
+    exists: true,
+    privacyStatus: vid.status?.privacyStatus || 'private',
+    publishAt: vid.status?.publishAt || null,
+    processingStatus: vid.processingDetails?.processingStatus || 'processing',
+    title: vid.snippet?.title || '',
+  };
+}
+
+export async function updateYouTubeVideo(params: {
+  youtubeVideoId: string;
+  title: string;
+  description: string;
+  tags: string[];
+  madeForKids: boolean;
+  privacyStatus: 'private' | 'public' | 'unlisted';
+  publishAtUtc?: string;
+}): Promise<void> {
+  const accessToken = await getValidYouTubeAccessToken();
+  const res = await fetch(
+    'https://www.googleapis.com/youtube/v3/videos?part=snippet,status',
+    {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        id: params.youtubeVideoId,
+        snippet: {
+          title: params.title.slice(0, 100),
+          description: params.description.slice(0, 5000),
+          tags: params.tags,
+          categoryId: '22',
+          defaultLanguage: 'te',
+          defaultAudioLanguage: 'te',
+        },
+        status: {
+          privacyStatus: params.privacyStatus,
+          selfDeclaredMadeForKids: Boolean(params.madeForKids),
+          ...(params.privacyStatus === 'private' && params.publishAtUtc
+            ? { publishAt: params.publishAtUtc }
+            : {}),
+        },
+      }),
+    }
+  );
+
+  if (!res.ok) {
+    const data = (await res.json().catch(() => ({}))) as { error?: { message?: string } };
+    throw new Error(data.error?.message || `YouTube videos.update failed (${res.status})`);
+  }
+}
+
+export async function addVideoToYouTubePlaylistAndVerify(
+  youtubeVideoId: string,
+  playlistId: string
+): Promise<{ playlistItemId: string; verified: boolean }> {
+  if (!playlistId) {
+    throw new Error('No YouTube playlist ID is selected for this video.');
+  }
+
+  const accessToken = await getValidYouTubeAccessToken();
+
+  // Check if already in playlist (idempotent)
+  const checkUrl = `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&playlistId=${encodeURIComponent(
+    playlistId
+  )}&videoId=${encodeURIComponent(youtubeVideoId)}&maxResults=5`;
+
+  const existingCheck = await fetch(checkUrl, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  if (existingCheck.ok) {
+    const existingData = (await existingCheck.json()) as {
+      items?: Array<{ id: string }>;
+    };
+    if (existingData.items && existingData.items.length > 0) {
+      return { playlistItemId: existingData.items[0].id, verified: true };
+    }
+  }
+
+  const insertRes = await fetch(
+    'https://www.googleapis.com/youtube/v3/playlistItems?part=snippet',
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        snippet: {
+          playlistId,
+          resourceId: {
+            kind: 'youtube#video',
+            videoId: youtubeVideoId,
+          },
+        },
+      }),
+    }
+  );
+
+  const insertData = (await insertRes.json()) as {
+    id?: string;
+    error?: { message?: string };
+  };
+
+  if (!insertRes.ok || !insertData.id) {
+    throw new Error(
+      insertData.error?.message || `YouTube playlistItems.insert failed (${insertRes.status})`
+    );
+  }
+
+  // Verify playlist membership via playlistItems.list
+  const verifyRes = await fetch(checkUrl, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  const verifyData = (await verifyRes.json().catch(() => ({}))) as {
+    items?: Array<{ id: string }>;
+  };
+  const verified = Boolean(verifyRes.ok && verifyData.items && verifyData.items.length > 0);
+
+  return {
+    playlistItemId: insertData.id,
+    verified,
+  };
+}
