@@ -139,6 +139,17 @@ async function main() {
     process.exit(0);
   }
 
+  // Enforce strict anti-spam daily limit: max 3 scheduled videos per IST day
+  const scheduledCountForDate = scheduler.slotsIst.filter((st) => {
+    const row = getDailySlotRun(`${slotDate}_${st}`);
+    return row?.status === 'scheduled';
+  }).length;
+  if (scheduledCountForDate >= 3) {
+    console.log(`[GitHub Autopilot] Daily max limit (3/day) already scheduled for ${slotDate}. Skipping.`);
+    runner.stop();
+    process.exit(0);
+  }
+
   console.log(`[GitHub Autopilot] Starting end-to-end episode pipeline for slot ${slotDate} ${slotTime} IST...`);
   upsertDailySlotRun({
     slotKey,
