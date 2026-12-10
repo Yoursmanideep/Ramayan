@@ -872,3 +872,114 @@ export async function addVideoToYouTubePlaylistAndVerify(
     verified,
   };
 }
+
+export interface ChannelUploadedVideo {
+  videoId: string;
+  title: string;
+  privacyStatus: string;
+  publishedAt: string;
+}
+
+let cachedChannelUploads: { fetchedAt: number; items: ChannelUploadedVideo[] } | null = null;
+
+export function invalidateChannelUploadsCache(): void {
+  cachedChannelUploads = null;
+}
+
+export async function listChannelUploadedVideos(
+  maxResults = 40,
+  forceRefresh = false
+): Promise<ChannelUploadedVideo[]> {
+  if (!forceRefresh && cachedChannelUploads && Date.now() - cachedChannelUploads.fetchedAt < 90_000) {
+    return cachedChannelUploads.items;
+  }
+
+  const accessToken = await getValidYouTubeAccessToken();
+  const chRes = await fetch(
+    'https://www.googleapis.com/youtube/v3/channels?part=contentDetails&mine=true',
+    { headers: { Authorization: `Bearer ${accessToken}` } }
+  );
+  if (!chRes.ok) return [];
+  const chData = (await chRes.json()) as {
+    items?: Array<{ contentDetails?: { relatedPlaylists?: { uploads?: string } } }>;
+  };
+  const uploadsPlaylistId = chData.items?.[0]?.contentDetails?.relatedPlaylists?.uploads;
+  if (!uploadsPlaylistId) return [];
+
+  const plRes = await fetch(
+    `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet,status&maxResults=${Math.min(
+      50,
+      Math.max(5, maxResults)
+    )}&playlistId=${encodeURIComponent(uploadsPlaylistId)}`,
+    { headers: { Authorization: `Bearer ${accessToken}` } }
+  );
+  if (!plRes.ok) return [];
+  const plData = (await plRes.json()) as {
+    items?: Array<{
+      snippet?: {
+        title?: string;
+        publishedAt?: string;
+        resourceId?: { videoId?: string };
+      };
+      status?: { privacyStatus?: string };
+    }>;
+  };
+
+  const items: ChannelUploadedVideo[] = (plData.items || [])
+    .filter((i) => i.snippet?.resourceId?.videoId)
+    .map((i) => ({
+      videoId: String(i.snippet?.resourceId?.videoId || ''),
+      title: String(i.snippet?.title || ''),
+      privacyStatus: String(i.status?.privacyStatus || ''),
+      publishedAt: String(i.snippet?.publishedAt || ''),
+    }));
+
+  cachedChannelUploads = { fetchedAt: Date.now(), items };
+  return items;
+}
+
+export function findExistingYouTubeEpisodeMatch(
+  videos: ChannelUploadedVideo[],
+  target: { kanda?: number; sarga: number; shloka: number }
+): ChannelUploadedVideo | null {
+  const sargaStr = String(target.sarga);
+  const shlokaStr = String(target.shloka);
+  const shlokaPad = shlokaStr.padStart(2, '0');
+  const kandaNames: Record<number, RegExp> = {
+    1: /\bbala\s*kanda\b/i,
+    2: /\bayodhya\s*kanda\b/i,
+    3: /\baranya\s*kanda\b/i,
+    4: /\bkishkindha\s*kanda\b/i,
+    5: /\bsundara\s*kanda\b/i,
+    6: /\byuddha\s*kanda\b/i,
+    7: /\buttara\s*kanda\b/i,
+  };
+
+  for (const v of videos) {
+    const title = v.title || '';
+    if (target.kanda && kandaNames[target.kanda]) {
+      // Only enforce kanda regex if another kanda name explicitly appears in title
+      const otherKandaMentioned = Object.entries(kandaNames).some(
+        ([k, rx]) => Number(k) !== target.kanda && rx.test(title)
+      );
+      if (otherKandaMentioned) continue;
+    }
+
+    const sargaShlokaMatch = new RegExp(
+      `sarga\\s*0*${sargaStr}\\b[^0-9]{0,20}shloka\\s*0*${shlokaStr}\\b`,
+      'i'
+    ).test(title);
+    const dotRefMatch =
+      target.kanda !== undefined
+        ? new RegExp(`\\b${target.kanda}\\.${sargaStr}\\.0*${shlokaStr}\\b`).test(title)
+        : false;
+    const baseMatch = new RegExp(`sarga[_\\s]*0*${sargaStr}[_\\s]+shloka[_\\s]*0*(?:${shlokaStr}|${shlokaPad})\\b`, 'i').test(
+      title
+    );
+
+    if (sargaShlokaMatch || dotRefMatch || baseMatch) {
+      return v;
+    }
+  }
+  return null;
+}

@@ -15,14 +15,24 @@ import {
 } from './db';
 import {
   addVideoToYouTubePlaylistAndVerify,
+  findExistingYouTubeEpisodeMatch,
   getValidYouTubeAccessToken,
+  invalidateChannelUploadsCache,
+  listChannelUploadedVideos,
   syncYouTubePlaylists,
   uploadVideoToYouTubeResumable,
   verifyYouTubeVideo,
 } from './youtube';
 import { fetchIitkVerse } from './iitk';
 import { generateTeluguMeaningAndExplanation } from './gemini';
-import { DriveAuthManager, findOrCreateDriveSubfolder, listDriveFolderChildren, moveDriveItemToFolder } from '../driveClient';
+import {
+  DriveAuthManager,
+  findOrCreateDriveSubfolder,
+  listDriveFolderChildren,
+  moveDriveItemToFolder,
+  trashDriveItem,
+} from '../driveClient';
+import { findImageInKandaSarga } from '../imageLibraryManager';
 import { findJobByOutputMp4DriveId, getStudioConfig, saveStudioConfig } from '../db';
 import {
   VideoQueueItem,
@@ -121,20 +131,7 @@ export async function runVerseAnalysisAndMetadata(
       lastError: null,
     });
 
-    if (settings.numberingMode === 'automatic' && !video.numberingCommitted) {
-      const nextNum = computeNextNumberingPointer({
-        currentSarga: settings.nextSarga,
-        currentShloka: settings.nextShloka,
-        usedSarga: sarga,
-        usedShloka: shloka,
-        alreadyCommitted: false,
-      });
-      updateSettings({
-        nextSarga: nextNum.nextSarga,
-        nextShloka: nextNum.nextShloka,
-      });
-      updateVideoRecord(videoId, { numberingCommitted: true });
-    }
+    // Do NOT advance nextSarga/nextShloka until YouTube upload succeeds cleanly!
 
     addJobLog(
       videoId,
@@ -309,6 +306,7 @@ export async function scanDriveCompletedForYouTube(options?: { force?: boolean }
       (f) => f.mimeType !== 'application/vnd.google-apps.folder' && f.name.toLowerCase().endsWith('.mp4')
     );
 
+    const existingYouTubeVideos = await listChannelUploadedVideos(40).catch(() => []);
     const queuedItems: VideoQueueItem[] = [];
     let skipped = 0;
 
@@ -324,6 +322,66 @@ export async function scanDriveCompletedForYouTube(options?: { force?: boolean }
         skipped += 1;
         continue;
       }
+
+      const parsedRef = parseVerseFromDriveFilename(file.name);
+      const alreadyOnYt =
+        parsedRef.sarga && parsedRef.shloka
+          ? findExistingYouTubeEpisodeMatch(existingYouTubeVideos, {
+              kanda: parsedRef.kanda || settings.kandaNumber || 1,
+              sarga: parsedRef.sarga,
+              shloka: parsedRef.shloka,
+            })
+          : null;
+
+      if (alreadyOnYt) {
+        // Already uploaded to YouTube earlier: never duplicate upload; archive cleanly out of COMPLETED/
+        const syntheticRecord = createVideoRecord({
+          filename: file.name,
+          originalFilename: file.name,
+          filePath: '',
+          fileSize: Number(file.size || 0),
+          mimeType: file.mimeType || 'video/mp4',
+          kanda: parsedRef.kanda || settings.kandaNumber || 1,
+          sarga: parsedRef.sarga || 1,
+          shloka: parsedRef.shloka || 1,
+          sourceUrl: buildIitkSourceUrl(
+            parsedRef.kanda || settings.kandaNumber || 1,
+            parsedRef.sarga || 1,
+            parsedRef.shloka || 1,
+            settings.sourceBaseUrl
+          ),
+          playlistId: settings.defaultPlaylistId,
+          playlistTitle: settings.defaultPlaylistTitle,
+          madeForKids: settings.madeForKids,
+          schedulingMode: settings.schedulingMode,
+          scheduledDate: '',
+          scheduledTime: '',
+          timezone: settings.timezone,
+          publishAtUtc: '',
+          operatingMode: settings.operatingMode,
+          tags: [...settings.defaultTags],
+          status: 'PUBLISHED',
+          numberingCommitted: true,
+          driveFileId: file.id,
+          driveFileUrl: file.webViewLink ?? null,
+        });
+        updateVideoRecord(syntheticRecord.id, {
+          approvedForUpload: false,
+          uploadProgress: 100,
+          youtubeVideoId: alreadyOnYt.videoId,
+          youtubeUrl: `https://www.youtube.com/watch?v=${alreadyOnYt.videoId}`,
+        });
+        addJobLog(
+          syntheticRecord.id,
+          'duplicate_guard',
+          'info',
+          `Skipped duplicate upload for "${file.name}" — already live on YouTube (${alreadyOnYt.videoId}). Moving to ARCHIVED.`
+        );
+        await archiveDriveCompletedMp4(syntheticRecord);
+        skipped += 1;
+        continue;
+      }
+
       const item = await queueDriveFileForYouTube({
         driveFileId: file.id,
         name: file.name,
@@ -459,6 +517,39 @@ export async function executeUploadJob(videoId: string): Promise<void> {
   addJobLog(item.id, 'upload_start', 'info', `Starting YouTube resumable upload for Sarga ${item.sarga} Shloka ${item.shloka}.`);
 
   try {
+    // Anti-repeat safety check: never re-upload an episode already live/scheduled on YouTube
+    if (!item.youtubeVideoId) {
+      const existingOnChannel = await listChannelUploadedVideos(40, true).catch(() => []);
+      const dupYt = findExistingYouTubeEpisodeMatch(existingOnChannel, {
+        kanda: item.kanda,
+        sarga: item.sarga,
+        shloka: item.shloka,
+      });
+      if (dupYt) {
+        const dupRecord = {
+          ...item,
+          youtubeVideoId: dupYt.videoId,
+          youtubeUrl: `https://www.youtube.com/watch?v=${dupYt.videoId}`,
+        };
+        await archiveDriveCompletedMp4(dupRecord);
+        updateVideoRecord(item.id, {
+          status: dupYt.privacyStatus === 'public' ? 'PUBLISHED' : 'SCHEDULED',
+          uploadProgress: 100,
+          youtubeVideoId: dupYt.videoId,
+          youtubeUrl: dupRecord.youtubeUrl,
+          lastError: null,
+          nextRetryAt: null,
+        });
+        addJobLog(
+          item.id,
+          'duplicate_guard',
+          'info',
+          `Skipped duplicate upload — Shloka ${item.sarga}.${item.shloka} already exists on YouTube (${dupYt.videoId}). Moved Drive files to ARCHIVED.`
+        );
+        return;
+      }
+    }
+
     // Resolve playlist ID if only playlist title was saved
     let targetPlaylistId = item.playlistId || settings.defaultPlaylistId;
     let targetPlaylistTitle = item.playlistTitle || settings.defaultPlaylistTitle;
@@ -516,6 +607,24 @@ export async function executeUploadJob(videoId: string): Promise<void> {
       );
     }
 
+    invalidateChannelUploadsCache();
+
+    // Advance nextSarga/nextShloka ONLY AFTER verified YouTube upload succeeds
+    if (settings.numberingMode === 'automatic' && !item.numberingCommitted) {
+      const nextNum = computeNextNumberingPointer({
+        currentSarga: settings.nextSarga,
+        currentShloka: settings.nextShloka,
+        usedSarga: item.sarga,
+        usedShloka: item.shloka,
+        alreadyCommitted: false,
+      });
+      updateSettings({
+        nextSarga: nextNum.nextSarga,
+        nextShloka: nextNum.nextShloka,
+      });
+      updateVideoRecord(item.id, { numberingCommitted: true });
+    }
+
     const itemAfterMeta: VideoQueueItem = {
       ...item,
       youtubeVideoId,
@@ -543,30 +652,14 @@ export async function executeUploadJob(videoId: string): Promise<void> {
     const message = err instanceof Error ? err.message : 'Unexpected upload error';
     console.error(`[YouTubeWorker] Upload failed for ${item.originalFilename}: ${message}`);
     const nextRetryCount = item.retryCount + 1;
-    const isPermanent =
-      /quotaExceeded|quota exceeded|uploadLimitExceeded|exceeded the number of videos|not connected|reconnect|missing on server disk/i.test(
-        message
-      );
-
-    if (!isPermanent && nextRetryCount < 3) {
-      const backoffMs = Math.pow(2, nextRetryCount) * 60_000; // 2m, 4m
-      const nextRetryAt = new Date(Date.now() + backoffMs).toISOString();
-      updateVideoRecord(item.id, {
-        status: 'READY TO UPLOAD',
-        retryCount: nextRetryCount,
-        nextRetryAt,
-        lastError: `${message} (Retry ${nextRetryCount}/3 scheduled at ${nextRetryAt})`,
-      });
-      addJobLog(item.id, 'upload_retry', 'error', `${message} — scheduled retry ${nextRetryCount}/3.`);
-    } else {
-      updateVideoRecord(item.id, {
-        status: 'FAILED',
-        retryCount: nextRetryCount,
-        nextRetryAt: null,
-        lastError: message,
-      });
-      addJobLog(item.id, 'upload_failed', 'error', message);
-    }
+    // Never auto-retry YouTube uploads 3 times in a loop (fail cleanly on 1st error to prevent duplicate/spam limits)
+    updateVideoRecord(item.id, {
+      status: 'FAILED',
+      retryCount: nextRetryCount,
+      nextRetryAt: null,
+      lastError: message,
+    });
+    addJobLog(item.id, 'upload_failed', 'error', message);
   }
 }
 
@@ -579,22 +672,12 @@ export async function archiveDriveCompletedMp4(item: VideoQueueItem): Promise<vo
     const settings = getSettings();
     const studioConfig = getStudioConfig();
     const completedId = studioConfig.driveFolders.completedFolder?.id || undefined;
+    const incomingId = studioConfig.driveFolders.inputFolder?.id || undefined;
     const stage2Job = findJobByOutputMp4DriveId(item.driveFileId);
 
-    let targetArchiveId = '';
-    let targetArchiveLabel = '';
-
-    // 1. Prefer exact archived input subfolder from Stage 2 job (same folder as its 3 input files)
-    if (stage2Job?.projectFolderId) {
-      targetArchiveId = stage2Job.projectFolderId;
-      targetArchiveLabel = stage2Job.projectFolderName
-        ? `ARCHIVED/${stage2Job.projectFolderName}`
-        : 'ARCHIVED project subfolder';
-    }
-
-    // 2. Otherwise resolve/create ARCHIVED root and match subfolder
+    // Resolve ARCHIVED root folder reliably (matching trimmed names like "ARCHIVED ")
     let archiveRootId = studioConfig.driveFolders.archiveFolder?.id || '';
-    let archiveRootLabel = studioConfig.driveFolders.archiveFolder?.name || 'ARCHIVED';
+    let archiveRootLabel = (studioConfig.driveFolders.archiveFolder?.name || 'ARCHIVED').trim();
     if (!archiveRootId && studioConfig.driveFolders.mainFolder) {
       const createdArch = await findOrCreateDriveSubfolder(
         driveToken,
@@ -602,7 +685,7 @@ export async function archiveDriveCompletedMp4(item: VideoQueueItem): Promise<vo
         'ARCHIVED'
       );
       archiveRootId = createdArch.id;
-      archiveRootLabel = createdArch.name;
+      archiveRootLabel = createdArch.name.trim();
       saveStudioConfig({
         ...studioConfig,
         driveFolders: {
@@ -617,19 +700,25 @@ export async function archiveDriveCompletedMp4(item: VideoQueueItem): Promise<vo
       });
     }
 
-    if (!targetArchiveId && archiveRootId) {
+    const mp4Stem = item.originalFilename
+      .replace(/\.[^/.]+$/, '')
+      .replace(/\s*\(\d+\)$/, '')
+      .trim();
+
+    let targetArchiveId = '';
+    let targetArchiveLabel = '';
+
+    // 1. Reuse existing ARCHIVED subfolder matching this verse/stem
+    if (archiveRootId) {
       const archChildren = await listDriveFolderChildren(driveToken, archiveRootId);
       const folders = archChildren.filter(
         (c) => c.mimeType === 'application/vnd.google-apps.folder'
       );
-      const mp4Stem = item.originalFilename
-        .replace(/\.[^/.]+$/, '')
-        .replace(/\s*\(\d+\)$/, '')
-        .toLowerCase();
       const matchedSubfolder = folders.find((f) => {
-        const fname = f.name.toLowerCase();
-        if (fname === mp4Stem) return true;
-        if (stage2Job?.baseName && fname === stage2Job.baseName.toLowerCase()) return true;
+        const fname = f.name.trim().toLowerCase();
+        if (fname === mp4Stem.toLowerCase()) return true;
+        if (stage2Job?.projectFolderName && fname === stage2Job.projectFolderName.trim().toLowerCase()) return true;
+        if (stage2Job?.baseName && fname === stage2Job.baseName.trim().toLowerCase()) return true;
         const parsedFolder = parseVerseFromDriveFilename(f.name);
         return (
           parsedFolder.sarga === item.sarga &&
@@ -639,29 +728,76 @@ export async function archiveDriveCompletedMp4(item: VideoQueueItem): Promise<vo
       });
       if (matchedSubfolder) {
         targetArchiveId = matchedSubfolder.id;
-        targetArchiveLabel = `${archiveRootLabel}/${matchedSubfolder.name}`;
+        targetArchiveLabel = `${archiveRootLabel}/${matchedSubfolder.name.trim()}`;
+      } else {
+        // Create clean per-episode subfolder in ARCHIVED so image + audio + srt + mp4 sit together
+        const folderBase = stage2Job?.projectFolderName || stage2Job?.baseName || mp4Stem;
+        const createdSub = await findOrCreateDriveSubfolder(driveToken, archiveRootId, folderBase);
+        targetArchiveId = createdSub.id;
+        targetArchiveLabel = `${archiveRootLabel}/${createdSub.name.trim()}`;
       }
     }
 
-    // 3. Fall back to configured publishedFolderId or ARCHIVED root
     if (!targetArchiveId) {
       targetArchiveId = settings.publishedFolderId?.trim() || archiveRootId;
-      targetArchiveLabel =
-        settings.publishedFolderName?.trim() || archiveRootLabel || 'ARCHIVED';
+      targetArchiveLabel = settings.publishedFolderName?.trim() || archiveRootLabel || 'ARCHIVED';
     }
 
     if (targetArchiveId) {
-      await moveDriveItemToFolder(
-        driveToken,
-        item.driveFileId,
-        targetArchiveId,
-        completedId
-      );
+      // A. Move MP4 from COMPLETED/ into ARCHIVED/<Episode>/
+      await moveDriveItemToFolder(driveToken, item.driveFileId, targetArchiveId, completedId);
+
+      // B. Move any leftover INCOMING/<Episode>/ files (WAV + SRT + optional image) into the SAME archive folder
+      if (incomingId) {
+        const incChildren = await listDriveFolderChildren(driveToken, incomingId).catch(() => []);
+        const matchingIncomingFolders = incChildren.filter((f) => {
+          if (f.mimeType !== 'application/vnd.google-apps.folder') return false;
+          if (stage2Job?.projectFolderId && f.id === stage2Job.projectFolderId) return true;
+          if (f.name.trim().toLowerCase() === mp4Stem.toLowerCase()) return true;
+          const pf = parseVerseFromDriveFilename(f.name);
+          return (
+            pf.sarga === item.sarga &&
+            pf.shloka === item.shloka &&
+            (pf.kanda === undefined || pf.kanda === item.kanda)
+          );
+        });
+        for (const incFolder of matchingIncomingFolders) {
+          const incFiles = await listDriveFolderChildren(driveToken, incFolder.id).catch(() => []);
+          for (const incFile of incFiles) {
+            if (incFile.mimeType !== 'application/vnd.google-apps.folder') {
+              await moveDriveItemToFolder(driveToken, incFile.id, targetArchiveId, incFolder.id).catch(() => {});
+            }
+          }
+          await trashDriveItem(driveToken, incFolder.id);
+        }
+      }
+
+      // C. Move matched Shloka image out of IMAGES/<Kanda>/Sarga X/ into the SAME archive folder
+      try {
+        const libLookup = await findImageInKandaSarga(
+          driveToken,
+          studioConfig,
+          item.kanda || 1,
+          item.sarga,
+          item.shloka
+        );
+        if (libLookup.imageMeta && libLookup.sargaFolderId) {
+          await moveDriveItemToFolder(
+            driveToken,
+            libLookup.imageMeta.id,
+            targetArchiveId,
+            libLookup.sargaFolderId
+          );
+        }
+      } catch {
+        // Non-fatal if image was already moved/archived in Stage 2
+      }
+
       addJobLog(
         item.id,
         'drive_archive',
         'success',
-        `Moved uploaded MP4 from COMPLETED/ into Google Drive "${targetArchiveLabel}".`
+        `Archived completed MP4 alongside image/audio/SRT inside Google Drive "${targetArchiveLabel}".`
       );
     }
   } catch (moveErr) {
