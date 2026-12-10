@@ -541,12 +541,12 @@ export async function executeUploadJob(videoId: string): Promise<void> {
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Unexpected upload error';
+    console.error(`[YouTubeWorker] Upload failed for ${item.originalFilename}: ${message}`);
     const nextRetryCount = item.retryCount + 1;
     const isPermanent =
-      message.includes('quota exceeded') ||
-      message.includes('not connected') ||
-      message.includes('reconnect') ||
-      message.includes('missing on server disk');
+      /quotaExceeded|quota exceeded|uploadLimitExceeded|exceeded the number of videos|not connected|reconnect|missing on server disk/i.test(
+        message
+      );
 
     if (!isPermanent && nextRetryCount < 3) {
       const backoffMs = Math.pow(2, nextRetryCount) * 60_000; // 2m, 4m
