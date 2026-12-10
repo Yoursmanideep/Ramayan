@@ -15,9 +15,7 @@ export function TimelinePreviewPage({ config }: TimelinePreviewPageProps) {
     introDurationSec: templateMapping.introDurationSec,
     mainAudioDurationSec: testAudioDurationSec,
     conclusionDurationSec: templateMapping.conclusionDurationSec,
-    secondAudioStartSec: templateMapping.secondAudioStartSec,
-    secondAudioDurationSec: templateMapping.secondAudioDurationSec,
-    overlayTracks: templateMapping.overlayTracks,
+    dynamicLayerMode: true,
     templateMapping,
   });
 
@@ -27,29 +25,29 @@ export function TimelinePreviewPage({ config }: TimelinePreviewPageProps) {
   );
 
   const trackGroups = [
-    ...templateMapping.overlayTracks.map((ov) => ({
-      trackLabel: `V${ov.videoTrackIndex}`,
-      description: 'Overlay (Locked)',
-      items: plan.segments.filter((s) => s.id === `overlay-${ov.id}`),
-    })),
+    {
+      trackLabel: 'V2',
+      description: 'LAYER/layer_video.mp4 (Looped & Trimmed)',
+      items: plan.segments.filter((s) => s.trackType === 'overlay'),
+    },
     {
       trackLabel: `V${templateMapping.introTrackIndex}`,
-      description: 'Primary Video Track',
+      description: 'Primary Video Track (Intro -> Image -> Silent Outro)',
       items: plan.segments.filter((s) => s.trackType === 'video'),
     },
     {
-      trackLabel: `A${templateMapping.mainAudioTrackIndex}`,
-      description: 'Main Narration Audio',
+      trackLabel: 'A1',
+      description: 'Main Narration Audio (00:00 start)',
       items: plan.segments.filter((s) => s.id === 'main-audio'),
     },
     {
-      trackLabel: `A${templateMapping.secondAudioTrackIndex}`,
-      description: 'Second Audio (Locked)',
+      trackLabel: 'A2',
+      description: 'LAYER/layer_audio.mp3 (Stretched Pitch-Preserved)',
       items: plan.segments.filter((s) => s.id === 'second-audio'),
     },
     {
       trackLabel: 'ST1',
-      description: 'SRT Subtitles',
+      description: 'SRT Subtitles (00:00 to Main Audio End)',
       items: plan.segments.filter((s) => s.trackType === 'subtitle'),
     },
   ];
@@ -57,11 +55,11 @@ export function TimelinePreviewPage({ config }: TimelinePreviewPageProps) {
   const getSegmentStyle = (accent: string) => {
     switch (accent) {
       case 'blue':
-        return 'border-blue-500/50 bg-blue-600/20 text-blue-200';
+        return 'border-purple-500/50 bg-purple-500/15 text-purple-200';
       case 'purple':
         return 'border-purple-500/50 bg-purple-600/20 text-purple-200';
       case 'amber':
-        return 'border-amber-500/50 bg-amber-600/15 text-amber-200';
+        return 'border-purple-500/50 bg-purple-600/15 text-purple-200';
       case 'emerald':
         return 'border-emerald-500/50 bg-emerald-600/15 text-emerald-200';
       default:
@@ -71,7 +69,7 @@ export function TimelinePreviewPage({ config }: TimelinePreviewPageProps) {
 
   return (
     <div className="space-y-8">
-      <section className="flex flex-col justify-between gap-4 rounded-xl border border-[#242A38] bg-[#141821] p-6 lg:flex-row lg:items-center">
+      <section className="flex flex-col justify-between gap-4 rounded-xl border border-[#1F1F2E] bg-[#0C0C12] p-6 lg:flex-row lg:items-center">
         <div>
           <h1 className="font-display text-xl font-semibold text-[#F8FAFC]">
             Timeline Calculation &amp; Track Preview
@@ -83,7 +81,7 @@ export function TimelinePreviewPage({ config }: TimelinePreviewPageProps) {
           </p>
         </div>
 
-        <div className="flex items-center gap-3 rounded-lg border border-[#242A38] bg-[#10131A] px-4 py-2.5 shrink-0">
+        <div className="flex items-center gap-3 rounded-lg border border-[#1F1F2E] bg-[#0A0A10] px-4 py-2.5 shrink-0">
           <label htmlFor="preview-audio-sec" className="text-xs font-medium text-[#94A3B8] whitespace-nowrap">
             Test Main Audio (sec)
           </label>
@@ -93,7 +91,7 @@ export function TimelinePreviewPage({ config }: TimelinePreviewPageProps) {
             min={0}
             value={testAudioDurationSec}
             onChange={(e) => setTestAudioDurationSec(Number(e.target.value))}
-            className="w-24 rounded-md border border-[#2D3548] bg-[#161B26] px-2.5 py-1 font-mono text-sm tabular-nums text-[#F8FAFC] focus:border-blue-500 focus:outline-none"
+            className="w-24 rounded-md border border-[#242438] bg-[#161B26] px-2.5 py-1 font-mono text-sm tabular-nums text-[#F8FAFC] focus:border-purple-500 focus:outline-none"
           />
           <span className="font-mono text-xs tabular-nums text-[#CBD5E1]">
             ({formatTimecode(testAudioDurationSec)})
@@ -113,7 +111,7 @@ export function TimelinePreviewPage({ config }: TimelinePreviewPageProps) {
         <>
           {/* Exact Calculated Summary Cards */}
           <section className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-            <div className="rounded-xl border border-[#242A38] bg-[#141821] p-4">
+            <div className="rounded-xl border border-[#1F1F2E] bg-[#0C0C12] p-4">
               <div className="text-xs text-[#94A3B8]">Intro (00:00 start)</div>
               <div className="mt-1 font-mono text-lg font-semibold tabular-nums text-[#F8FAFC]">
                 {formatTimecode(plan.introStartSec)} – {formatTimecode(plan.introEndSec)}
@@ -123,17 +121,17 @@ export function TimelinePreviewPage({ config }: TimelinePreviewPageProps) {
               </div>
             </div>
 
-            <div className="rounded-xl border border-blue-500/30 bg-[#141821] p-4">
-              <div className="text-xs text-blue-300">Replacement Image</div>
+            <div className="rounded-xl border border-purple-500/30 bg-[#0C0C12] p-4">
+              <div className="text-xs text-purple-300">Replacement Image</div>
               <div className="mt-1 font-mono text-lg font-semibold tabular-nums text-[#F8FAFC]">
                 {formatTimecode(plan.middleImageStartSec)} – {formatTimecode(plan.middleImageEndSec)}
               </div>
-              <div className="mt-0.5 font-mono text-xs tabular-nums text-blue-400">
+              <div className="mt-0.5 font-mono text-xs tabular-nums text-purple-400">
                 {plan.middleImageDurationSec}s (Audio − Intro)
               </div>
             </div>
 
-            <div className="rounded-xl border border-[#242A38] bg-[#141821] p-4">
+            <div className="rounded-xl border border-[#1F1F2E] bg-[#0C0C12] p-4">
               <div className="text-xs text-[#94A3B8]">Conclusion (Appended)</div>
               <div className="mt-1 font-mono text-lg font-semibold tabular-nums text-[#F8FAFC]">
                 {formatTimecode(plan.conclusionStartSec)} – {formatTimecode(plan.conclusionEndSec)}
@@ -143,7 +141,7 @@ export function TimelinePreviewPage({ config }: TimelinePreviewPageProps) {
               </div>
             </div>
 
-            <div className="rounded-xl border border-[#242A38] bg-[#141821] p-4">
+            <div className="rounded-xl border border-[#1F1F2E] bg-[#0C0C12] p-4">
               <div className="text-xs text-[#94A3B8]">Main Audio</div>
               <div className="mt-1 font-mono text-lg font-semibold tabular-nums text-[#F8FAFC]">
                 {formatTimecode(plan.mainAudioStartSec)} – {formatTimecode(plan.mainAudioEndSec)}
@@ -153,7 +151,7 @@ export function TimelinePreviewPage({ config }: TimelinePreviewPageProps) {
               </div>
             </div>
 
-            <div className="rounded-xl border border-purple-500/30 bg-[#141821] p-4">
+            <div className="rounded-xl border border-purple-500/30 bg-[#0C0C12] p-4">
               <div className="text-xs text-purple-300">Final Render Duration</div>
               <div className="mt-1 font-mono text-lg font-semibold tabular-nums text-[#F8FAFC]">
                 {formatTimecode(plan.finalVideoDurationSec)}
@@ -165,7 +163,7 @@ export function TimelinePreviewPage({ config }: TimelinePreviewPageProps) {
           </section>
 
           {/* Visual NLE Multi-Track Timeline */}
-          <section className="rounded-xl border border-[#242A38] bg-[#141821] p-6">
+          <section className="rounded-xl border border-[#1F1F2E] bg-[#0C0C12] p-6">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-base font-semibold text-[#F1F5F9]">
                 Multi-Track Timeline Visualization
@@ -180,7 +178,7 @@ export function TimelinePreviewPage({ config }: TimelinePreviewPageProps) {
                 {/* Timecode ruler */}
                 <div className="flex items-center gap-3">
                   <div className="w-44 shrink-0 text-xs text-[#64748B]">Timecode</div>
-                  <div className="relative flex flex-1 justify-between border-b border-[#242A38] pb-1.5 font-mono text-[11px] tabular-nums text-[#64748B]">
+                  <div className="relative flex flex-1 justify-between border-b border-[#1F1F2E] pb-1.5 font-mono text-[11px] tabular-nums text-[#64748B]">
                     <span>00:00</span>
                     <span>{formatTimecode(totalScaleSec * 0.25)}</span>
                     <span>{formatTimecode(totalScaleSec * 0.5)}</span>
@@ -198,7 +196,7 @@ export function TimelinePreviewPage({ config }: TimelinePreviewPageProps) {
                       <div className="truncate text-[11px] text-[#64748B]">{group.description}</div>
                     </div>
 
-                    <div className="relative h-12 flex-1 rounded-lg border border-[#242A38] bg-[#0D1016]">
+                    <div className="relative h-12 flex-1 rounded-lg border border-[#1F1F2E] bg-[#0D1016]">
                       {group.items.map((seg) => {
                         const leftPct = Math.min(100, (seg.startSec / totalScaleSec) * 100);
                         const widthPct = Math.max(
