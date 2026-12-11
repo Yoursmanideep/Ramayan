@@ -403,12 +403,15 @@ export async function scanDriveCompletedForYouTube(options?: { force?: boolean }
   }
 }
 
-export function startBackgroundWorker(driveAuth?: DriveAuthManager): void {
+export function startBackgroundWorker(
+  driveAuth?: DriveAuthManager,
+  options?: { skipTimerLoop?: boolean }
+): void {
   if (driveAuth) {
     driveAuthManager = driveAuth;
   }
   recoverInterruptedJobs();
-  if (workerTimer) return;
+  if (options?.skipTimerLoop || workerTimer) return;
 
   workerTimer = setInterval(() => {
     void processQueueTick();
