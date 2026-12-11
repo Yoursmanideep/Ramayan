@@ -125,7 +125,7 @@ async function main() {
   }
 
   await runner.start();
-  startBackgroundWorker(runner.driveAuth);
+  startBackgroundWorker(runner.driveAuth, { skipTimerLoop: true });
   await syncYouTubePlaylists().catch(() => {});
 
   const scheduler = getDailySchedulerSettings();
