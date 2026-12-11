@@ -139,6 +139,21 @@ async function main() {
     process.exit(0);
   }
 
+  // On automatic scheduled cron retries (:07 / :37 redundancy), skip if this slot already failed recently
+  // with a channel/asset limit so we don't repeat failed YouTube upload calls twice in the same window.
+  if (
+    process.env.GITHUB_EVENT_NAME === 'schedule' &&
+    existing?.status === 'failed' &&
+    existing.updatedAt &&
+    Date.now() - Date.parse(existing.updatedAt) < 90 * 60_000
+  ) {
+    console.log(
+      `[GitHub Autopilot] Slot ${slotKey} already attempted recently (${existing.errorMessage || 'failed'}). Skipping redundant cron tick.`
+    );
+    runner.stop();
+    process.exit(0);
+  }
+
   // Enforce strict anti-spam daily limit: max 3 scheduled videos per IST day
   const scheduledCountForDate = scheduler.slotsIst.filter((st) => {
     const row = getDailySlotRun(`${slotDate}_${st}`);
