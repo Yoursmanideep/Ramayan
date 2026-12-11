@@ -45,6 +45,7 @@ import {
 } from './youtubeStudio/db';
 import {
   archiveDriveCompletedMp4,
+  executeUploadJob,
   scanDriveCompletedForYouTube,
   triggerWorkerNow as triggerYouTubeWorker,
 } from './youtubeStudio/worker';
@@ -890,7 +891,10 @@ async function runSingleShlokaIteration(params: {
     await scanDriveCompletedForYouTube({ force: true });
 
     let videoRecord = findVideoByDriveFileId(completedMp4DriveId);
-    if (videoRecord && !videoRecord.youtubeVideoId) {
+    if (videoRecord && videoRecord.status === 'FAILED') {
+      throw new Error(`Stage 3 YouTube upload failed: ${videoRecord.lastError || 'Unknown error'}`);
+    }
+    if (videoRecord && !videoRecord.youtubeVideoId && videoRecord.status !== 'UPLOADING') {
       const targetDate = params.targetScheduledDate || videoRecord.scheduledDate;
       const targetTime = params.targetScheduledTime || videoRecord.scheduledTime;
       const ytTz = getYouTubeSettings().timezone || videoRecord.timezone || 'Asia/Kolkata';
@@ -904,7 +908,14 @@ async function runSingleShlokaIteration(params: {
         publishAtUtc: targetPublishAtUtc,
       });
     }
-    triggerYouTubeWorker();
+
+    if (videoRecord && !videoRecord.youtubeVideoId) {
+      if (process.env.CI === 'true') {
+        await executeUploadJob(videoRecord.id);
+      } else {
+        triggerYouTubeWorker();
+      }
+    }
 
     const ytDeadline = Date.now() + 20 * 60_000;
     while (Date.now() < ytDeadline) {
