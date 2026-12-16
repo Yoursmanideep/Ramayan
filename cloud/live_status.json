@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-16T19:00:09.133Z",
+  "generatedAt": "2026-12-16T19:00:15.130Z",
   "source": "github-actions",
   "lastControlAppliedAt": null,
   "overview": {
@@ -72,7 +72,7 @@
       "url": "https://heritage.iitk.ac.in/VRAM/1.1.6",
       "baseName": "BalaKanda_Sarga_01_Shloka_06",
       "message": "Slot 3:00 PM · Step 6/7 Rendering BalaKanda_Sarga_01_Shloka_06.mp4 via FFmpeg...",
-      "detail": "FFmpeg encoding progress: 92% (85%)",
+      "detail": "Uploading BalaKanda_Sarga_01_Shloka_06.mp4 to Google Drive COMPLETED/ (92%)",
       "validations": {
         "sourceVerified": true,
         "scriptVerified": true,
@@ -97,7 +97,7 @@
       "youtubeUrl": null,
       "error": null,
       "startedAt": "2026-12-16T18:53:13.528Z",
-      "updatedAt": "2026-12-16T19:00:09.124Z"
+      "updatedAt": "2026-12-16T19:00:15.127Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
@@ -1206,9 +1206,9 @@
       "projectFolderId": "1FDDPX_5y-pTRN5fstad3uZxvwSeVRsmT",
       "projectFolderName": "BalaKanda_Sarga_01_Shloka_06",
       "inputFingerprint": "1FvR8c0MLS83aTJryUktOipXHtPbkj2r0::1niWY--7ReOOOBJ3WrHo9HQvuHdY0eDSl::1sCr6Ep2mr4GvGkeUdjeYlJAyqUJOnJDS",
-      "status": "Rendering video",
-      "progress": 85,
-      "currentStage": "FFmpeg encoding progress: 92%",
+      "status": "Uploading outputs",
+      "progress": 92,
+      "currentStage": "Uploading BalaKanda_Sarga_01_Shloka_06.mp4 to Google Drive COMPLETED/",
       "startedAt": "2026-12-16T18:54:35.896Z",
       "completedAt": null,
       "createdAt": "2026-12-16T18:54:35.895Z",
@@ -1440,6 +1440,12 @@
           "stage": "Rendering video",
           "level": "info",
           "message": "FFmpeg encoding progress: 92%"
+        },
+        {
+          "timestamp": "2026-12-16T19:00:12.622Z",
+          "stage": "Uploading outputs",
+          "level": "info",
+          "message": "Rendered BalaKanda_Sarga_01_Shloka_06.mp4 (121678836 bytes). Uploading to Drive COMPLETED/."
         }
       ]
     }
