@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   CheckCircle2,
   Cloud,
+  Copy,
   ExternalLink,
   KeyRound,
   Pause,
@@ -15,6 +16,7 @@ import {
   clearCloudCredentials,
   dispatchCloudWorkflow,
   getCloudBridgeState,
+  getQuickTransferLink,
   refreshCloudTelemetry,
   saveCloudCredentials,
   setCloudWorkflowEnabled,
@@ -24,7 +26,8 @@ import {
 
 export function CloudControlBar() {
   const [state, setState] = useState<CloudBridgeUiState>(() => getCloudBridgeState());
-  const [drawerOpen, setDrawerOpen] = useState(() => !getCloudBridgeState().hasToken);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [copiedTransfer, setCopiedTransfer] = useState(false);
   const [patDraft, setPatDraft] = useState('');
   const [repoDraft, setRepoDraft] = useState(() => getCloudBridgeState().repo);
   const [branchDraft, setBranchDraft] = useState(() => getCloudBridgeState().branch);
@@ -127,12 +130,25 @@ export function CloudControlBar() {
             </>
           ) : (
             <span className="text-xs text-amber-300">
-              Connect a GitHub Token once to monitor live cloud runs, pause/resume, & edit verses.
+              {state.snapshotGeneratedAt
+                ? `Read-Only Live View (${new Date(state.snapshotGeneratedAt).toLocaleTimeString()}) · Click "Connect GitHub" to Run / Pause / Save Settings`
+                : 'Connect your GitHub Token once here to Run / Pause / Save Settings on this browser'}
             </span>
           )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={state.syncing || busyAction !== null}
+            onClick={() => void runSafe('sync', () => refreshCloudTelemetry(true))}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-purple-500/30 bg-[#141022] px-2.5 py-1.5 text-xs font-medium text-purple-200 hover:bg-purple-500/15 disabled:opacity-50"
+            title="Pull latest status & logs from Yoursmanideep/Ramayan"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${state.syncing ? 'animate-spin' : ''}`} />
+            Refresh
+          </button>
+
           {state.hasToken && (
             <>
               <button
@@ -180,17 +196,6 @@ export function CloudControlBar() {
                     Resume 24/7 Flow
                   </>
                 )}
-              </button>
-
-              <button
-                type="button"
-                disabled={state.syncing || busyAction !== null}
-                onClick={() => void runSafe('sync', () => refreshCloudTelemetry(true))}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-purple-500/30 bg-[#141022] px-2.5 py-1.5 text-xs font-medium text-purple-200 hover:bg-purple-500/15 disabled:opacity-50"
-                title="Pull latest status & logs from Yoursmanideep/Ramayan"
-              >
-                <RefreshCw className={`h-3.5 w-3.5 ${state.syncing ? 'animate-spin' : ''}`} />
-                Refresh
               </button>
             </>
           )}
@@ -305,6 +310,24 @@ export function CloudControlBar() {
               >
                 Save & Connect
               </button>
+              {state.hasToken && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const link = getQuickTransferLink();
+                    if (link && navigator.clipboard) {
+                      void navigator.clipboard.writeText(link);
+                      setCopiedTransfer(true);
+                      window.setTimeout(() => setCopiedTransfer(false), 3000);
+                    }
+                  }}
+                  title="Copies a private 1-click link containing your token to open Studio on your phone or Chrome (keep private; clears automatically from URL bar)"
+                  className="inline-flex items-center gap-1 rounded-lg border border-purple-500/40 bg-purple-600/20 px-2.5 py-1.5 text-xs font-medium text-purple-200 hover:bg-purple-600/30"
+                >
+                  <Copy className="h-3 w-3" />
+                  {copiedTransfer ? 'Copied Private Link!' : 'Copy Phone/Chrome Link'}
+                </button>
+              )}
               {state.hasToken && (
                 <button
                   type="button"
