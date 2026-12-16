@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import https from 'node:https';
 import path from 'node:path';
 import {
   CachedPlaylist,
@@ -556,6 +557,81 @@ export async function syncYouTubePlaylists(): Promise<CachedPlaylist[]> {
   return playlists;
 }
 
+function describeHttpError(err: unknown): string {
+  if (!(err instanceof Error)) return String(err ?? 'Unknown network error');
+  const anyErr = err as Error & { code?: string; cause?: { code?: string; message?: string } };
+  const causePart = anyErr.cause?.code || anyErr.cause?.message || anyErr.code;
+  return causePart && !anyErr.message.includes(causePart)
+    ? `${anyErr.message} (${causePart})`
+    : anyErr.message;
+}
+
+interface HttpsSimpleResponse {
+  status: number;
+  headers: Record<string, string>;
+  bodyText: string;
+}
+
+/**
+ * Direct TLS request using `node:https` with `agent: false` (no stale keep-alive
+ * reuse) and an idle socket timeout so large resumable chunk PUTs do not hang or
+ * trip Node undici socket-reuse errors.
+ */
+function httpsRequest(
+  targetUrl: string,
+  options: {
+    method: 'POST' | 'PUT';
+    headers: Record<string, string>;
+    body?: Buffer | string;
+    timeoutMs?: number;
+  }
+): Promise<HttpsSimpleResponse> {
+  return new Promise((resolve, reject) => {
+    const parsed = new URL(targetUrl);
+    const req = https.request(
+      {
+        protocol: parsed.protocol,
+        hostname: parsed.hostname,
+        port: parsed.port || 443,
+        path: `${parsed.pathname}${parsed.search}`,
+        method: options.method,
+        agent: false,
+        headers: {
+          ...options.headers,
+          Connection: 'close',
+        },
+      },
+      (res) => {
+        const chunks: Buffer[] = [];
+        res.on('data', (chunk: Buffer) => chunks.push(chunk));
+        res.on('end', () => {
+          const headers: Record<string, string> = {};
+          for (const [k, v] of Object.entries(res.headers)) {
+            if (typeof v === 'string') headers[k.toLowerCase()] = v;
+            else if (Array.isArray(v) && v.length > 0) headers[k.toLowerCase()] = v.join(', ');
+          }
+          resolve({
+            status: res.statusCode || 0,
+            headers,
+            bodyText: Buffer.concat(chunks).toString('utf8'),
+          });
+        });
+        res.on('error', (err) => reject(err));
+      }
+    );
+
+    req.setTimeout(options.timeoutMs ?? 90_000, () => {
+      req.destroy(new Error(`HTTPS ${options.method} socket idle timeout after ${(options.timeoutMs ?? 90_000) / 1000}s`));
+    });
+    req.on('error', (err) => reject(err));
+
+    if (options.body !== undefined) {
+      req.write(options.body);
+    }
+    req.end();
+  });
+}
+
 export async function uploadVideoToYouTubeResumable(
   item: VideoQueueItem,
   requirePublishApproval: boolean,
@@ -585,7 +661,16 @@ export async function uploadVideoToYouTubeResumable(
     const safeName = item.originalFilename.replace(/[^a-zA-Z0-9._-]+/g, '_') || `${item.id}.mp4`;
     transientDrivePath = path.join(tmpDir, `${item.id}_${safeName}`);
     onProgress(5);
-    await downloadDriveFileToDisk(driveToken, item.driveFileId, transientDrivePath);
+    console.log(`[YouTubeUpload] Downloading ${item.originalFilename} from Drive (${item.driveFileId})...`);
+    const dlStart = Date.now();
+    try {
+      const dlBytes = await downloadDriveFileToDisk(driveToken, item.driveFileId, transientDrivePath);
+      console.log(
+        `[YouTubeUpload] Downloaded ${(dlBytes / (1024 * 1024)).toFixed(1)} MB in ${((Date.now() - dlStart) / 1000).toFixed(1)}s.`
+      );
+    } catch (dlErr) {
+      throw new Error(`Drive download before YouTube upload failed: ${describeHttpError(dlErr)}`);
+    }
     localUploadPath = transientDrivePath;
   }
 
@@ -610,22 +695,25 @@ export async function uploadVideoToYouTubeResumable(
       requirePublishApproval,
       approvedForPublish: item.approvedForPublish,
     });
+    const resourceBody = Buffer.from(JSON.stringify(resource), 'utf8');
 
-    // Step 1: Initiate YouTube Resumable Upload session (retry transient network errors only, never 4xx)
-    let initRes: Response | null = null;
+    // Step 1: Initiate YouTube Resumable Upload session
+    let initRes: HttpsSimpleResponse | null = null;
     for (let attempt = 1; attempt <= 3; attempt++) {
       try {
-        initRes = await fetch(
+        initRes = await httpsRequest(
           'https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status',
           {
             method: 'POST',
             headers: {
               Authorization: `Bearer ${accessToken}`,
               'Content-Type': 'application/json; charset=UTF-8',
+              'Content-Length': String(resourceBody.length),
               'X-Upload-Content-Length': String(totalBytes),
               'X-Upload-Content-Type': item.mimeType || 'video/mp4',
             },
-            body: JSON.stringify(resource),
+            body: resourceBody,
+            timeoutMs: 45_000,
           }
         );
         if (initRes.status >= 500 && initRes.status < 600 && attempt < 3) {
@@ -634,7 +722,9 @@ export async function uploadVideoToYouTubeResumable(
         }
         break;
       } catch (netErr) {
-        if (attempt === 3) throw netErr;
+        if (attempt === 3) {
+          throw new Error(`YouTube init failed: ${describeHttpError(netErr)}`);
+        }
         await new Promise((r) => setTimeout(r, 1500 * attempt));
       }
     }
@@ -642,35 +732,39 @@ export async function uploadVideoToYouTubeResumable(
       throw new Error('YouTube resumable upload initialization received no response.');
     }
 
-    if (!initRes.ok) {
-      const errText = await initRes.text();
-      if (errText.includes('quotaExceeded')) {
+    if (initRes.status < 200 || initRes.status >= 300) {
+      if (initRes.bodyText.includes('quotaExceeded')) {
         throw new Error('YouTube Data API v3 upload quota exceeded. Retry after quota reset.');
       }
-      throw new Error(`YouTube resumable upload initialization failed (${initRes.status}): ${errText}`);
+      throw new Error(`YouTube resumable upload initialization failed (${initRes.status}): ${initRes.bodyText}`);
     }
 
-    const uploadSessionUrl = initRes.headers.get('location');
+    const uploadSessionUrl = initRes.headers['location'];
     if (!uploadSessionUrl) {
       throw new Error('YouTube did not return a resumable upload session Location header.');
     }
+    console.log(
+      `[YouTubeUpload] Initialized resumable upload session (${(totalBytes / (1024 * 1024)).toFixed(1)} MB total).`
+    );
 
-    // Step 2: Upload in 8 MB chunks with automatic per-chunk network retry + resumable offset check
+    // Step 2: Upload in 8 MB chunks via fresh TLS connections + resume probing
     const chunkSize = 8 * 1024 * 1024;
     const fd = fs.openSync(localUploadPath, 'r');
 
     try {
       let offset = 0;
+      let chunkNumber = 0;
       while (offset < totalBytes) {
+        chunkNumber += 1;
         const end = Math.min(offset + chunkSize, totalBytes);
         const length = end - offset;
         const buffer = Buffer.alloc(length);
         fs.readSync(fd, buffer, 0, length, offset);
 
-        let putRes: Response | null = null;
+        let putRes: HttpsSimpleResponse | null = null;
         for (let chunkAttempt = 1; chunkAttempt <= 5; chunkAttempt++) {
           try {
-            putRes = await fetch(uploadSessionUrl, {
+            putRes = await httpsRequest(uploadSessionUrl, {
               method: 'PUT',
               headers: {
                 'Content-Length': String(length),
@@ -678,24 +772,29 @@ export async function uploadVideoToYouTubeResumable(
                 'Content-Type': item.mimeType || 'video/mp4',
               },
               body: buffer,
+              timeoutMs: 90_000,
             });
             if (putRes.status >= 500 && putRes.status < 600 && chunkAttempt < 5) {
+              console.warn(`[YouTubeUpload] Chunk ${chunkNumber} HTTP ${putRes.status}; retrying...`);
               await new Promise((r) => setTimeout(r, 2000 * chunkAttempt));
               continue;
             }
             break;
           } catch (chunkNetErr) {
-            // Query YouTube for how many bytes already landed before retrying
+            console.warn(
+              `[YouTubeUpload] Chunk ${chunkNumber} attempt ${chunkAttempt}/5 error: ${describeHttpError(chunkNetErr)}`
+            );
             try {
-              const probeRes = await fetch(uploadSessionUrl, {
+              const probeRes = await httpsRequest(uploadSessionUrl, {
                 method: 'PUT',
                 headers: {
                   'Content-Length': '0',
                   'Content-Range': `bytes */${totalBytes}`,
                 },
+                timeoutMs: 30_000,
               });
               if (probeRes.status === 308) {
-                const rHdr = probeRes.headers.get('range');
+                const rHdr = probeRes.headers['range'];
                 const m = rHdr?.match(/bytes=0-(\d+)/);
                 if (m) {
                   offset = Number(m[1]) + 1;
@@ -707,7 +806,9 @@ export async function uploadVideoToYouTubeResumable(
             } catch {
               // Ignore probe failure and retry backoff
             }
-            if (chunkAttempt === 5) throw chunkNetErr;
+            if (chunkAttempt === 5) {
+              throw new Error(`YouTube chunk ${chunkNumber} failed after 5 attempts: ${describeHttpError(chunkNetErr)}`);
+            }
             await new Promise((r) => setTimeout(r, 2000 * chunkAttempt));
           }
         }
@@ -716,8 +817,7 @@ export async function uploadVideoToYouTubeResumable(
         }
 
         if (putRes.status === 308) {
-          // Resume Incomplete — check Range header if YouTube received partial bytes
-          const rangeHeader = putRes.headers.get('range');
+          const rangeHeader = putRes.headers['range'];
           if (rangeHeader) {
             const match = rangeHeader.match(/bytes=0-(\d+)/);
             if (match) {
@@ -728,15 +828,20 @@ export async function uploadVideoToYouTubeResumable(
           } else {
             offset = end;
           }
-          onProgress(Math.min(99, Math.max(10, Math.round((offset / totalBytes) * 100))));
+          const pct = Math.min(99, Math.max(10, Math.round((offset / totalBytes) * 100)));
+          if (chunkNumber % 4 === 0 || offset >= totalBytes) {
+            console.log(`[YouTubeUpload] Progress ${pct}% (${(offset / (1024 * 1024)).toFixed(1)}/${(totalBytes / (1024 * 1024)).toFixed(1)} MB)`);
+          }
+          onProgress(pct);
           continue;
         }
 
         if (putRes.status === 200 || putRes.status === 201) {
-          const uploaded = (await putRes.json()) as { id?: string };
+          const uploaded = JSON.parse(putRes.bodyText || '{}') as { id?: string };
           if (!uploaded.id) {
             throw new Error('YouTube upload completed without returning a video ID.');
           }
+          console.log(`[YouTubeUpload] Uploaded cleanly -> https://www.youtube.com/watch?v=${uploaded.id}`);
           onProgress(100);
           return {
             youtubeVideoId: uploaded.id,
@@ -744,8 +849,7 @@ export async function uploadVideoToYouTubeResumable(
           };
         }
 
-        const errorBody = await putRes.text();
-        throw new Error(`YouTube chunk upload failed (${putRes.status}): ${errorBody}`);
+        throw new Error(`YouTube chunk upload failed (${putRes.status}): ${putRes.bodyText}`);
       }
     } finally {
       fs.closeSync(fd);
