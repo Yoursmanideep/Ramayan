@@ -1,17 +1,26 @@
 import { AutomationRunner } from '../server/automationRunner';
-import { runScheduledSlotVideo } from '../server/autopilot';
+import {
+  runScheduledSlotVideo,
+  startAutopilotPipeline,
+  subscribeAutopilotUpdates,
+  waitForActiveAutopilot,
+} from '../server/autopilot';
 import {
   applyCloudControlOverrides,
   backupCloudStateToDrive,
   bootstrapCloudEnvironment,
+  pushSnapshotToTelemetryBranch,
+  readAndConsumeTelemetryPendingImage,
   writeCloudLiveStatusSnapshot,
 } from '../server/cloudStateSync';
 import { getDailySchedulerSettings } from '../server/dailyScheduler';
 import { getDailySlotRun, upsertDailySlotRun } from '../server/db';
+import { uploadShlokaImageToLibrary } from '../server/imageLibraryManager';
 import { refreshDiscoveredModels } from '../server/modelManager';
 import { getNotifierSettings, saveNotifierSettings, sendStudioAlert } from '../server/notifier';
 import { startBackgroundWorker } from '../server/youtubeStudio/worker';
 import { getValidYouTubeAccessToken, syncYouTubePlaylists } from '../server/youtubeStudio/youtube';
+import type { ScriptDurationMinutes, VoiceNameOption } from '../src/types/ramayana';
 
 function getIstClock(now = new Date()): {
   dateStr: string;
@@ -88,12 +97,18 @@ function pickTargetSlot(slotsIst: string[], overrideRaw: string): {
 async function main() {
   const action = (process.env.CLOUD_ACTION || 'serverless').trim();
   const slotOverride = (process.env.SLOT_OVERRIDE || 'auto').trim();
+  const envRunMode = (process.env.RUN_MODE || 'slot').trim() as 'slot' | 'single' | 'batch';
+  const envPublishImmediately = process.env.PUBLISH_IMMEDIATELY === 'true';
 
   const runner = new AutomationRunner();
   const boot = await bootstrapCloudEnvironment(runner.driveAuth);
-  const ctrlOverride = await applyCloudControlOverrides().catch(() => ({ applied: false, updatedAt: null }));
+  const ctrlOverride = await applyCloudControlOverrides().catch(() => ({
+    applied: false,
+    updatedAt: null,
+    pendingRun: null,
+  }));
   console.log(
-    `[GitHub Autopilot] Bootstrapped from env: [${boot.restoredFromEnv.join(', ')}], restoredFromDrive=${boot.restoredFromDrive}, overrideApplied=${ctrlOverride.applied}`
+    `[GitHub Autopilot] Bootstrapped from env: [${boot.restoredFromEnv.join(', ')}], restoredFromDrive=${boot.restoredFromDrive}, overrideApplied=${ctrlOverride.applied}, pendingRun=${ctrlOverride.pendingRun?.mode || 'none'}`
   );
 
   // Allow optional GitHub Secrets notification settings override
@@ -121,10 +136,31 @@ async function main() {
   // Eagerly exchange YOUTUBE_REFRESH_TOKEN on fresh VMs before checking channel status
   await getValidYouTubeAccessToken();
 
+  // Process any pending Shloka image uploaded via the GitHub Pages web studio
+  const pendingImg = await readAndConsumeTelemetryPendingImage().catch(() => null);
+  if (pendingImg && pendingImg.imageDataUrl) {
+    try {
+      const imgUp = await uploadShlokaImageToLibrary({
+        accessToken: driveToken,
+        kandaNumber: pendingImg.kanda,
+        sargaNumber: pendingImg.sarga,
+        shlokaNumber: pendingImg.shloka,
+        imageDataUrl: pendingImg.imageDataUrl,
+        imageMimeType: pendingImg.imageMimeType,
+      });
+      console.log(
+        `[GitHub Autopilot] Uploaded web image for VRAM ${pendingImg.kanda}.${pendingImg.sarga}.${pendingImg.shloka} -> ${imgUp.folderPathLabel}/${imgUp.uploadedName}`
+      );
+    } catch (imgErr) {
+      console.warn('[GitHub Autopilot] Pending web image upload failed:', imgErr);
+    }
+  }
+
   if (action === 'health' || action === 'sync-only') {
     if (ctrlOverride.applied) {
       await backupCloudStateToDrive(driveToken, true).catch(() => {});
     }
+    await pushSnapshotToTelemetryBranch(runner.getStatus()).catch(() => {});
     await writeCloudLiveStatusSnapshot(undefined, runner.getStatus()).catch(() => {});
     const scheduler = getDailySchedulerSettings();
     const target = pickTargetSlot(scheduler.slotsIst, slotOverride);
@@ -138,8 +174,93 @@ async function main() {
   startBackgroundWorker(runner.driveAuth, { skipTimerLoop: true });
   await syncYouTubePlaylists().catch(() => {});
 
+  // Stream real-time step/substep telemetry cleanly to `live-telemetry` during run
+  let lastLivePushMs = 0;
+  let lastPushedStep = -1;
+  let lastPushedPhase = '';
+  let livePushChain: Promise<unknown> = Promise.resolve();
+
+  const queueTelemetryPush = (force = false) => {
+    const now = Date.now();
+    if (!force && now - lastLivePushMs < 6000) return;
+    lastLivePushMs = now;
+    livePushChain = livePushChain
+      .then(() => pushSnapshotToTelemetryBranch(runner.getStatus()))
+      .catch(() => {});
+  };
+
+  const unsubscribeLive = subscribeAutopilotUpdates((st) => {
+    const stepChanged = st.stepNumber !== lastPushedStep || st.phase !== lastPushedPhase;
+    if (stepChanged || st.phase === 'completed' || st.phase === 'failed') {
+      lastPushedStep = st.stepNumber;
+      lastPushedPhase = st.phase;
+      queueTelemetryPush(true);
+    } else {
+      queueTelemetryPush(false);
+    }
+  });
+
   const scheduler = getDailySchedulerSettings();
+  const effectiveRunMode = ctrlOverride.pendingRun?.mode || (process.env.GITHUB_EVENT_NAME === 'workflow_dispatch' ? envRunMode : 'slot');
+
+  // Direct 1-Click Publish / Continuous Batch triggered from GitHub Pages Studio UI or manual Dispatch
+  if (effectiveRunMode === 'single' || effectiveRunMode === 'batch') {
+    const req = ctrlOverride.pendingRun;
+    const isBatch = effectiveRunMode === 'batch';
+    const voice = (req?.voiceName || scheduler.voiceName || 'Kore') as VoiceNameOption;
+    const dur = ([3, 5, 8, 10].includes(Number(req?.durationMinutes))
+      ? Number(req?.durationMinutes)
+      : scheduler.durationMinutes || 5) as ScriptDurationMinutes;
+    const pubNow = req?.publishImmediately ?? envPublishImmediately;
+
+    console.log(
+      `[GitHub Autopilot] Starting 1-Click ${isBatch ? 'Continuous Batch' : 'Single Video'} run (K${req?.kanda ?? 'auto'}.S${req?.sarga ?? 'auto'}.Sh${req?.shloka ?? 'auto'}, publishImmediately=${pubNow})...`
+    );
+    try {
+      await startAutopilotPipeline({
+        kanda: req?.kanda,
+        sarga: req?.sarga,
+        shloka: req?.shloka,
+        url: req?.url,
+        voiceName: voice,
+        durationMinutes: dur,
+        continuousBatch: isBatch,
+        publishImmediately: pubNow,
+        runner,
+      });
+      queueTelemetryPush(true);
+      const finalState = await waitForActiveAutopilot();
+
+      unsubscribeLive();
+      await livePushChain;
+      const freshDriveToken = await runner.driveAuth.getAccessToken();
+      if (freshDriveToken) {
+        await backupCloudStateToDrive(freshDriveToken, true).catch(() => {});
+      }
+      await pushSnapshotToTelemetryBranch(runner.getStatus()).catch(() => {});
+      await writeCloudLiveStatusSnapshot(undefined, runner.getStatus()).catch(() => {});
+      console.log(`[GitHub Autopilot] 1-Click run complete: ${finalState.message}`);
+      runner.stop();
+      process.exit(0);
+    } catch (err) {
+      unsubscribeLive();
+      await livePushChain;
+      const errMsg = err instanceof Error ? err.message : String(err);
+      console.error('[GitHub Autopilot] 1-Click run failed:', errMsg);
+      const freshDriveToken = await runner.driveAuth.getAccessToken().catch(() => null);
+      if (freshDriveToken) {
+        await backupCloudStateToDrive(freshDriveToken, true).catch(() => {});
+      }
+      await pushSnapshotToTelemetryBranch(runner.getStatus()).catch(() => {});
+      await writeCloudLiveStatusSnapshot(undefined, runner.getStatus()).catch(() => {});
+      runner.stop();
+      process.exit(1);
+    }
+  }
+
   if (!scheduler.enabled && process.env.GITHUB_EVENT_NAME === 'schedule') {
+    unsubscribeLive();
+    await pushSnapshotToTelemetryBranch(runner.getStatus()).catch(() => {});
     await writeCloudLiveStatusSnapshot(undefined, runner.getStatus()).catch(() => {});
     console.log('[GitHub Autopilot] 24/7 Scheduler is paused in Cloud Studio settings. Exiting cron tick cleanly.');
     runner.stop();
@@ -219,10 +340,13 @@ async function main() {
       notifiedFailure: false,
     });
 
+    unsubscribeLive();
+    await livePushChain;
     const freshDriveToken = await runner.driveAuth.getAccessToken();
     if (freshDriveToken) {
       await backupCloudStateToDrive(freshDriveToken, true).catch(() => {});
     }
+    await pushSnapshotToTelemetryBranch(runner.getStatus()).catch(() => {});
     await writeCloudLiveStatusSnapshot(undefined, runner.getStatus()).catch(() => {});
 
     console.log(
@@ -231,6 +355,8 @@ async function main() {
     runner.stop();
     process.exit(0);
   } catch (err) {
+    unsubscribeLive();
+    await livePushChain;
     const errMsg = err instanceof Error ? err.message : String(err);
     console.error(`[GitHub Autopilot] Slot ${slotKey} failed:`, errMsg);
 
@@ -259,6 +385,7 @@ async function main() {
     if (freshDriveToken) {
       await backupCloudStateToDrive(freshDriveToken, true).catch(() => {});
     }
+    await pushSnapshotToTelemetryBranch(runner.getStatus()).catch(() => {});
     await writeCloudLiveStatusSnapshot(undefined, runner.getStatus()).catch(() => {});
 
     runner.stop();
