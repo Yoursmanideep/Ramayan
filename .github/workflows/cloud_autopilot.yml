@@ -24,13 +24,17 @@ on:
           - '15:00'
           - '19:00'
       action:
-        description: 'Mode (serverless runs full FFmpeg+YouTube pipeline on GitHub; health checks setup)'
+        description: 'Mode (serverless runs full FFmpeg+YouTube pipeline on GitHub; health checks setup; sync-only pushes live status)'
         required: true
         default: 'serverless'
         type: choice
         options:
           - serverless
           - health
+          - sync-only
+
+permissions:
+  contents: write
 
 concurrency:
   group: ramayana-autopilot-pipeline
@@ -83,4 +87,18 @@ jobs:
             node scripts/cloud_heartbeat.mjs
           else
             ./node_modules/.bin/tsx scripts/github_autopilot_runner.ts
+          fi
+
+      - name: Publish Live Cloud Status Telemetry (No Secrets)
+        if: always()
+        run: |
+          if [ -f cloud/live_status.json ]; then
+            git config user.name "Ramayana Cloud Bot"
+            git config user.email "bot@users.noreply.github.com"
+            git add cloud/live_status.json
+            if ! git diff --cached --quiet; then
+              git commit -m "chore: update cloud live status telemetry [skip ci]"
+              git pull --rebase --autostash origin "${GITHUB_REF_NAME:-main}" || true
+              git push origin "HEAD:${GITHUB_REF_NAME:-main}" || true
+            fi
           fi
