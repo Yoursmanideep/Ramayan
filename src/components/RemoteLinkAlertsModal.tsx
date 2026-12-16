@@ -82,12 +82,13 @@ export const RemoteLinkAlertsModal: React.FC<RemoteLinkAlertsModalProps> = ({
   } | null>(null);
   const [loadingSecrets, setLoadingSecrets] = useState(false);
   const [copiedSecrets, setCopiedSecrets] = useState(false);
+  const [copiedSecretKey, setCopiedSecretKey] = useState<string | null>(null);
 
-  const [passcodeDraft, setPasscodeDraft] = useState(tunnel?.settings.remotePasscode || '');
-  const [namedTokenDraft, setNamedTokenDraft] = useState(tunnel?.settings.namedToken || '');
-  const [customUrlDraft, setCustomUrlDraft] = useState(tunnel?.settings.customPublicUrl || '');
-  const [autoStartDraft, setAutoStartDraft] = useState(Boolean(tunnel?.settings.autoStart));
-  const [modeDraft, setModeDraft] = useState<'quick' | 'named'>(tunnel?.settings.mode || 'quick');
+  const [passcodeDraft, setPasscodeDraft] = useState(tunnel?.settings?.remotePasscode || '');
+  const [namedTokenDraft, setNamedTokenDraft] = useState(tunnel?.settings?.namedToken || '');
+  const [customUrlDraft, setCustomUrlDraft] = useState(tunnel?.settings?.customPublicUrl || '');
+  const [autoStartDraft, setAutoStartDraft] = useState(Boolean(tunnel?.settings?.autoStart));
+  const [modeDraft, setModeDraft] = useState<'quick' | 'named'>(tunnel?.settings?.mode || 'quick');
 
   const [ntfyTopicDraft, setNtfyTopicDraft] = useState(notifierSettings?.ntfyTopic || '');
   const [webhookDraft, setWebhookDraft] = useState(notifierSettings?.webhookUrl || '');
@@ -408,16 +409,16 @@ export const RemoteLinkAlertsModal: React.FC<RemoteLinkAlertsModalProps> = ({
             <div className="rounded-xl border border-purple-500/30 bg-[#050507] p-4 space-y-2.5">
               <div className="font-semibold text-[#F5F5FA] flex items-center gap-2">
                 <Cloud className="h-4 w-4 text-purple-400" />
-                <span>Run 24/7 in the Cloud ($0 Forever · Laptop Completely OFF)</span>
+                <span>Run 24/7 in GitHub Actions ($0 Forever · Laptop Completely OFF)</span>
               </div>
               <p className="text-[11px] text-[#C4C4DC] leading-relaxed">
-                This project includes a ready-to-run <code className="text-purple-300">Dockerfile</code> (Node + Python + FFmpeg) + Google Drive state sync (<code className="text-purple-300">_CLOUD_STATE/</code>) + GitHub Actions workflow (<code className="text-purple-300">.github/workflows/cloud_autopilot.yml</code>) so it runs 24/7 globally at <strong>$0 cost</strong> with no credit card and zero laptop online:
+                Runs your complete 3x/day pipeline (9 AM, 3 PM &amp; 7 PM IST) on GitHub’s free Linux runner with Node 22, Python 3 &amp; FFmpeg, synced with Drive <code className="text-purple-300">_CLOUD_STATE/</code>:
               </p>
               <ol className="list-decimal list-inside space-y-1 text-[11px] text-[#9494B0]">
-                <li>First, click <strong>Sync State to Drive</strong> below so your folders, 3x/day schedule &amp; Shloka pointer are backed up to Drive.</li>
-                <li>Create a free Docker Space at <a href="https://huggingface.co/new-space" target="_blank" rel="noreferrer" className="text-purple-300 underline">huggingface.co/new-space</a> (SDK: <strong>Docker</strong>, Hardware: <strong>CPU Basic Free</strong> — 16 GB RAM, $0).</li>
-                <li>Push this project folder to the Space, then paste the exported Secrets below into Space <strong>Settings → Variables &amp; secrets</strong>.</li>
-                <li>In your GitHub repo Secrets, add <code className="text-purple-300">CLOUD_STUDIO_URL</code> (your <code className="text-purple-300">https://...hf.space</code> URL) + <code className="text-purple-300">REMOTE_PASSCODE</code> so GitHub wakes your Cloud Space 3x/day before 9 AM, 3 PM &amp; 7 PM IST.</li>
+                <li>Click <strong>Sync State to Drive</strong> below so your folders, 3x/day schedule &amp; Shloka pointer are saved in Drive.</li>
+                <li>Click <strong>Show All 6 Cloud Secrets</strong> below — each key gets its own 1-click <strong>Copy Name</strong> &amp; <strong>Copy Value</strong> button here in one place.</li>
+                <li>In GitHub go to <strong>Settings → Secrets and variables → Actions → Repository secrets</strong> (not <em>Environments</em>) and add each key using <strong>New repository secret</strong>.</li>
+                <li>Open GitHub <strong>Actions → Ramayana Cloud 24-7 Serverless Autopilot → Run workflow</strong> to test your first run.</li>
               </ol>
 
               <div className="flex flex-wrap gap-2 pt-1">
@@ -451,33 +452,106 @@ export const RemoteLinkAlertsModal: React.FC<RemoteLinkAlertsModalProps> = ({
                   }}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-purple-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-purple-500 cursor-pointer"
                 >
-                  <span>{loadingSecrets ? 'Preparing...' : 'Generate Cloud Secrets Bundle'}</span>
+                  <span>{loadingSecrets ? 'Preparing...' : 'Show All 6 Cloud Secrets'}</span>
                 </button>
               </div>
             </div>
 
             {cloudSecrets && (
-              <div className="rounded-xl border border-[#1F1F2E] bg-[#050507] p-3.5 space-y-2">
-                {cloudSecrets.missing.length > 0 && (
-                  <div className="text-[11px] text-amber-300">
-                    Connect/set these first before deploying: {cloudSecrets.missing.join(' · ')}
-                  </div>
-                )}
-                <pre className="max-h-40 overflow-auto rounded-lg border border-[#1F1F2E] bg-[#0C0C12] p-2.5 font-mono text-[10px] text-[#E2E2F0]">
-                  {cloudSecrets.envLines}
-                </pre>
-                <button
-                  type="button"
-                  onClick={() => {
-                    void navigator.clipboard.writeText(cloudSecrets.envLines);
-                    setCopiedSecrets(true);
-                    setTimeout(() => setCopiedSecrets(false), 2000);
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#242438] bg-[#13131C] px-3 py-1.5 text-xs font-medium text-[#E2E2F0] hover:border-purple-500/50 cursor-pointer"
-                >
-                  <Copy className="h-3.5 w-3.5" />
-                  <span>{copiedSecrets ? 'Copied Env Secrets!' : 'Copy Cloud Secrets'}</span>
-                </button>
+              <div className="rounded-xl border border-[#1F1F2E] bg-[#050507] p-3.5 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className={cloudSecrets.readyForCloud ? 'text-[11px] font-semibold text-emerald-300' : 'text-[11px] font-semibold text-amber-300'}>
+                    {cloudSecrets.readyForCloud
+                      ? 'All required keys are ready! Copy each one into GitHub → Repository secrets:'
+                      : `Missing first: ${cloudSecrets.missing.join(' · ')}`}
+                  </span>
+                </div>
+
+                <div className="space-y-2">
+                  {cloudSecrets.envLines
+                    .split('\n')
+                    .map((line) => {
+                      const idx = line.indexOf('=');
+                      return idx > 0
+                        ? { name: line.slice(0, idx), value: line.slice(idx + 1) }
+                        : null;
+                    })
+                    .filter((item): item is { name: string; value: string } => Boolean(item))
+                    .map((item) => {
+                      const hasVal = item.value.length > 0;
+                      const masked = hasVal
+                        ? item.value.length > 12
+                          ? `${item.value.slice(0, 6)}••••••${item.value.slice(-4)}`
+                          : '••••••'
+                        : '(empty)';
+                      return (
+                        <div
+                          key={item.name}
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#1F1F2E] bg-[#0C0C12] px-3 py-2"
+                        >
+                          <div className="min-w-0">
+                            <div className="font-mono text-[11px] font-semibold text-purple-200">
+                              {item.name}
+                            </div>
+                            <div className="font-mono text-[10px] text-[#9494B0]">
+                              {hasVal ? `${masked} (${item.value.length} chars)` : 'Missing'}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                void navigator.clipboard.writeText(item.name);
+                                setCopiedSecretKey(`${item.name}:name`);
+                                setTimeout(() => setCopiedSecretKey(null), 1500);
+                              }}
+                              className="inline-flex items-center gap-1 rounded border border-[#242438] bg-[#13131C] px-2 py-1 text-[10px] text-[#C4C4DC] hover:border-purple-500/50 cursor-pointer"
+                            >
+                              <Copy className="h-3 w-3" />
+                              <span>{copiedSecretKey === `${item.name}:name` ? 'Copied!' : 'Copy Name'}</span>
+                            </button>
+                            <button
+                              type="button"
+                              disabled={!hasVal}
+                              onClick={() => {
+                                void navigator.clipboard.writeText(item.value);
+                                setCopiedSecretKey(`${item.name}:val`);
+                                setTimeout(() => setCopiedSecretKey(null), 1500);
+                              }}
+                              className="inline-flex items-center gap-1 rounded bg-purple-600/85 px-2.5 py-1 text-[10px] font-semibold text-white hover:bg-purple-500 disabled:opacity-40 cursor-pointer"
+                            >
+                              <Copy className="h-3 w-3" />
+                              <span>{copiedSecretKey === `${item.name}:val` ? 'Copied!' : 'Copy Value'}</span>
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void navigator.clipboard.writeText(cloudSecrets.envLines);
+                      setCopiedSecrets(true);
+                      setTimeout(() => setCopiedSecrets(false), 2000);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#242438] bg-[#13131C] px-3 py-1.5 text-xs font-medium text-[#E2E2F0] hover:border-purple-500/50 cursor-pointer"
+                  >
+                    <Copy className="h-3.5 w-3.5" />
+                    <span>{copiedSecrets ? 'Copied Full Bundle!' : 'Copy Full .env Bundle'}</span>
+                  </button>
+                  <a
+                    href="https://github.com/Yoursmanideep/Ramayan/settings/secrets/actions"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-purple-500/40 bg-purple-950/30 px-3 py-1.5 text-xs font-medium text-purple-200 hover:bg-purple-900/40"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" />
+                    <span>Open GitHub Actions Secrets</span>
+                  </a>
+                </div>
               </div>
             )}
           </div>
