@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { validateInputFileSet } from './inputValidator';
 import { applyCloudControlOverrides, buildCloudLiveStatusSnapshot } from '../../server/cloudStateSync';
+import { buildYouTubeUploadResource } from '../lib/ramayanam';
 import { getAppSecret, setAppSecret } from '../../server/db';
 import { getSettings as getYouTubeSettings, updateSettings as updateYouTubeSettings } from '../../server/youtubeStudio/db';
 import { matchShlokaImageFile, parseKandaSargaShlokaFromNames } from '../../server/imageLibraryManager';
@@ -153,4 +154,30 @@ test('buildCloudLiveStatusSnapshot excludes secrets and applyCloudControlOverrid
     });
     setAppSecret('CLOUD_CONTROL_LAST_APPLIED_AT', prevLastApplied);
   }
+});
+
+test('buildYouTubeUploadResource publishes immediately as public when IMMEDIATE_PUBLIC is requested', () => {
+  const pubRes = buildYouTubeUploadResource({
+    title: 'Bala Kanda Sarga 1 Shloka 6',
+    description: 'Description',
+    tags: ['Valmiki Ramayana'],
+    madeForKids: false,
+    publishAtUtc: 'IMMEDIATE_PUBLIC',
+    requirePublishApproval: false,
+    approvedForPublish: true,
+  });
+  assert.equal(pubRes.status.privacyStatus, 'public');
+  assert.equal('publishAt' in pubRes.status, false);
+
+  const schedRes = buildYouTubeUploadResource({
+    title: 'Bala Kanda Sarga 1 Shloka 6',
+    description: 'Description',
+    tags: ['Valmiki Ramayana'],
+    madeForKids: false,
+    publishAtUtc: new Date(Date.now() + 3600_000).toISOString(),
+    requirePublishApproval: false,
+    approvedForPublish: true,
+  });
+  assert.equal(schedRes.status.privacyStatus, 'private');
+  assert.ok(schedRes.status.publishAt);
 });
