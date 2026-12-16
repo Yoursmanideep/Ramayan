@@ -350,6 +350,30 @@ export function exportCloudSecretsBundle(): {
   };
 }
 
+export interface CloudPendingRunRequest {
+  nonce: string;
+  mode: 'slot' | 'single' | 'batch';
+  kanda?: number;
+  sarga?: number;
+  shloka?: number;
+  url?: string;
+  voiceName?: string;
+  durationMinutes?: number;
+  publishImmediately?: boolean;
+  requestedAt: string;
+}
+
+export interface CloudPendingImageUpload {
+  nonce: string;
+  kanda: number;
+  sarga: number;
+  shloka: number;
+  filename?: string;
+  imageDataUrl: string;
+  imageMimeType?: string;
+  uploadedAt: string;
+}
+
 export interface CloudControlOverrides {
   updatedAt?: string;
   youtubePointer?: {
@@ -361,6 +385,8 @@ export interface CloudControlOverrides {
   scheduler?: Partial<DailySchedulerSettings>;
   aiPreferences?: Partial<AiModelPreferences>;
   notifierSettings?: Partial<NotifierSettings>;
+  studioConfig?: Partial<StudioConfig>;
+  pendingRun?: CloudPendingRunRequest;
 }
 
 const DEFAULT_CLOUD_OVERRIDES_PATH = path.resolve(process.cwd(), 'cloud', 'control_overrides.json');
@@ -373,32 +399,47 @@ const DEFAULT_CLOUD_LIVE_STATUS_PATH = path.resolve(process.cwd(), 'cloud', 'liv
  */
 export async function applyCloudControlOverrides(
   overridesPath: string = DEFAULT_CLOUD_OVERRIDES_PATH
-): Promise<{ applied: boolean; updatedAt: string | null }> {
+): Promise<{
+  applied: boolean;
+  updatedAt: string | null;
+  pendingRun: CloudPendingRunRequest | null;
+}> {
   let raw = '';
   try {
     raw = await fs.readFile(overridesPath, 'utf8');
   } catch {
-    return { applied: false, updatedAt: null };
+    return { applied: false, updatedAt: null, pendingRun: null };
   }
 
   let parsed: CloudControlOverrides | null = null;
   try {
     parsed = JSON.parse(raw) as CloudControlOverrides;
   } catch {
-    return { applied: false, updatedAt: null };
+    return { applied: false, updatedAt: null, pendingRun: null };
   }
   if (!parsed || typeof parsed !== 'object' || !parsed.updatedAt) {
-    return { applied: false, updatedAt: null };
+    return { applied: false, updatedAt: null, pendingRun: null };
+  }
+
+  // Check if there is an unconsumed 1-click pendingRun nonce
+  let pendingRun: CloudPendingRunRequest | null = null;
+  if (parsed.pendingRun?.nonce) {
+    const lastRunNonce = (getAppSecret('CLOUD_LAST_RUN_NONCE') || '').trim();
+    const reqAgeMs = Date.now() - Date.parse(parsed.pendingRun.requestedAt || parsed.updatedAt);
+    if (parsed.pendingRun.nonce !== lastRunNonce && (!Number.isFinite(reqAgeMs) || reqAgeMs < 60 * 60_000)) {
+      pendingRun = parsed.pendingRun;
+      setAppSecret('CLOUD_LAST_RUN_NONCE', parsed.pendingRun.nonce);
+    }
   }
 
   const incomingMs = Date.parse(parsed.updatedAt);
   if (!Number.isFinite(incomingMs)) {
-    return { applied: false, updatedAt: null };
+    return { applied: false, updatedAt: null, pendingRun };
   }
   const lastAppliedAt = (getAppSecret('CLOUD_CONTROL_LAST_APPLIED_AT') || '').trim();
   const lastAppliedMs = lastAppliedAt ? Date.parse(lastAppliedAt) : 0;
   if (Number.isFinite(lastAppliedMs) && incomingMs <= lastAppliedMs) {
-    return { applied: false, updatedAt: lastAppliedAt || null };
+    return { applied: false, updatedAt: lastAppliedAt || null, pendingRun };
   }
 
   if (parsed.youtubePointer && typeof parsed.youtubePointer === 'object') {
@@ -429,9 +470,28 @@ export async function applyCloudControlOverrides(
   if (parsed.notifierSettings && typeof parsed.notifierSettings === 'object') {
     saveNotifierSettings(parsed.notifierSettings as Record<string, unknown>);
   }
+  if (parsed.studioConfig && typeof parsed.studioConfig === 'object') {
+    const curCfg = getStudioConfig();
+    saveStudioConfig({
+      ...curCfg,
+      ...parsed.studioConfig,
+      layerSettings: parsed.studioConfig.layerSettings
+        ? {
+            audio: { ...curCfg.layerSettings.audio, ...parsed.studioConfig.layerSettings.audio },
+            video: { ...curCfg.layerSettings.video, ...parsed.studioConfig.layerSettings.video },
+          }
+        : curCfg.layerSettings,
+      subtitleSettings: parsed.studioConfig.subtitleSettings
+        ? { ...curCfg.subtitleSettings, ...parsed.studioConfig.subtitleSettings }
+        : curCfg.subtitleSettings,
+      generalSettings: parsed.studioConfig.generalSettings
+        ? { ...curCfg.generalSettings, ...parsed.studioConfig.generalSettings }
+        : curCfg.generalSettings,
+    });
+  }
 
   setAppSecret('CLOUD_CONTROL_LAST_APPLIED_AT', parsed.updatedAt);
-  return { applied: true, updatedAt: parsed.updatedAt };
+  return { applied: true, updatedAt: parsed.updatedAt, pendingRun };
 }
 
 /**
@@ -529,4 +589,157 @@ export async function writeCloudLiveStatusSnapshot(
   await fs.mkdir(path.dirname(outFilePath), { recursive: true });
   await fs.writeFile(outFilePath, JSON.stringify(snapshot, null, 2), 'utf8');
   return outFilePath;
+}
+
+const TELEMETRY_BRANCH = 'live-telemetry';
+let telemetryBranchEnsured = false;
+let telemetryLiveFileSha: string | null = null;
+
+async function ensureTelemetryBranchExists(token: string, repo: string): Promise<boolean> {
+  if (telemetryBranchEnsured) return true;
+  const headers = {
+    Accept: 'application/vnd.github+json',
+    Authorization: `Bearer ${token}`,
+    'X-GitHub-Api-Version': '2022-11-28',
+  };
+  const check = await fetch(`https://api.github.com/repos/${repo}/git/ref/heads/${TELEMETRY_BRANCH}`, {
+    headers,
+    signal: AbortSignal.timeout(10_000),
+  }).catch(() => null);
+  if (check?.ok) {
+    telemetryBranchEnsured = true;
+    return true;
+  }
+
+  let baseSha = (process.env.GITHUB_SHA || '').trim();
+  if (!baseSha) {
+    const mainRef = await fetch(`https://api.github.com/repos/${repo}/git/ref/heads/main`, {
+      headers,
+      signal: AbortSignal.timeout(10_000),
+    }).catch(() => null);
+    if (mainRef?.ok) {
+      const refData = (await mainRef.json()) as { object?: { sha?: string } };
+      baseSha = refData.object?.sha || '';
+    }
+  }
+  if (!baseSha) return false;
+
+  const createRes = await fetch(`https://api.github.com/repos/${repo}/git/refs`, {
+    method: 'POST',
+    headers: { ...headers, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ref: `refs/heads/${TELEMETRY_BRANCH}`, sha: baseSha }),
+    signal: AbortSignal.timeout(10_000),
+  }).catch(() => null);
+  if (createRes?.ok || createRes?.status === 422) {
+    telemetryBranchEnsured = true;
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Publishes real-time step/substep progress to `live-telemetry` branch cleanly
+ * during GitHub Actions execution without cluttering `main` commit history.
+ */
+export async function pushSnapshotToTelemetryBranch(monitorStatus?: DriveMonitorStatus): Promise<boolean> {
+  const token = (process.env.GITHUB_TOKEN || '').trim();
+  const repo = (process.env.GITHUB_REPOSITORY || 'Yoursmanideep/Ramayan').trim();
+  if (!token || !repo) return false;
+
+  const okBranch = await ensureTelemetryBranchExists(token, repo);
+  if (!okBranch) return false;
+
+  const headers = {
+    Accept: 'application/vnd.github+json',
+    Authorization: `Bearer ${token}`,
+    'Content-Type': 'application/json',
+    'X-GitHub-Api-Version': '2022-11-28',
+  };
+
+  if (!telemetryLiveFileSha) {
+    const existingRes = await fetch(
+      `https://api.github.com/repos/${repo}/contents/cloud/live_status.json?ref=${TELEMETRY_BRANCH}`,
+      { headers, signal: AbortSignal.timeout(10_000) }
+    ).catch(() => null);
+    if (existingRes?.ok) {
+      const data = (await existingRes.json()) as { sha?: string };
+      telemetryLiveFileSha = data.sha || null;
+    }
+  }
+
+  const snapshot = buildCloudLiveStatusSnapshot(monitorStatus);
+  const contentB64 = Buffer.from(JSON.stringify(snapshot, null, 2), 'utf8').toString('base64');
+
+  const putOnce = async (sha: string | null) =>
+    fetch(`https://api.github.com/repos/${repo}/contents/cloud/live_status.json`, {
+      method: 'PUT',
+      headers,
+      body: JSON.stringify({
+        message: `telemetry: step ${snapshot.overview.autopilot.stepNumber || 0}/7 [skip ci]`,
+        content: contentB64,
+        branch: TELEMETRY_BRANCH,
+        ...(sha ? { sha } : {}),
+      }),
+      signal: AbortSignal.timeout(12_000),
+    });
+
+  let putRes = await putOnce(telemetryLiveFileSha).catch(() => null);
+  if (putRes?.status === 409) {
+    const refetched = await fetch(
+      `https://api.github.com/repos/${repo}/contents/cloud/live_status.json?ref=${TELEMETRY_BRANCH}`,
+      { headers, signal: AbortSignal.timeout(10_000) }
+    ).catch(() => null);
+    if (refetched?.ok) {
+      const data = (await refetched.json()) as { sha?: string };
+      telemetryLiveFileSha = data.sha || null;
+      putRes = await putOnce(telemetryLiveFileSha).catch(() => null);
+    }
+  }
+  if (putRes?.ok) {
+    const saved = (await putRes.json()) as { content?: { sha?: string } };
+    telemetryLiveFileSha = saved.content?.sha || telemetryLiveFileSha;
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Reads & deletes a pending image upload staged by the web UI at `cloud/pending_image.json`
+ * on the `live-telemetry` branch so phone/browser users can upload Shloka images cleanly.
+ */
+export async function readAndConsumeTelemetryPendingImage(): Promise<CloudPendingImageUpload | null> {
+  const token = (process.env.GITHUB_TOKEN || '').trim();
+  const repo = (process.env.GITHUB_REPOSITORY || 'Yoursmanideep/Ramayan').trim();
+  if (!token || !repo) return null;
+
+  const headers = {
+    Accept: 'application/vnd.github+json',
+    Authorization: `Bearer ${token}`,
+    'X-GitHub-Api-Version': '2022-11-28',
+  };
+
+  const getRes = await fetch(
+    `https://api.github.com/repos/${repo}/contents/cloud/pending_image.json?ref=${TELEMETRY_BRANCH}`,
+    { headers, signal: AbortSignal.timeout(10_000) }
+  ).catch(() => null);
+  if (!getRes?.ok) return null;
+
+  const meta = (await getRes.json()) as { sha?: string; content?: string };
+  if (!meta.content || !meta.sha) return null;
+
+  const parsed = JSON.parse(Buffer.from(meta.content, 'base64').toString('utf8')) as CloudPendingImageUpload;
+
+  // Clean up immediately from telemetry branch so it is only uploaded once
+  await fetch(`https://api.github.com/repos/${repo}/contents/cloud/pending_image.json`, {
+    method: 'DELETE',
+    headers: { ...headers, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      message: 'chore(telemetry): consume uploaded shloka image [skip ci]',
+      sha: meta.sha,
+      branch: TELEMETRY_BRANCH,
+    }),
+    signal: AbortSignal.timeout(10_000),
+  }).catch(() => {});
+
+  return parsed;
 }

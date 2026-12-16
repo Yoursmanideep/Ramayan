@@ -160,6 +160,24 @@ const currentAutopilot: AutopilotState = {
 };
 
 let lastLoggedProgressLine = '';
+const autopilotListeners = new Set<(state: AutopilotState) => void>();
+let activeOrchestratorPromise: Promise<void> | null = null;
+
+export function subscribeAutopilotUpdates(listener: (state: AutopilotState) => void): () => void {
+  autopilotListeners.add(listener);
+  return () => autopilotListeners.delete(listener);
+}
+
+export async function waitForActiveAutopilot(): Promise<AutopilotState> {
+  if (activeOrchestratorPromise) {
+    await activeOrchestratorPromise;
+  }
+  const finalState = getAutopilotStatus();
+  if (finalState.phase === 'failed' && finalState.error) {
+    throw new Error(finalState.error);
+  }
+  return finalState;
+}
 
 function updateState(patch: Partial<AutopilotState>): void {
   const prevMessage = currentAutopilot.message;
@@ -170,6 +188,16 @@ function updateState(patch: Partial<AutopilotState>): void {
   if ((patch.message && patch.message !== prevMessage) || (process.env.CI === 'true' && logLine !== lastLoggedProgressLine)) {
     lastLoggedProgressLine = logLine;
     console.log(`[Autopilot] ${logLine}`);
+  }
+  if (autopilotListeners.size > 0) {
+    const snap = getAutopilotStatus();
+    for (const fn of autopilotListeners) {
+      try {
+        fn(snap);
+      } catch {
+        // Ignore subscriber failures
+      }
+    }
   }
 }
 
@@ -269,6 +297,7 @@ export async function startAutopilotPipeline(params: {
   voiceName?: VoiceNameOption;
   durationMinutes?: ScriptDurationMinutes;
   continuousBatch?: boolean;
+  publishImmediately?: boolean;
   runner: AutomationRunner;
   bearerToken?: string | null;
 }): Promise<AutopilotState> {
@@ -371,15 +400,21 @@ export async function startAutopilotPipeline(params: {
     sourceBaseUrl: initialUrl,
   });
 
-  void runBatchAutopilotOrchestrator({
+  const runPromise = runBatchAutopilotOrchestrator({
     startKanda,
     startSarga,
     startShloka,
     voiceName: params.voiceName || 'Kore',
     durationMinutes: params.durationMinutes || 5,
     continuousBatch,
+    publishImmediately: Boolean(params.publishImmediately),
     runner: params.runner,
+  }).finally(() => {
+    if (activeOrchestratorPromise === runPromise) {
+      activeOrchestratorPromise = null;
+    }
   });
+  activeOrchestratorPromise = runPromise;
 
   return getAutopilotStatus();
 }
@@ -395,6 +430,7 @@ async function runSingleShlokaIteration(params: {
   runner: AutomationRunner;
   targetScheduledDate?: string;
   targetScheduledTime?: string;
+  publishImmediately?: boolean;
   requireExistingImage?: boolean;
 }): Promise<AutopilotBatchItem & { stage2JobId: string; youtubeVideoId: string }> {
   const tmpDir = path.resolve(
@@ -947,12 +983,15 @@ async function runSingleShlokaIteration(params: {
     }
     if (videoRecord && !videoRecord.youtubeVideoId && videoRecord.status !== 'UPLOADING') {
       const targetDate = params.targetScheduledDate || videoRecord.scheduledDate;
-      const targetTime = params.targetScheduledTime || videoRecord.scheduledTime;
+      const targetTime = params.publishImmediately ? 'NOW' : params.targetScheduledTime || videoRecord.scheduledTime;
       const ytTz = getYouTubeSettings().timezone || videoRecord.timezone || 'Asia/Kolkata';
-      const targetPublishAtUtc = zonedDateTimeToUtcIso(targetDate, targetTime, ytTz);
+      const targetPublishAtUtc = params.publishImmediately
+        ? 'IMMEDIATE_PUBLIC'
+        : zonedDateTimeToUtcIso(targetDate, targetTime, ytTz);
       updateVideoRecord(videoRecord.id, {
         operatingMode: 'full_automation',
         approvedForUpload: true,
+        approvedForPublish: true,
         status: 'READY TO UPLOAD',
         scheduledDate: targetDate,
         scheduledTime: targetTime,
@@ -1050,6 +1089,7 @@ async function runBatchAutopilotOrchestrator(params: {
   voiceName: VoiceNameOption;
   durationMinutes: ScriptDurationMinutes;
   continuousBatch: boolean;
+  publishImmediately?: boolean;
   runner: AutomationRunner;
 }): Promise<void> {
   let k = params.startKanda;
@@ -1084,6 +1124,7 @@ async function runBatchAutopilotOrchestrator(params: {
           batchIndexLabel: batchLabel,
           voiceName: params.voiceName,
           durationMinutes: params.durationMinutes,
+          publishImmediately: params.publishImmediately,
           runner: params.runner,
         });
 
