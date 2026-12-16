@@ -7,6 +7,7 @@ import {
   getDriveCredentials,
   getStudioConfig,
   listJobs,
+  saveAsCustomDefaultConfig,
   saveDriveCredentials,
   saveStudioConfig,
   setAppSecret,
@@ -376,7 +377,7 @@ export interface CloudPendingImageUpload {
 
 export interface CloudControlOverrides {
   updatedAt?: string;
-  youtubePointer?: {
+  youtubePointer?: Record<string, unknown> & {
     kandaNumber?: number;
     nextSarga?: number;
     nextShloka?: number;
@@ -386,6 +387,7 @@ export interface CloudControlOverrides {
   aiPreferences?: Partial<AiModelPreferences>;
   notifierSettings?: Partial<NotifierSettings>;
   studioConfig?: Partial<StudioConfig>;
+  saveAsDefaultStudioConfig?: boolean;
   pendingRun?: CloudPendingRunRequest;
 }
 
@@ -444,17 +446,44 @@ export async function applyCloudControlOverrides(
 
   if (parsed.youtubePointer && typeof parsed.youtubePointer === 'object') {
     const patch: Record<string, unknown> = {};
-    if (Number.isFinite(parsed.youtubePointer.kandaNumber)) {
-      patch.kandaNumber = Math.max(1, Math.min(7, Math.floor(Number(parsed.youtubePointer.kandaNumber))));
+    const yp = parsed.youtubePointer as Record<string, unknown>;
+    const allowedStringKeys = [
+      'channelTitle',
+      'defaultPlaylistId',
+      'defaultPlaylistTitle',
+      'schedulingMode',
+      'dailyTime',
+      'timezone',
+      'language',
+      'contentSeries',
+      'sourceBaseUrl',
+      'titleTemplate',
+      'descriptionTemplate',
+      'numberingMode',
+      'operatingMode',
+      'publishedFolderId',
+      'publishedFolderName',
+    ];
+    for (const k of allowedStringKeys) {
+      if (typeof yp[k] === 'string' || yp[k] === null) {
+        patch[k] = yp[k] ?? '';
+      }
     }
-    if (Number.isFinite(parsed.youtubePointer.nextSarga)) {
-      patch.nextSarga = Math.max(1, Math.floor(Number(parsed.youtubePointer.nextSarga)));
+    if (Array.isArray(yp.defaultTags)) {
+      patch.defaultTags = yp.defaultTags;
     }
-    if (Number.isFinite(parsed.youtubePointer.nextShloka)) {
-      patch.nextShloka = Math.max(1, Math.floor(Number(parsed.youtubePointer.nextShloka)));
+    if (typeof yp.madeForKids === 'boolean') patch.madeForKids = yp.madeForKids;
+    if (typeof yp.requirePublishApproval === 'boolean') patch.requirePublishApproval = yp.requirePublishApproval;
+    if (typeof yp.autoScanCompletedDrive === 'boolean') patch.autoScanCompletedDrive = yp.autoScanCompletedDrive;
+    if (Number.isFinite(yp.frequencyDays)) patch.frequencyDays = Math.max(1, Math.floor(Number(yp.frequencyDays)));
+    if (Number.isFinite(yp.kandaNumber)) {
+      patch.kandaNumber = Math.max(1, Math.min(7, Math.floor(Number(yp.kandaNumber))));
     }
-    if (parsed.youtubePointer.defaultPlaylistId !== undefined) {
-      patch.defaultPlaylistId = parsed.youtubePointer.defaultPlaylistId;
+    if (Number.isFinite(yp.nextSarga)) {
+      patch.nextSarga = Math.max(1, Math.floor(Number(yp.nextSarga)));
+    }
+    if (Number.isFinite(yp.nextShloka)) {
+      patch.nextShloka = Math.max(1, Math.floor(Number(yp.nextShloka)));
     }
     if (Object.keys(patch).length > 0) {
       updateYouTubeSettings(patch);
@@ -472,9 +501,10 @@ export async function applyCloudControlOverrides(
   }
   if (parsed.studioConfig && typeof parsed.studioConfig === 'object') {
     const curCfg = getStudioConfig();
-    saveStudioConfig({
+    const mergedCfg: StudioConfig = {
       ...curCfg,
       ...parsed.studioConfig,
+      driveFolders: curCfg.driveFolders,
       layerSettings: parsed.studioConfig.layerSettings
         ? {
             audio: { ...curCfg.layerSettings.audio, ...parsed.studioConfig.layerSettings.audio },
@@ -487,7 +517,12 @@ export async function applyCloudControlOverrides(
       generalSettings: parsed.studioConfig.generalSettings
         ? { ...curCfg.generalSettings, ...parsed.studioConfig.generalSettings }
         : curCfg.generalSettings,
-    });
+    };
+    if (parsed.saveAsDefaultStudioConfig) {
+      saveAsCustomDefaultConfig(mergedCfg);
+    } else {
+      saveStudioConfig(mergedCfg);
+    }
   }
 
   setAppSecret('CLOUD_CONTROL_LAST_APPLIED_AT', parsed.updatedAt);
@@ -579,13 +614,15 @@ export function buildCloudLiveStatusSnapshot(monitorStatus?: DriveMonitorStatus)
       forecast: capacityForecast,
     },
     youtubeSettings: {
+      ...ytSettings,
       kandaNumber: ytSettings.kandaNumber || 1,
       nextSarga: ytSettings.nextSarga || 1,
       nextShloka: ytSettings.nextShloka || 1,
-      defaultPlaylistId: ytSettings.defaultPlaylistId || null,
+      defaultPlaylistId: ytSettings.defaultPlaylistId || '',
       playlists: getPlaylistsCache(),
     },
     youtubeVideos: ytVideos.slice(0, 25),
+    youtubeLogs: [],
     jobs: listJobs().slice(0, 25),
     studioConfig: getStudioConfig(),
   };
