@@ -621,9 +621,10 @@ export function buildYouTubeUploadResource(item: {
     throw new Error(tagValidation.errors.join(' '));
   }
 
+  const isImmediatePublic = item.publishAtUtc === 'IMMEDIATE_PUBLIC';
   const canAttachSchedule = !item.requirePublishApproval || item.approvedForPublish;
-  const publishMs = new Date(item.publishAtUtc).getTime();
-  const isFutureSchedule = !Number.isNaN(publishMs) && publishMs > Date.now() + 60_000;
+  const publishMs = isImmediatePublic ? NaN : new Date(item.publishAtUtc).getTime();
+  const isFutureSchedule = !isImmediatePublic && !Number.isNaN(publishMs) && publishMs > Date.now() + 60_000;
 
   return {
     snippet: {
@@ -635,9 +636,9 @@ export function buildYouTubeUploadResource(item: {
       defaultAudioLanguage: 'te',
     },
     status: {
-      privacyStatus: 'private',
+      privacyStatus: isImmediatePublic ? 'public' : 'private',
       selfDeclaredMadeForKids: Boolean(item.madeForKids),
-      ...(canAttachSchedule && isFutureSchedule ? { publishAt: item.publishAtUtc } : {}),
+      ...(!isImmediatePublic && canAttachSchedule && isFutureSchedule ? { publishAt: item.publishAtUtc } : {}),
     },
   };
 }
