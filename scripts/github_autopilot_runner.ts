@@ -170,6 +170,11 @@ async function main() {
     process.exit(0);
   }
 
+  // Persist applied UI overrides (e.g. Subtitle Font/Size/Zoom, Layer volume, YouTube templates) immediately to Drive
+  if (ctrlOverride.applied) {
+    await backupCloudStateToDrive(driveToken, true).catch(() => {});
+  }
+
   await runner.start();
   startBackgroundWorker(runner.driveAuth, { skipTimerLoop: true });
   await syncYouTubePlaylists().catch(() => {});
