@@ -636,7 +636,7 @@ async function startServer() {
     if (bearer) {
       runner.driveAuth.setSessionToken(bearer);
     }
-    const { kanda, sarga, shloka, url, voiceName, durationMinutes, continuousBatch } = (req.body ?? {}) as {
+    const { kanda, sarga, shloka, url, voiceName, durationMinutes, continuousBatch, publishImmediately } = (req.body ?? {}) as {
       kanda?: number;
       sarga?: number;
       shloka?: number;
@@ -644,6 +644,7 @@ async function startServer() {
       voiceName?: VoiceNameOption;
       durationMinutes?: ScriptDurationMinutes;
       continuousBatch?: boolean;
+      publishImmediately?: boolean;
     };
     try {
       const state = await startAutopilotPipeline({
@@ -654,6 +655,7 @@ async function startServer() {
         voiceName,
         durationMinutes,
         continuousBatch,
+        publishImmediately,
         runner,
         bearerToken: bearer,
       });
