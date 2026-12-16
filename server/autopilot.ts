@@ -250,6 +250,10 @@ function isVerseNotFoundError(msg: string): boolean {
   return /HTTP 404|was not found|No shlokas found|Unable to retrieve|Missing Quotation/i.test(msg);
 }
 
+function isAlreadyUploadedOnYouTubeError(msg: string): boolean {
+  return /already uploaded on YouTube/i.test(msg);
+}
+
 function formatSlotHuman(time24: string): string {
   if (time24 === '09:00') return '9:00 AM';
   if (time24 === '15:00') return '3:00 PM';
@@ -1052,6 +1056,7 @@ async function runBatchAutopilotOrchestrator(params: {
   let s = params.startSarga;
   let sh = params.startShloka;
   let boundaryRetries = 0; // 0 = normal, 1 = tried next Sarga shloka 1, 2 = tried next Kanda sarga 1 shloka 1
+  let alreadyUploadedSkips = 0;
   let stopReason: string | null = null;
 
   try {
@@ -1117,6 +1122,20 @@ async function runBatchAutopilotOrchestrator(params: {
         if (errMsg === 'STOPPED_WAITING_MANUAL_IMAGE') {
           stopReason = `Stopped while waiting for manual image in INCOMING/${currentAutopilot.baseName}/. WAV + SRT remain saved there.`;
           break;
+        }
+
+        if (params.continuousBatch && isAlreadyUploadedOnYouTubeError(errMsg) && alreadyUploadedSkips < 25) {
+          alreadyUploadedSkips += 1;
+          boundaryRetries = 0;
+          sh += 1;
+          console.log(`[Autopilot] Skipping already-uploaded verse -> advancing cursor to VRAM ${k}.${s}.${sh}`);
+          updateYouTubeSettings({
+            kandaNumber: k,
+            nextSarga: s,
+            nextShloka: sh,
+            sourceBaseUrl: buildIitkSourceUrl(k, s, sh, getYouTubeSettings().sourceBaseUrl),
+          });
+          continue;
         }
 
         // #12 Smart Auto-Increment across Shloka -> Sarga -> Kanda when IITK reports verse/Sarga not found
@@ -1280,6 +1299,7 @@ export async function runScheduledSlotVideo(params: {
   });
 
   let boundaryStep = 0;
+  let alreadyUploadedSkips = 0;
   try {
     while (true) {
       const targetUrl = buildIitkSourceUrl(k, s, sh, ytSettings.sourceBaseUrl);
@@ -1328,6 +1348,19 @@ export async function runScheduledSlotVideo(params: {
         return result;
       } catch (err) {
         const errMsg = err instanceof Error ? err.message : String(err);
+        if (isAlreadyUploadedOnYouTubeError(errMsg) && alreadyUploadedSkips < 25) {
+          alreadyUploadedSkips += 1;
+          boundaryStep = 0;
+          sh += 1;
+          console.log(`[Autopilot] Skipping already-uploaded verse -> advancing scheduled slot pointer to VRAM ${k}.${s}.${sh}`);
+          updateYouTubeSettings({
+            kandaNumber: k,
+            nextSarga: s,
+            nextShloka: sh,
+            sourceBaseUrl: buildIitkSourceUrl(k, s, sh, ytSettings.sourceBaseUrl),
+          });
+          continue;
+        }
         if (isVerseNotFoundError(errMsg) && boundaryStep === 0) {
           boundaryStep = 1;
           s += 1;
