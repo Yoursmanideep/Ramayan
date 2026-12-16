@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-16T18:02:09.664Z",
+  "generatedAt": "2026-12-16T18:06:44.673Z",
   "source": "github-actions",
   "lastControlAppliedAt": null,
   "overview": {
@@ -81,7 +81,7 @@
       "youtubeUrl": null,
       "error": null,
       "startedAt": null,
-      "updatedAt": "2026-12-16T18:02:05.474Z"
+      "updatedAt": "2026-12-16T18:06:40.876Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
@@ -119,12 +119,12 @@
         "durationMinutes": 5
       },
       "istNowDate": "2026-12-16",
-      "istNowTime": "23:32",
+      "istNowTime": "23:36",
       "nextWakeSlot": {
         "slotDate": "2026-12-17",
         "slotTime": "09:00",
         "wakeTime": "08:00",
-        "minutesUntilWake": 508
+        "minutesUntilWake": 504
       },
       "todaySlots": [
         {
@@ -169,7 +169,7 @@
           "youtubeUrl": null,
           "errorMessage": "All active TTS models reached limit or failed (Unexpected Gemini error occurred.)",
           "notifiedFailure": true,
-          "updatedAt": "2026-12-16T18:02:07.770Z"
+          "updatedAt": "2026-12-16T18:06:42.733Z"
         },
         {
           "slotKey": "2026-12-11_09:00",
@@ -181,7 +181,7 @@
           "youtubeUrl": null,
           "errorMessage": "The user has exceeded the number of videos they may upload.",
           "notifiedFailure": true,
-          "updatedAt": "2026-12-16T18:02:07.769Z"
+          "updatedAt": "2026-12-16T18:06:42.732Z"
         },
         {
           "slotKey": "2026-12-16_15:00",
@@ -193,7 +193,7 @@
           "youtubeUrl": null,
           "errorMessage": "Missing Shloka 4 image in IMAGES/BalaKanda/Sarga 1. Stopped before TTS so zero quota is wasted and no empty video is created.",
           "notifiedFailure": true,
-          "updatedAt": "2026-12-16T18:02:07.769Z"
+          "updatedAt": "2026-12-16T18:06:42.732Z"
         },
         {
           "slotKey": "2026-12-12_09:00",
@@ -205,7 +205,7 @@
           "youtubeUrl": null,
           "errorMessage": "Stage 3 YouTube upload failed: fetch failed",
           "notifiedFailure": true,
-          "updatedAt": "2026-12-16T18:02:07.769Z"
+          "updatedAt": "2026-12-16T18:06:42.732Z"
         },
         {
           "slotKey": "2026-12-16_19:00",
@@ -217,7 +217,7 @@
           "youtubeUrl": null,
           "errorMessage": "Missing Shloka 4 image in IMAGES/BalaKanda/Sarga 1. Stopped before TTS so zero quota is wasted and no empty video is created.",
           "notifiedFailure": true,
-          "updatedAt": "2026-12-16T18:02:07.768Z"
+          "updatedAt": "2026-12-16T18:06:42.731Z"
         }
       ],
       "isSlotExecuting": false
@@ -270,7 +270,7 @@
       "channelThumbnail": "https://yt3.ggpht.com/i5t582HzWJLdPfNtcfkJSRJQEjR3v_oO21F01nrSoHN0dGa8WSOZZ-Ze3UaxA1EZKmIaXF8A=s240-c-k-c0x00ffffff-no-rj",
       "kandaNumber": 1,
       "nextSarga": 1,
-      "nextShloka": 5,
+      "nextShloka": 6,
       "totalQueued": 0,
       "activeUpload": null,
       "scheduledCount": 0,
@@ -1092,7 +1092,7 @@
   "youtubeSettings": {
     "kandaNumber": 1,
     "nextSarga": 1,
-    "nextShloka": 5,
+    "nextShloka": 6,
     "defaultPlaylistId": "PLWcBP3-vVjZc",
     "playlists": []
   },
@@ -1255,6 +1255,6 @@
       "outputNamingConvention": "{srtName}.mp4",
       "autoPollIntervalSec": 30
     },
-    "lastSavedAt": "2026-12-16T18:02:07.766Z"
+    "lastSavedAt": "2026-12-16T18:06:42.729Z"
   }
 }
