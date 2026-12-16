@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-16T20:57:51.719Z",
+  "generatedAt": "2026-12-16T20:57:54.838Z",
   "source": "github-actions",
   "lastControlAppliedAt": null,
   "overview": {
@@ -25,11 +25,11 @@
         "workDir": "./data/workdir"
       },
       "monitor": {
-        "monitoringActive": false,
-        "scanning": false,
+        "monitoringActive": true,
+        "scanning": true,
         "authMode": "oauth-refresh",
         "authDetail": "Unattended OAuth Refresh Token (Cloud Auto-Auth)",
-        "lastScanAt": null,
+        "lastScanAt": "2026-12-16T20:57:53.503Z",
         "nextScanAt": "2026-12-16T20:57:53.502Z",
         "lastError": null,
         "staticAssets": {
@@ -46,8 +46,8 @@
       }
     },
     "autopilot": {
-      "running": true,
-      "phase": "extracting",
+      "running": false,
+      "phase": "failed",
       "stepNumber": 1,
       "totalSteps": 7,
       "kanda": 1,
@@ -55,7 +55,7 @@
       "shloka": 7,
       "url": "https://heritage.iitk.ac.in/VRAM/1.1.7",
       "baseName": "",
-      "message": "Slot 7:00 PM · Step 1/7 Extracting VRAM 1.1.7...",
+      "message": "Scheduled slot 7:00 PM failed.",
       "detail": "https://heritage.iitk.ac.in/VRAM/1.1.7",
       "validations": {
         "sourceVerified": false,
@@ -79,9 +79,9 @@
       "manualImageFolderUrl": null,
       "youtubeVideoId": null,
       "youtubeUrl": null,
-      "error": null,
+      "error": "Missing Shloka 7 image in IMAGES/BalaKanda/Sarga 1. Stopped before TTS so zero quota is wasted and no empty video is created.",
       "startedAt": "2026-12-16T20:57:51.187Z",
-      "updatedAt": "2026-12-16T20:57:51.187Z"
+      "updatedAt": "2026-12-16T20:57:54.837Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
@@ -258,7 +258,18 @@
       ],
       "isSlotExecuting": false
     },
-    "notifications": [],
+    "notifications": [
+      {
+        "id": "notif_5c78110a-f",
+        "level": "warn",
+        "title": "Missing Image for Shloka 1.1.7",
+        "message": "Skipped generating audio so TTS quota isn't wasted. Upload \"7.png\" into IMAGES/BalaKanda/Sarga 1 before the next scheduled slot.",
+        "actionLabel": "Open Drive Library",
+        "actionType": "upload_image",
+        "read": false,
+        "createdAt": "2026-12-16T20:57:54.835Z"
+      }
+    ],
     "notifierSettings": {
       "enabled": true,
       "ntfyTopic": "",
