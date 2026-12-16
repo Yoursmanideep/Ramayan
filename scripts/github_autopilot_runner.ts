@@ -1,6 +1,11 @@
 import { AutomationRunner } from '../server/automationRunner';
 import { runScheduledSlotVideo } from '../server/autopilot';
-import { backupCloudStateToDrive, bootstrapCloudEnvironment } from '../server/cloudStateSync';
+import {
+  applyCloudControlOverrides,
+  backupCloudStateToDrive,
+  bootstrapCloudEnvironment,
+  writeCloudLiveStatusSnapshot,
+} from '../server/cloudStateSync';
 import { getDailySchedulerSettings } from '../server/dailyScheduler';
 import { getDailySlotRun, upsertDailySlotRun } from '../server/db';
 import { refreshDiscoveredModels } from '../server/modelManager';
@@ -86,8 +91,9 @@ async function main() {
 
   const runner = new AutomationRunner();
   const boot = await bootstrapCloudEnvironment(runner.driveAuth);
+  const ctrlOverride = await applyCloudControlOverrides().catch(() => ({ applied: false, updatedAt: null }));
   console.log(
-    `[GitHub Autopilot] Bootstrapped from env: [${boot.restoredFromEnv.join(', ')}], restoredFromDrive=${boot.restoredFromDrive}`
+    `[GitHub Autopilot] Bootstrapped from env: [${boot.restoredFromEnv.join(', ')}], restoredFromDrive=${boot.restoredFromDrive}, overrideApplied=${ctrlOverride.applied}`
   );
 
   // Allow optional GitHub Secrets notification settings override
@@ -115,11 +121,15 @@ async function main() {
   // Eagerly exchange YOUTUBE_REFRESH_TOKEN on fresh VMs before checking channel status
   await getValidYouTubeAccessToken();
 
-  if (action === 'health') {
+  if (action === 'health' || action === 'sync-only') {
+    if (ctrlOverride.applied) {
+      await backupCloudStateToDrive(driveToken, true).catch(() => {});
+    }
+    await writeCloudLiveStatusSnapshot(undefined, runner.getStatus()).catch(() => {});
     const scheduler = getDailySchedulerSettings();
     const target = pickTargetSlot(scheduler.slotsIst, slotOverride);
     console.log(
-      `[GitHub Autopilot] Health check passed cleanly (Drive + YouTube tokens verified). Next open IST slot: ${target.slotDate} ${target.slotTime} IST`
+      `[GitHub Autopilot] ${action === 'sync-only' ? 'Cloud control sync' : 'Health check'} passed cleanly (Drive + YouTube tokens verified). Next open IST slot: ${target.slotDate} ${target.slotTime} IST`
     );
     process.exit(0);
   }
@@ -129,11 +139,19 @@ async function main() {
   await syncYouTubePlaylists().catch(() => {});
 
   const scheduler = getDailySchedulerSettings();
+  if (!scheduler.enabled && process.env.GITHUB_EVENT_NAME === 'schedule') {
+    await writeCloudLiveStatusSnapshot(undefined, runner.getStatus()).catch(() => {});
+    console.log('[GitHub Autopilot] 24/7 Scheduler is paused in Cloud Studio settings. Exiting cron tick cleanly.');
+    runner.stop();
+    process.exit(0);
+  }
+
   const { slotDate, slotTime } = pickTargetSlot(scheduler.slotsIst, slotOverride);
   const slotKey = `${slotDate}_${slotTime}`;
 
   const existing = getDailySlotRun(slotKey);
   if (existing && existing.status === 'scheduled') {
+    await writeCloudLiveStatusSnapshot(undefined, runner.getStatus()).catch(() => {});
     console.log(`[GitHub Autopilot] Slot ${slotKey} is already scheduled cleanly. Skipping.`);
     runner.stop();
     process.exit(0);
@@ -147,6 +165,7 @@ async function main() {
     existing.updatedAt &&
     Date.now() - Date.parse(existing.updatedAt) < 90 * 60_000
   ) {
+    await writeCloudLiveStatusSnapshot(undefined, runner.getStatus()).catch(() => {});
     console.log(
       `[GitHub Autopilot] Slot ${slotKey} already attempted recently (${existing.errorMessage || 'failed'}). Skipping redundant cron tick.`
     );
@@ -160,6 +179,7 @@ async function main() {
     return row?.status === 'scheduled';
   }).length;
   if (scheduledCountForDate >= 3) {
+    await writeCloudLiveStatusSnapshot(undefined, runner.getStatus()).catch(() => {});
     console.log(`[GitHub Autopilot] Daily max limit (3/day) already scheduled for ${slotDate}. Skipping.`);
     runner.stop();
     process.exit(0);
@@ -203,6 +223,7 @@ async function main() {
     if (freshDriveToken) {
       await backupCloudStateToDrive(freshDriveToken, true).catch(() => {});
     }
+    await writeCloudLiveStatusSnapshot(undefined, runner.getStatus()).catch(() => {});
 
     console.log(
       `[GitHub Autopilot] Completed & scheduled ${result.ref} (${result.baseName}) -> ${result.youtubeUrl || 'YouTube'}`
@@ -238,6 +259,7 @@ async function main() {
     if (freshDriveToken) {
       await backupCloudStateToDrive(freshDriveToken, true).catch(() => {});
     }
+    await writeCloudLiveStatusSnapshot(undefined, runner.getStatus()).catch(() => {});
 
     runner.stop();
     process.exit(1);
