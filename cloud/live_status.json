@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-16T18:16:23.754Z",
+  "generatedAt": "2026-12-16T18:21:55.153Z",
   "source": "github-actions",
   "lastControlAppliedAt": null,
   "overview": {
@@ -81,7 +81,7 @@
       "youtubeUrl": null,
       "error": null,
       "startedAt": null,
-      "updatedAt": "2026-12-16T18:16:18.304Z"
+      "updatedAt": "2026-12-16T18:21:50.435Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
@@ -119,12 +119,12 @@
         "durationMinutes": 5
       },
       "istNowDate": "2026-12-16",
-      "istNowTime": "23:46",
+      "istNowTime": "23:51",
       "nextWakeSlot": {
         "slotDate": "2026-12-17",
-        "slotTime": "09:00",
-        "wakeTime": "08:00",
-        "minutesUntilWake": 494
+        "slotTime": "15:00",
+        "wakeTime": "14:00",
+        "minutesUntilWake": 849
       },
       "todaySlots": [
         {
@@ -160,6 +160,18 @@
       ],
       "recentRuns": [
         {
+          "slotKey": "2026-12-12_09:00",
+          "slotDate": "2026-12-12",
+          "slotTime": "09:00",
+          "status": "failed",
+          "verseRef": null,
+          "baseName": null,
+          "youtubeUrl": null,
+          "errorMessage": "Stage 3 YouTube upload failed: fetch failed",
+          "notifiedFailure": true,
+          "updatedAt": "2026-12-16T18:21:52.546Z"
+        },
+        {
           "slotKey": "2026-12-16_15:00",
           "slotDate": "2026-12-16",
           "slotTime": "15:00",
@@ -169,31 +181,7 @@
           "youtubeUrl": null,
           "errorMessage": "Missing Shloka 4 image in IMAGES/BalaKanda/Sarga 1. Stopped before TTS so zero quota is wasted and no empty video is created.",
           "notifiedFailure": true,
-          "updatedAt": "2026-12-16T18:16:20.420Z"
-        },
-        {
-          "slotKey": "2026-12-11_09:00",
-          "slotDate": "2026-12-11",
-          "slotTime": "09:00",
-          "status": "failed",
-          "verseRef": null,
-          "baseName": null,
-          "youtubeUrl": null,
-          "errorMessage": "The user has exceeded the number of videos they may upload.",
-          "notifiedFailure": true,
-          "updatedAt": "2026-12-16T18:16:20.420Z"
-        },
-        {
-          "slotKey": "2026-12-16_19:00",
-          "slotDate": "2026-12-16",
-          "slotTime": "19:00",
-          "status": "failed",
-          "verseRef": null,
-          "baseName": null,
-          "youtubeUrl": null,
-          "errorMessage": "Missing Shloka 4 image in IMAGES/BalaKanda/Sarga 1. Stopped before TTS so zero quota is wasted and no empty video is created.",
-          "notifiedFailure": true,
-          "updatedAt": "2026-12-16T18:16:20.420Z"
+          "updatedAt": "2026-12-16T18:21:52.546Z"
         },
         {
           "slotKey": "2026-12-10_15:00",
@@ -205,19 +193,43 @@
           "youtubeUrl": null,
           "errorMessage": "All active TTS models reached limit or failed (Unexpected Gemini error occurred.)",
           "notifiedFailure": true,
-          "updatedAt": "2026-12-16T18:16:20.419Z"
+          "updatedAt": "2026-12-16T18:21:52.546Z"
         },
         {
-          "slotKey": "2026-12-12_09:00",
-          "slotDate": "2026-12-12",
+          "slotKey": "2026-12-17_09:00",
+          "slotDate": "2026-12-17",
+          "slotTime": "09:00",
+          "status": "scheduled",
+          "verseRef": "1.1.5",
+          "baseName": "BalaKanda_Sarga_01_Shloka_05",
+          "youtubeUrl": "https://www.youtube.com/watch?v=4OnSfY6UHZ4",
+          "errorMessage": null,
+          "notifiedFailure": false,
+          "updatedAt": "2026-12-16T18:21:52.545Z"
+        },
+        {
+          "slotKey": "2026-12-16_19:00",
+          "slotDate": "2026-12-16",
+          "slotTime": "19:00",
+          "status": "failed",
+          "verseRef": null,
+          "baseName": null,
+          "youtubeUrl": null,
+          "errorMessage": "Missing Shloka 4 image in IMAGES/BalaKanda/Sarga 1. Stopped before TTS so zero quota is wasted and no empty video is created.",
+          "notifiedFailure": true,
+          "updatedAt": "2026-12-16T18:21:52.545Z"
+        },
+        {
+          "slotKey": "2026-12-11_09:00",
+          "slotDate": "2026-12-11",
           "slotTime": "09:00",
           "status": "failed",
           "verseRef": null,
           "baseName": null,
           "youtubeUrl": null,
-          "errorMessage": "Stage 3 YouTube upload failed: fetch failed",
+          "errorMessage": "The user has exceeded the number of videos they may upload.",
           "notifiedFailure": true,
-          "updatedAt": "2026-12-16T18:16:20.419Z"
+          "updatedAt": "2026-12-16T18:21:52.545Z"
         }
       ],
       "isSlotExecuting": false
@@ -1255,6 +1267,6 @@
       "outputNamingConvention": "{srtName}.mp4",
       "autoPollIntervalSec": 30
     },
-    "lastSavedAt": "2026-12-16T18:16:20.416Z"
+    "lastSavedAt": "2026-12-16T18:21:52.542Z"
   }
 }
