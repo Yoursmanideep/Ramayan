@@ -70,7 +70,7 @@ jobs:
         if: ${{ github.event.inputs.action != 'health' }}
         run: |
           sudo apt-get update
-          PKGS="fonts-noto-core"
+          PKGS="fonts-noto-core fonts-noto-extra"
           command -v ffmpeg >/dev/null 2>&1 || PKGS="$PKGS ffmpeg"
           command -v python3 >/dev/null 2>&1 || PKGS="$PKGS python3"
           sudo apt-get install -y --no-install-recommends $PKGS
