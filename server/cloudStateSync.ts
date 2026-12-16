@@ -3,14 +3,18 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {
   getAppSecret,
+  getDashboardSummary,
   getDriveCredentials,
   getStudioConfig,
+  listJobs,
   saveDriveCredentials,
   saveStudioConfig,
   setAppSecret,
   upsertDailySlotRun,
   listRecentDailySlotRuns,
 } from './db';
+import { getAutopilotStatus } from './autopilot';
+import { getImageFolderSyncStatus } from './imageLibraryManager';
 import {
   autoDiscoverVideoAutomationFolders,
   findOrCreateDriveSubfolder,
@@ -22,15 +26,19 @@ import {
 } from './driveClient';
 import {
   getDailySchedulerSettings,
+  getDailySchedulerStatus,
   saveDailySchedulerSettings,
   type DailySchedulerSettings,
 } from './dailyScheduler';
 import {
   getAiModelPreferences,
+  getCapacityForecast,
+  getModelRuntimeStatuses,
   saveAiModelPreferences,
   type AiModelPreferences,
 } from './modelManager';
 import {
+  getNotifications,
   getNotifierSettings,
   saveNotifierSettings,
   type NotifierSettings,
@@ -38,11 +46,13 @@ import {
 import { getTunnelSettings, saveTunnelSettings } from './tunnelManager';
 import {
   getOAuthTokens as getYouTubeOAuthTokens,
+  getPlaylistsCache,
   getSettings as getYouTubeSettings,
+  listVideos as listYouTubeVideos,
   saveOAuthTokens as saveYouTubeOAuthTokens,
   updateSettings as updateYouTubeSettings,
 } from './youtubeStudio/db';
-import type { StudioConfig } from '../src/shared/types';
+import type { DriveMonitorStatus, StudioConfig } from '../src/shared/types';
 
 interface CloudStateSnapshot {
   version: number;
@@ -338,4 +348,175 @@ export function exportCloudSecretsBundle(): {
     missing,
     envLines: lines.join('\n'),
   };
+}
+
+export interface CloudControlOverrides {
+  updatedAt?: string;
+  youtubePointer?: {
+    kandaNumber?: number;
+    nextSarga?: number;
+    nextShloka?: number;
+    defaultPlaylistId?: string | null;
+  };
+  scheduler?: Partial<DailySchedulerSettings>;
+  aiPreferences?: Partial<AiModelPreferences>;
+  notifierSettings?: Partial<NotifierSettings>;
+}
+
+const DEFAULT_CLOUD_OVERRIDES_PATH = path.resolve(process.cwd(), 'cloud', 'control_overrides.json');
+const DEFAULT_CLOUD_LIVE_STATUS_PATH = path.resolve(process.cwd(), 'cloud', 'live_status.json');
+
+/**
+ * Applies settings pushed by the GitHub Pages web UI (`cloud/control_overrides.json`)
+ * only when their timestamp is strictly newer than the last applied override, so
+ * stale overrides never overwrite auto-incremented episode pointers.
+ */
+export async function applyCloudControlOverrides(
+  overridesPath: string = DEFAULT_CLOUD_OVERRIDES_PATH
+): Promise<{ applied: boolean; updatedAt: string | null }> {
+  let raw = '';
+  try {
+    raw = await fs.readFile(overridesPath, 'utf8');
+  } catch {
+    return { applied: false, updatedAt: null };
+  }
+
+  let parsed: CloudControlOverrides | null = null;
+  try {
+    parsed = JSON.parse(raw) as CloudControlOverrides;
+  } catch {
+    return { applied: false, updatedAt: null };
+  }
+  if (!parsed || typeof parsed !== 'object' || !parsed.updatedAt) {
+    return { applied: false, updatedAt: null };
+  }
+
+  const incomingMs = Date.parse(parsed.updatedAt);
+  if (!Number.isFinite(incomingMs)) {
+    return { applied: false, updatedAt: null };
+  }
+  const lastAppliedAt = (getAppSecret('CLOUD_CONTROL_LAST_APPLIED_AT') || '').trim();
+  const lastAppliedMs = lastAppliedAt ? Date.parse(lastAppliedAt) : 0;
+  if (Number.isFinite(lastAppliedMs) && incomingMs <= lastAppliedMs) {
+    return { applied: false, updatedAt: lastAppliedAt || null };
+  }
+
+  if (parsed.youtubePointer && typeof parsed.youtubePointer === 'object') {
+    const patch: Record<string, unknown> = {};
+    if (Number.isFinite(parsed.youtubePointer.kandaNumber)) {
+      patch.kandaNumber = Math.max(1, Math.min(7, Math.floor(Number(parsed.youtubePointer.kandaNumber))));
+    }
+    if (Number.isFinite(parsed.youtubePointer.nextSarga)) {
+      patch.nextSarga = Math.max(1, Math.floor(Number(parsed.youtubePointer.nextSarga)));
+    }
+    if (Number.isFinite(parsed.youtubePointer.nextShloka)) {
+      patch.nextShloka = Math.max(1, Math.floor(Number(parsed.youtubePointer.nextShloka)));
+    }
+    if (parsed.youtubePointer.defaultPlaylistId !== undefined) {
+      patch.defaultPlaylistId = parsed.youtubePointer.defaultPlaylistId;
+    }
+    if (Object.keys(patch).length > 0) {
+      updateYouTubeSettings(patch);
+    }
+  }
+
+  if (parsed.scheduler && typeof parsed.scheduler === 'object') {
+    saveDailySchedulerSettings(parsed.scheduler as Record<string, unknown>);
+  }
+  if (parsed.aiPreferences && typeof parsed.aiPreferences === 'object') {
+    saveAiModelPreferences(parsed.aiPreferences as Record<string, unknown>);
+  }
+  if (parsed.notifierSettings && typeof parsed.notifierSettings === 'object') {
+    saveNotifierSettings(parsed.notifierSettings as Record<string, unknown>);
+  }
+
+  setAppSecret('CLOUD_CONTROL_LAST_APPLIED_AT', parsed.updatedAt);
+  return { applied: true, updatedAt: parsed.updatedAt };
+}
+
+/**
+ * Builds a sanitized, secret-free JSON telemetry snapshot (`cloud/live_status.json`)
+ * mirroring `/api/unified-overview` plus YouTube queue/model telemetry for the online UI.
+ */
+export function buildCloudLiveStatusSnapshot(monitorStatus?: DriveMonitorStatus) {
+  const ytTokens = getYouTubeOAuthTokens();
+  const ytVideos = listYouTubeVideos();
+  const ytSettings = getYouTubeSettings();
+  const geminiConfigured = Boolean(
+    process.env.GEMINI_API_KEY?.trim() || getAppSecret('GEMINI_API_KEY')
+  );
+  const clientId = (process.env.GOOGLE_CLIENT_ID || getAppSecret('GOOGLE_CLIENT_ID') || '').trim();
+  const clientSecret = (process.env.GOOGLE_CLIENT_SECRET || getAppSecret('GOOGLE_CLIENT_SECRET') || '').trim();
+  const scheduler = getDailySchedulerStatus();
+  const capacityForecast = getCapacityForecast(scheduler.settings.durationMinutes);
+  const notifierSettings = getNotifierSettings();
+  const sanitizedNotifier: NotifierSettings = {
+    ...notifierSettings,
+    webhookUrl: notifierSettings.webhookUrl ? 'configured' : '',
+  };
+
+  return {
+    version: 1,
+    generatedAt: new Date().toISOString(),
+    source: 'github-actions' as const,
+    lastControlAppliedAt: getAppSecret('CLOUD_CONTROL_LAST_APPLIED_AT') || null,
+    overview: {
+      dashboard: getDashboardSummary(monitorStatus),
+      autopilot: getAutopilotStatus(),
+      geminiConfigured,
+      capacityForecast,
+      scheduler,
+      notifications: getNotifications(25),
+      notifierSettings: sanitizedNotifier,
+      imageSync: getImageFolderSyncStatus(),
+      tunnel: {
+        enabled: false,
+        running: false,
+        url: 'https://yoursmanideep.github.io/studio/',
+        lastError: null,
+        hasCloudflared: false,
+      },
+      youtube: {
+        connected: Boolean(ytTokens),
+        hasRefreshToken: Boolean(ytTokens?.refreshToken),
+        offlineOAuthConfigured: Boolean(clientId && clientSecret),
+        channelTitle: ytTokens?.channelTitle || null,
+        channelThumbnail: ytTokens?.channelThumbnail || null,
+        kandaNumber: ytSettings.kandaNumber || 1,
+        nextSarga: ytSettings.nextSarga || 1,
+        nextShloka: ytSettings.nextShloka || 1,
+        totalQueued: ytVideos.length,
+        activeUpload: ytVideos.find((v) => v.status === 'UPLOADING') || null,
+        scheduledCount: ytVideos.filter((v) => v.status === 'SCHEDULED').length,
+        publishedCount: ytVideos.filter((v) => v.status === 'PUBLISHED').length,
+        failedCount: ytVideos.filter((v) => v.status === 'FAILED').length,
+        recentVideos: ytVideos.slice(0, 12),
+      },
+    },
+    modelsStatus: {
+      preferences: getAiModelPreferences(),
+      models: getModelRuntimeStatuses(),
+      forecast: capacityForecast,
+    },
+    youtubeSettings: {
+      kandaNumber: ytSettings.kandaNumber || 1,
+      nextSarga: ytSettings.nextSarga || 1,
+      nextShloka: ytSettings.nextShloka || 1,
+      defaultPlaylistId: ytSettings.defaultPlaylistId || null,
+      playlists: getPlaylistsCache(),
+    },
+    youtubeVideos: ytVideos.slice(0, 25),
+    jobs: listJobs().slice(0, 25),
+    studioConfig: getStudioConfig(),
+  };
+}
+
+export async function writeCloudLiveStatusSnapshot(
+  outFilePath: string = DEFAULT_CLOUD_LIVE_STATUS_PATH,
+  monitorStatus?: DriveMonitorStatus
+): Promise<string> {
+  const snapshot = buildCloudLiveStatusSnapshot(monitorStatus);
+  await fs.mkdir(path.dirname(outFilePath), { recursive: true });
+  await fs.writeFile(outFilePath, JSON.stringify(snapshot, null, 2), 'utf8');
+  return outFilePath;
 }

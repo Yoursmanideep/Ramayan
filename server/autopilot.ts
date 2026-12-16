@@ -46,6 +46,7 @@ import {
 import {
   archiveDriveCompletedMp4,
   executeUploadJob,
+  queueDriveFileForYouTube,
   scanDriveCompletedForYouTube,
   triggerWorkerNow as triggerYouTubeWorker,
 } from './youtubeStudio/worker';
@@ -454,86 +455,117 @@ async function runSingleShlokaIteration(params: {
       shloka: params.shloka,
     });
 
-    // Fast-path: check if COMPLETED/<baseName>.mp4 already exists on Drive
+    // Fast-path: check if COMPLETED/<baseName>.mp4 (or un-uploaded ARCHIVED/<baseName>/<baseName>.mp4) already exists on Drive
+    let existingReusableMp4: {
+      id: string;
+      name: string;
+      size: number;
+      mimeType: string;
+      webViewLink?: string;
+    } | null = null;
+    let existingReusableLocation = 'COMPLETED';
+
     const preToken = await params.runner.driveAuth.getAccessToken();
     const preConfig = getStudioConfig();
     if (preToken && preConfig.driveFolders.completedFolder?.id) {
       const completedItems = await listDriveFolderChildren(preToken, preConfig.driveFolders.completedFolder.id).catch(() => []);
-      const existingCompletedMp4 = completedItems.find(
+      const foundComp = completedItems.find(
         (f) => f.mimeType !== 'application/vnd.google-apps.folder' && f.name.trim().toLowerCase() === `${baseName}.mp4`.toLowerCase()
       );
-      if (existingCompletedMp4) {
-        if (alreadyOnYt) {
-          // Move stray COMPLETED MP4 into ARCHIVED/ and refuse duplicate YouTube upload
-          await archiveDriveCompletedMp4({
-            id: `dup_${Date.now()}`,
-            filename: existingCompletedMp4.name,
-            originalFilename: existingCompletedMp4.name,
-            filePath: '',
-            fileSize: existingCompletedMp4.size,
-            mimeType: existingCompletedMp4.mimeType,
-            kanda: source.kandaNumber || params.kanda,
-            sarga: source.sargaNumber || params.sarga,
-            shloka: params.shloka,
-            sourceUrl: params.url,
-            sanskritShloka: '',
-            padaccheda: '',
-            wordMeanings: '',
-            englishMeaning: '',
-            verseContext: '',
-            chapterInfo: '',
-            teluguMeaning: '',
-            teluguExplanation: '',
-            title: alreadyOnYt.title,
-            description: '',
-            tags: [],
-            playlistId: '',
-            playlistTitle: '',
-            madeForKids: false,
-            schedulingMode: 'automatic',
-            scheduledDate: '',
-            scheduledTime: '',
-            timezone: 'Asia/Kolkata',
-            publishAtUtc: '',
-            operatingMode: 'full_automation',
-            approvedForUpload: false,
-            approvedForPublish: false,
-            status: 'PUBLISHED',
-            uploadProgress: 100,
-            youtubeVideoId: alreadyOnYt.videoId,
-            youtubeUrl: `https://www.youtube.com/watch?v=${alreadyOnYt.videoId}`,
-            playlistItemId: null,
-            playlistVerified: false,
-            retryCount: 0,
-            nextRetryAt: null,
-            lastError: null,
-            idempotencyKey: `dup_${existingCompletedMp4.id}`,
-            numberingCommitted: true,
-            driveFileId: existingCompletedMp4.id,
-            driveFileUrl: existingCompletedMp4.webViewLink ?? null,
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
-          });
-        } else {
-          completedMp4DriveId = existingCompletedMp4.id;
-          updateState({
-            baseName,
-            phase: 'youtube_publishing',
-            stepNumber: 7,
-            message: `${params.batchIndexLabel} · Reusing existing COMPLETED/${existingCompletedMp4.name} for YouTube schedule...`,
-            detail: 'Skipping duplicate TTS & FFmpeg render',
-            validations: {
-              sourceVerified: true,
-              scriptVerified: true,
-              audioSynced: true,
-              imageGenerated: true,
-              drivePushed: true,
-              videoRendered: true,
-              youtubePublished: false,
-              archivedTogether: false,
-            },
-          });
+      if (foundComp) {
+        existingReusableMp4 = foundComp;
+      }
+    }
+    if (!existingReusableMp4 && preToken && preConfig.driveFolders.archiveFolder?.id) {
+      const archSubs = await listDriveFolderChildren(preToken, preConfig.driveFolders.archiveFolder.id).catch(() => []);
+      const matchingArchSub = archSubs.find(
+        (f) =>
+          f.mimeType === 'application/vnd.google-apps.folder' &&
+          f.name.trim().toLowerCase() === baseName.toLowerCase()
+      );
+      if (matchingArchSub) {
+        const subFiles = await listDriveFolderChildren(preToken, matchingArchSub.id).catch(() => []);
+        const foundArchMp4 = subFiles.find(
+          (f) => f.mimeType !== 'application/vnd.google-apps.folder' && f.name.trim().toLowerCase() === `${baseName}.mp4`.toLowerCase()
+        );
+        if (foundArchMp4) {
+          existingReusableMp4 = foundArchMp4;
+          existingReusableLocation = `${preConfig.driveFolders.archiveFolder.name.trim()}/${matchingArchSub.name.trim()}`;
         }
+      }
+    }
+
+    if (existingReusableMp4) {
+      if (alreadyOnYt) {
+        // Move stray COMPLETED MP4 into ARCHIVED/ and refuse duplicate YouTube upload
+        await archiveDriveCompletedMp4({
+          id: `dup_${Date.now()}`,
+          filename: existingReusableMp4.name,
+          originalFilename: existingReusableMp4.name,
+          filePath: '',
+          fileSize: existingReusableMp4.size,
+          mimeType: existingReusableMp4.mimeType,
+          kanda: source.kandaNumber || params.kanda,
+          sarga: source.sargaNumber || params.sarga,
+          shloka: params.shloka,
+          sourceUrl: params.url,
+          sanskritShloka: '',
+          padaccheda: '',
+          wordMeanings: '',
+          englishMeaning: '',
+          verseContext: '',
+          chapterInfo: '',
+          teluguMeaning: '',
+          teluguExplanation: '',
+          title: alreadyOnYt.title,
+          description: '',
+          tags: [],
+          playlistId: '',
+          playlistTitle: '',
+          madeForKids: false,
+          schedulingMode: 'automatic',
+          scheduledDate: '',
+          scheduledTime: '',
+          timezone: 'Asia/Kolkata',
+          publishAtUtc: '',
+          operatingMode: 'full_automation',
+          approvedForUpload: false,
+          approvedForPublish: false,
+          status: 'PUBLISHED',
+          uploadProgress: 100,
+          youtubeVideoId: alreadyOnYt.videoId,
+          youtubeUrl: `https://www.youtube.com/watch?v=${alreadyOnYt.videoId}`,
+          playlistItemId: null,
+          playlistVerified: false,
+          retryCount: 0,
+          nextRetryAt: null,
+          lastError: null,
+          idempotencyKey: `dup_${existingReusableMp4.id}`,
+          numberingCommitted: true,
+          driveFileId: existingReusableMp4.id,
+          driveFileUrl: existingReusableMp4.webViewLink ?? null,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        });
+      } else {
+        completedMp4DriveId = existingReusableMp4.id;
+        updateState({
+          baseName,
+          phase: 'youtube_publishing',
+          stepNumber: 7,
+          message: `${params.batchIndexLabel} · Reusing existing ${existingReusableLocation}/${existingReusableMp4.name} for YouTube schedule...`,
+          detail: 'Skipping duplicate TTS & FFmpeg render',
+          validations: {
+            sourceVerified: true,
+            scriptVerified: true,
+            audioSynced: true,
+            imageGenerated: true,
+            drivePushed: true,
+            videoRendered: true,
+            youtubePublished: false,
+            archivedTogether: false,
+          },
+        });
       }
     }
 
@@ -891,6 +923,21 @@ async function runSingleShlokaIteration(params: {
     await scanDriveCompletedForYouTube({ force: true });
 
     let videoRecord = findVideoByDriveFileId(completedMp4DriveId);
+    if (!videoRecord && existingReusableMp4) {
+      videoRecord = await queueDriveFileForYouTube({
+        driveFileId: existingReusableMp4.id,
+        name: existingReusableMp4.name,
+        sizeBytes: Number(existingReusableMp4.size || 0),
+        mimeType: existingReusableMp4.mimeType || 'video/mp4',
+        driveFileUrl: existingReusableMp4.webViewLink || null,
+        kanda: source.kandaNumber || params.kanda,
+        sarga: source.sargaNumber || params.sarga,
+        shloka: params.shloka,
+        scheduledDate: params.targetScheduledDate,
+        scheduledTime: params.targetScheduledTime,
+        operatingMode: 'full_automation',
+      });
+    }
     if (videoRecord && videoRecord.status === 'FAILED') {
       throw new Error(`Stage 3 YouTube upload failed: ${videoRecord.lastError || 'Unknown error'}`);
     }

@@ -984,32 +984,9 @@ export class AutomationRunner {
             destSubId = job.projectFolderId;
           }
 
-          // Also move the matched Shloka image out of IMAGES/<Kanda>/Sarga X/ into the same ARCHIVED folder
-          if (destSubId && job.imageFile?.id) {
-            const parsedRef = parseKandaSargaShlokaFromNames(job.projectFolderName || job.baseName, [
-              job.audioFile?.name || '',
-              job.srtFile?.name || '',
-            ]);
-            if (parsedRef) {
-              const lib = await findImageInKandaSarga(
-                freshToken,
-                config,
-                parsedRef.kanda,
-                parsedRef.sarga,
-                parsedRef.shloka
-              ).catch(() => null);
-              if (lib?.imageMeta?.id && lib.sargaFolderId) {
-                await moveDriveItemToFolder(
-                  freshToken,
-                  lib.imageMeta.id,
-                  destSubId,
-                  lib.sargaFolderId
-                ).catch(() => {});
-              }
-            }
-          }
-
-          archiveNote = ` Moved INCOMING/${job.projectFolderName || job.baseName} (+ Shloka image) to ${archiveFolder.name.trim()}/.`;
+          // Keep Shloka image inside IMAGES/<Kanda>/Sarga X/ until Stage 3 YouTube upload succeeds cleanly
+          // so retries never fail with "Missing Shloka image" if YouTube rejects or drops mid-upload.
+          archiveNote = ` Moved INCOMING/${job.projectFolderName || job.baseName} to ${archiveFolder.name.trim()}/.`;
         } catch (archErr) {
           archiveNote = ` (Archive move warning: ${archErr instanceof Error ? archErr.message : 'failed'})`;
         }
