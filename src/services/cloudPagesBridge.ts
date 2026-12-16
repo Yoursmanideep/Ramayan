@@ -1,0 +1,954 @@
+import type { DriveFolderMapping, JobRecord, StudioConfig } from '../shared/types';
+
+export interface GitHubWorkflowRunSummary {
+  id: number;
+  run_number: number;
+  name: string;
+  status: string;
+  conclusion: string | null;
+  event: string;
+  html_url: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CloudControlOverridesPayload {
+  updatedAt?: string;
+  youtubePointer?: {
+    kandaNumber?: number;
+    nextSarga?: number;
+    nextShloka?: number;
+    defaultPlaylistId?: string | null;
+  };
+  scheduler?: Record<string, unknown>;
+  aiPreferences?: Record<string, unknown>;
+  notifierSettings?: Record<string, unknown>;
+}
+
+export interface CloudBridgeUiState {
+  active: boolean;
+  hasToken: boolean;
+  repo: string;
+  branch: string;
+  syncing: boolean;
+  error: string | null;
+  lastSyncedAt: string | null;
+  snapshotGeneratedAt: string | null;
+  workflowState: string | null; // 'active' | 'disabled_manually' | ...
+  latestRun: GitHubWorkflowRunSummary | null;
+  recentRuns: GitHubWorkflowRunSummary[];
+  hasPendingOverrides: boolean;
+  actionBanner: string | null;
+}
+
+const LS_PAT_KEY = 'ramayana_gh_pat';
+const LS_REPO_KEY = 'ramayana_gh_repo';
+const LS_BRANCH_KEY = 'ramayana_gh_branch';
+const DEFAULT_REPO = 'Yoursmanideep/Ramayan';
+const DEFAULT_BRANCH = 'main';
+const WORKFLOW_FILE = 'cloud_autopilot.yml';
+
+let installed = false;
+let rawFetch: typeof window.fetch | null = null;
+let cachedSnapshot: Record<string, any> | null = null;
+let cachedOverrides: CloudControlOverridesPayload | null = null;
+let cachedAtMs = 0;
+let inflightRefresh: Promise<void> | null = null;
+
+const listeners = new Set<() => void>();
+
+const bridgeState: CloudBridgeUiState = {
+  active: false,
+  hasToken: false,
+  repo: DEFAULT_REPO,
+  branch: DEFAULT_BRANCH,
+  syncing: false,
+  error: null,
+  lastSyncedAt: null,
+  snapshotGeneratedAt: null,
+  workflowState: null,
+  latestRun: null,
+  recentRuns: [],
+  hasPendingOverrides: false,
+  actionBanner: null,
+};
+
+function notifyListeners() {
+  for (const fn of listeners) {
+    try {
+      fn();
+    } catch {
+      // ignore subscriber errors
+    }
+  }
+}
+
+export function subscribeCloudBridge(fn: () => void): () => void {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+
+export function getCloudBridgeState(): CloudBridgeUiState {
+  return { ...bridgeState, recentRuns: [...bridgeState.recentRuns] };
+}
+
+export function isCloudStaticHost(): boolean {
+  if (typeof window === 'undefined') return false;
+  const host = window.location.hostname.toLowerCase();
+  if (host.endsWith('.github.io')) return true;
+  try {
+    return new URLSearchParams(window.location.search).get('cloud') === '1';
+  } catch {
+    return false;
+  }
+}
+
+function getCredentials(): { pat: string; repo: string; branch: string } {
+  if (typeof window === 'undefined') {
+    return { pat: '', repo: DEFAULT_REPO, branch: DEFAULT_BRANCH };
+  }
+  const pat = (window.localStorage.getItem(LS_PAT_KEY) || '').trim();
+  const repo = (window.localStorage.getItem(LS_REPO_KEY) || DEFAULT_REPO).trim() || DEFAULT_REPO;
+  const branch = (window.localStorage.getItem(LS_BRANCH_KEY) || DEFAULT_BRANCH).trim() || DEFAULT_BRANCH;
+  return { pat, repo, branch };
+}
+
+export function saveCloudCredentials(params: { pat: string; repo?: string; branch?: string }) {
+  if (typeof window === 'undefined') return;
+  const trimmedPat = params.pat.trim();
+  if (trimmedPat) {
+    window.localStorage.setItem(LS_PAT_KEY, trimmedPat);
+  } else {
+    window.localStorage.removeItem(LS_PAT_KEY);
+  }
+  const repo = (params.repo || DEFAULT_REPO).trim() || DEFAULT_REPO;
+  const branch = (params.branch || DEFAULT_BRANCH).trim() || DEFAULT_BRANCH;
+  window.localStorage.setItem(LS_REPO_KEY, repo);
+  window.localStorage.setItem(LS_BRANCH_KEY, branch);
+  bridgeState.hasToken = Boolean(trimmedPat);
+  bridgeState.repo = repo;
+  bridgeState.branch = branch;
+  bridgeState.error = null;
+  cachedAtMs = 0;
+  notifyListeners();
+  if (trimmedPat) {
+    void refreshCloudTelemetry(true);
+  }
+}
+
+export function clearCloudCredentials() {
+  if (typeof window === 'undefined') return;
+  window.localStorage.removeItem(LS_PAT_KEY);
+  bridgeState.hasToken = false;
+  bridgeState.error = null;
+  bridgeState.workflowState = null;
+  bridgeState.latestRun = null;
+  bridgeState.recentRuns = [];
+  cachedSnapshot = null;
+  cachedOverrides = null;
+  cachedAtMs = 0;
+  notifyListeners();
+}
+
+function decodeBase64Utf8(b64: string): string {
+  const clean = b64.replace(/\s+/g, '');
+  const bin = atob(clean);
+  const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+
+function encodeBase64Utf8(text: string): string {
+  const bytes = new TextEncoder().encode(text);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) {
+    bin += String.fromCharCode(bytes[i]);
+  }
+  return btoa(bin);
+}
+
+async function ghApi(
+  path: string,
+  init: RequestInit = {}
+): Promise<Response> {
+  const fetchFn = rawFetch || window.fetch.bind(window);
+  const { pat } = getCredentials();
+  if (!pat) {
+    throw new Error('GitHub token is not connected yet. Enter your token in the top Cloud bar.');
+  }
+  const headers = new Headers(init.headers || {});
+  headers.set('Accept', 'application/vnd.github+json');
+  headers.set('Authorization', `Bearer ${pat}`);
+  headers.set('X-GitHub-Api-Version', '2022-11-28');
+  return fetchFn(`https://api.github.com${path}`, {
+    ...init,
+    headers,
+    cache: 'no-store',
+  });
+}
+
+function buildFallbackStudioConfig(): StudioConfig {
+  const emptyFolders: DriveFolderMapping = {
+    mainFolder: null,
+    staticFolder: null,
+    introFolder: null,
+    outroFolder: null,
+    layerFolder: null,
+    inputFolder: null,
+    completedFolder: null,
+    archiveFolder: null,
+    imagesFolder: null,
+  };
+  return {
+    driveFolders: emptyFolders,
+    templateMapping: {
+      projectName: 'Ramayana Cloud Studio',
+      timelineName: 'Main Timeline',
+      fps: 30,
+      introTrackIndex: 1,
+      introClipName: 'intro',
+      introDurationSec: 4,
+      imageTrackIndex: 2,
+      imageClipName: 'shloka_image',
+      mainAudioTrackIndex: 1,
+      mainAudioClipName: 'main_audio',
+      secondAudioTrackIndex: 2,
+      secondAudioClipName: 'layer_audio',
+      secondAudioStartSec: 4,
+      secondAudioDurationSec: 60,
+      conclusionTrackIndex: 1,
+      conclusionClipName: 'outro',
+      conclusionDurationSec: 5,
+      overlayTracks: [],
+      inspectedAt: null,
+    },
+    layerSettings: {
+      audio: { enabled: true, volume: 0.16, preservePitch: true, fadeInSec: 1.5, fadeOutSec: 2 },
+      video: {
+        enabled: true,
+        opacity: 0.35,
+        scaleMode: 'fill',
+        scalePct: 100,
+        positionPreset: 'center',
+        offsetX: 0,
+        offsetY: 0,
+        blendMode: 'screen',
+      },
+    },
+    subtitleSettings: {
+      fontFamily: 'Noto Sans Telugu',
+      fontSize: 38,
+      zoom: 1,
+      lineSpacing: 1.2,
+      fontColor: '#FFF8E7',
+      outlineColor: '#120A1E',
+      outlineThickness: 2,
+      backgroundColor: '#0A0614',
+      backgroundOpacity: 0.65,
+      cornerRadius: 8,
+      position: 'center',
+      horizontalAlign: 'center',
+      verticalAlign: 'middle',
+      verticalOffsetPct: 0,
+      maxLineLength: 42,
+      safeMarginX: 80,
+      safeMarginY: 60,
+    },
+    generalSettings: {
+      executionMode: 'ffmpeg',
+      autoMonitorEnabled: true,
+      uploadStabilitySec: 5,
+      introAudioEnabled: false,
+      transitionType: 'fade',
+      transitionDurationSec: 0.6,
+      imageScalingMode: 'fit',
+      imagePositioning: 'center',
+      videoResolution: '1920x1080',
+      frameRate: 30,
+      exportFormat: 'mp4',
+      renderQuality: 'high',
+      audioCodec: 'aac',
+      audioSampleRate: 48000,
+      audioBitrateKbps: 192,
+      outputNamingConvention: '{srtName}.mp4',
+      autoPollIntervalSec: 15,
+    },
+    lastSavedAt: null,
+  };
+}
+
+function getEmptySnapshot(): Record<string, any> {
+  return {
+    version: 1,
+    generatedAt: null,
+    lastControlAppliedAt: null,
+    overview: {
+      dashboard: {
+        totalProcessed: 0,
+        completedCount: 0,
+        failedCount: 0,
+        queuedCount: 0,
+        processingCount: 0,
+        avgDurationSec: 0,
+        lastUpdated: new Date().toISOString(),
+        monitor: {
+          monitoringActive: false,
+          authMode: 'none',
+          driveConnected: false,
+          lastScanAt: null,
+          folders: [],
+        },
+        recentJobs: [],
+      },
+      autopilot: {
+        running: false,
+        stopRequested: false,
+        phase: 'idle',
+        stepNumber: 0,
+        totalSteps: 7,
+        currentStep: 'Connect GitHub token to view live cloud status',
+        currentRef: null,
+        currentBaseName: null,
+        sourceUrl: null,
+        continuousBatch: false,
+        completedCount: 0,
+        items: [],
+        waitingForManualImage: false,
+        waitingBaseName: null,
+        waitingFolderId: null,
+        manualImageFolderUrl: null,
+        youtubeUrl: null,
+        error: null,
+        startedAt: null,
+        updatedAt: new Date().toISOString(),
+      },
+      geminiConfigured: true,
+      capacityForecast: {
+        maxVideosPossibleToday: 0,
+        remainingRequestsToday: 0,
+        limitingFactor: bridgeState.hasToken
+          ? 'Waiting for first cloud snapshot'
+          : 'Connect GitHub token above',
+        canRunOneVideo: false,
+        blockReason: bridgeState.hasToken
+          ? null
+          : 'Enter your GitHub Fine-Grained Token at the top bar to load live capacity & status.',
+      },
+      scheduler: {
+        settings: {
+          enabled: true,
+          slotsIst: ['09:00', '15:00', '19:00'],
+          leadMinutes: 60,
+          voiceName: 'Kore',
+          durationMinutes: 5,
+        },
+        istNowDate: new Date().toISOString().slice(0, 10),
+        istNowTime: '--:--',
+        nextWakeSlot: null,
+        todaySlots: [],
+        isSlotExecuting: false,
+      },
+      notifications: [],
+      notifierSettings: { enabled: false, ntfyTopic: '', webhookUrl: '' },
+      imageSync: {
+        running: false,
+        totalKandas: 7,
+        completedKandas: 0,
+        totalSargas: 0,
+        completedSargas: 0,
+        currentPath: '',
+        imagesFolderId: null,
+        imagesFolderUrl: null,
+        error: null,
+      },
+      tunnel: {
+        enabled: false,
+        running: true,
+        url: typeof window !== 'undefined' ? window.location.href : 'https://yoursmanideep.github.io/studio/',
+        lastError: null,
+        hasCloudflared: false,
+      },
+      youtube: {
+        connected: false,
+        hasRefreshToken: false,
+        offlineOAuthConfigured: true,
+        channelTitle: null,
+        channelThumbnail: null,
+        kandaNumber: 1,
+        nextSarga: 1,
+        nextShloka: 4,
+        totalQueued: 0,
+        activeUpload: null,
+        scheduledCount: 0,
+        publishedCount: 0,
+        failedCount: 0,
+        recentVideos: [],
+      },
+    },
+    modelsStatus: {
+      preferences: { preferredScriptModel: null, preferredTtsModel: null },
+      models: [],
+      forecast: null,
+    },
+    youtubeSettings: {
+      kandaNumber: 1,
+      nextSarga: 1,
+      nextShloka: 4,
+      defaultPlaylistId: null,
+      playlists: [],
+    },
+    youtubeVideos: [],
+    jobs: [] as JobRecord[],
+    studioConfig: buildFallbackStudioConfig(),
+  };
+}
+
+function getEffectiveSnapshot(): Record<string, any> {
+  const base = cachedSnapshot
+    ? JSON.parse(JSON.stringify(cachedSnapshot))
+    : getEmptySnapshot();
+
+  const lastAppliedAt = String(base.lastControlAppliedAt || '');
+  const overrideAt = String(cachedOverrides?.updatedAt || '');
+  const hasNewerOverride =
+    Boolean(overrideAt) && (!lastAppliedAt || Date.parse(overrideAt) > Date.parse(lastAppliedAt));
+  bridgeState.hasPendingOverrides = hasNewerOverride;
+
+  if (hasNewerOverride && cachedOverrides) {
+    if (cachedOverrides.youtubePointer) {
+      const yp = cachedOverrides.youtubePointer;
+      if (Number.isFinite(yp.kandaNumber)) {
+        base.overview.youtube.kandaNumber = yp.kandaNumber;
+        base.youtubeSettings.kandaNumber = yp.kandaNumber;
+      }
+      if (Number.isFinite(yp.nextSarga)) {
+        base.overview.youtube.nextSarga = yp.nextSarga;
+        base.youtubeSettings.nextSarga = yp.nextSarga;
+      }
+      if (Number.isFinite(yp.nextShloka)) {
+        base.overview.youtube.nextShloka = yp.nextShloka;
+        base.youtubeSettings.nextShloka = yp.nextShloka;
+      }
+      if (yp.defaultPlaylistId !== undefined) {
+        base.youtubeSettings.defaultPlaylistId = yp.defaultPlaylistId;
+      }
+    }
+    if (cachedOverrides.scheduler && base.overview?.scheduler?.settings) {
+      base.overview.scheduler.settings = {
+        ...base.overview.scheduler.settings,
+        ...cachedOverrides.scheduler,
+      };
+    }
+    if (cachedOverrides.aiPreferences && base.modelsStatus) {
+      base.modelsStatus.preferences = {
+        ...(base.modelsStatus.preferences || {}),
+        ...cachedOverrides.aiPreferences,
+      };
+    }
+    if (cachedOverrides.notifierSettings && base.overview) {
+      base.overview.notifierSettings = {
+        ...(base.overview.notifierSettings || {}),
+        ...cachedOverrides.notifierSettings,
+      };
+    }
+  }
+
+  // Overlay live GitHub Actions workflow state & latest run status
+  if (bridgeState.workflowState && bridgeState.workflowState !== 'active' && base.overview?.scheduler?.settings) {
+    base.overview.scheduler.settings.enabled = false;
+  }
+  const activeRun = bridgeState.latestRun;
+  if (activeRun && (activeRun.status === 'in_progress' || activeRun.status === 'queued')) {
+    base.overview.scheduler.isSlotExecuting = true;
+    base.overview.autopilot.running = true;
+    base.overview.autopilot.phase = activeRun.status === 'queued' ? 'extracting' : 'rendering';
+    base.overview.autopilot.currentStep = `GitHub Actions Run #${activeRun.run_number} (${activeRun.status}) — live on Ubuntu runner`;
+  }
+
+  return base;
+}
+
+export async function refreshCloudTelemetry(force = false): Promise<void> {
+  const { pat, repo, branch } = getCredentials();
+  bridgeState.repo = repo;
+  bridgeState.branch = branch;
+  bridgeState.hasToken = Boolean(pat);
+
+  if (!pat) {
+    notifyListeners();
+    return;
+  }
+  if (!force && cachedSnapshot && Date.now() - cachedAtMs < 12_000) {
+    return;
+  }
+  if (inflightRefresh && !force) {
+    return inflightRefresh;
+  }
+
+  const work = (async () => {
+    bridgeState.syncing = true;
+    notifyListeners();
+    try {
+      const [snapRes, ovrRes, wfRes, runsRes] = await Promise.all([
+        ghApi(`/repos/${repo}/contents/cloud/live_status.json?ref=${encodeURIComponent(branch)}`),
+        ghApi(`/repos/${repo}/contents/cloud/control_overrides.json?ref=${encodeURIComponent(branch)}`).catch(() => null),
+        ghApi(`/repos/${repo}/actions/workflows/${WORKFLOW_FILE}`),
+        ghApi(`/repos/${repo}/actions/workflows/${WORKFLOW_FILE}/runs?per_page=5`),
+      ]);
+
+      if (snapRes.status === 401 || snapRes.status === 403) {
+        throw new Error('GitHub token rejected (401/403). Check Contents & Actions Read/Write permissions.');
+      }
+      if (snapRes.ok) {
+        const snapBody = (await snapRes.json()) as { content?: string };
+        if (snapBody.content) {
+          cachedSnapshot = JSON.parse(decodeBase64Utf8(snapBody.content));
+          bridgeState.snapshotGeneratedAt = cachedSnapshot?.generatedAt || null;
+        }
+      } else if (snapRes.status === 404) {
+        bridgeState.snapshotGeneratedAt = null;
+      }
+
+      if (ovrRes && ovrRes.ok) {
+        const ovrBody = (await ovrRes.json()) as { content?: string };
+        if (ovrBody.content) {
+          cachedOverrides = JSON.parse(decodeBase64Utf8(ovrBody.content));
+        }
+      } else if (ovrRes && ovrRes.status === 404) {
+        cachedOverrides = null;
+      }
+
+      if (wfRes.ok) {
+        const wfBody = (await wfRes.json()) as { state?: string };
+        bridgeState.workflowState = wfBody.state || null;
+      }
+      if (runsRes.ok) {
+        const runsBody = (await runsRes.json()) as { workflow_runs?: GitHubWorkflowRunSummary[] };
+        const runs = Array.isArray(runsBody.workflow_runs) ? runsBody.workflow_runs : [];
+        bridgeState.recentRuns = runs;
+        bridgeState.latestRun = runs[0] || null;
+      }
+
+      cachedAtMs = Date.now();
+      bridgeState.lastSyncedAt = new Date().toISOString();
+      bridgeState.error = null;
+    } catch (err) {
+      bridgeState.error = err instanceof Error ? err.message : 'Failed fetching GitHub telemetry.';
+    } finally {
+      bridgeState.syncing = false;
+      notifyListeners();
+    }
+  })();
+
+  inflightRefresh = work.finally(() => {
+    inflightRefresh = null;
+  });
+  return inflightRefresh;
+}
+
+async function writeControlOverrides(
+  mutator: (current: CloudControlOverridesPayload) => CloudControlOverridesPayload
+): Promise<CloudControlOverridesPayload> {
+  const { repo, branch } = getCredentials();
+
+  const writeAttempt = async (): Promise<CloudControlOverridesPayload> => {
+    let existingSha: string | undefined;
+    let current: CloudControlOverridesPayload = {};
+    const getRes = await ghApi(
+      `/repos/${repo}/contents/cloud/control_overrides.json?ref=${encodeURIComponent(branch)}`
+    );
+    if (getRes.ok) {
+      const data = (await getRes.json()) as { sha?: string; content?: string };
+      existingSha = data.sha;
+      if (data.content) {
+        try {
+          current = JSON.parse(decodeBase64Utf8(data.content));
+        } catch {
+          current = {};
+        }
+      }
+    }
+
+    const nextPayload: CloudControlOverridesPayload = {
+      ...mutator(current),
+      updatedAt: new Date().toISOString(),
+    };
+
+    const putRes = await ghApi(`/repos/${repo}/contents/cloud/control_overrides.json`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        message: 'chore(cloud-ui): update studio control settings [skip ci]',
+        content: encodeBase64Utf8(JSON.stringify(nextPayload, null, 2)),
+        branch,
+        ...(existingSha ? { sha: existingSha } : {}),
+      }),
+    });
+
+    if (!putRes.ok) {
+      const msg = await putRes.text().catch(() => '');
+      throw Object.assign(new Error(`GitHub save failed (${putRes.status}): ${msg.slice(0, 140)}`), {
+        status: putRes.status,
+      });
+    }
+    return nextPayload;
+  };
+
+  let saved: CloudControlOverridesPayload;
+  try {
+    saved = await writeAttempt();
+  } catch (err: any) {
+    if (err?.status === 409) {
+      saved = await writeAttempt();
+    } else {
+      throw err;
+    }
+  }
+
+  cachedOverrides = saved;
+  bridgeState.hasPendingOverrides = true;
+  bridgeState.actionBanner = 'Settings saved to Yoursmanideep/Ramayan (applied on next run).';
+  notifyListeners();
+  return saved;
+}
+
+export async function dispatchCloudWorkflow(
+  action: 'serverless' | 'health' | 'sync-only' = 'serverless',
+  slot: 'auto' | '09:00' | '15:00' | '19:00' = 'auto'
+): Promise<void> {
+  const { repo, branch } = getCredentials();
+  const res = await ghApi(`/repos/${repo}/actions/workflows/${WORKFLOW_FILE}/dispatches`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ref: branch, inputs: { slot, action } }),
+  });
+  if (!res.ok) {
+    const txt = await res.text().catch(() => '');
+    throw new Error(`Could not trigger GitHub Actions (${res.status}): ${txt.slice(0, 140)}`);
+  }
+  bridgeState.actionBanner =
+    action === 'sync-only'
+      ? 'Cloud telemetry sync dispatched (~20s).'
+      : `Dispatched GitHub Actions (${action}, slot=${slot}). Live logs updating...`;
+  notifyListeners();
+  window.setTimeout(() => {
+    void refreshCloudTelemetry(true);
+  }, 3000);
+}
+
+export async function setCloudWorkflowEnabled(enabled: boolean): Promise<void> {
+  const { repo } = getCredentials();
+  const endpoint = enabled ? 'enable' : 'disable';
+  const res = await ghApi(`/repos/${repo}/actions/workflows/${WORKFLOW_FILE}/${endpoint}`, {
+    method: 'PUT',
+  });
+  if (!res.ok) {
+    const txt = await res.text().catch(() => '');
+    throw new Error(`Could not ${endpoint} GitHub workflow (${res.status}): ${txt.slice(0, 140)}`);
+  }
+  bridgeState.workflowState = enabled ? 'active' : 'disabled_manually';
+  await writeControlOverrides((cur) => ({
+    ...cur,
+    scheduler: { ...(cur.scheduler || {}), enabled },
+  }));
+  bridgeState.actionBanner = enabled
+    ? '24/7 Cloud Schedule RESUMED (8 AM / 2 PM / 6 PM IST auto-runs).'
+    : '24/7 Cloud Schedule PAUSED — no automatic cron runs will fire until resumed.';
+  notifyListeners();
+}
+
+export async function cancelActiveCloudRun(): Promise<void> {
+  const { repo } = getCredentials();
+  await refreshCloudTelemetry(true);
+  const running = bridgeState.recentRuns.find(
+    (r) => r.status === 'in_progress' || r.status === 'queued'
+  );
+  if (!running) {
+    bridgeState.actionBanner = 'No active GitHub Actions run to cancel.';
+    notifyListeners();
+    return;
+  }
+  const res = await ghApi(`/repos/${repo}/actions/runs/${running.id}/cancel`, {
+    method: 'POST',
+  });
+  if (!res.ok && res.status !== 202) {
+    throw new Error(`Could not cancel run #${running.run_number} (${res.status}).`);
+  }
+  bridgeState.actionBanner = `Cancellation requested for Run #${running.run_number}.`;
+  notifyListeners();
+  window.setTimeout(() => void refreshCloudTelemetry(true), 2500);
+}
+
+function jsonResponse(payload: unknown, status = 200): Response {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+async function readRequestJson(init?: RequestInit): Promise<Record<string, any>> {
+  if (!init?.body || typeof init.body !== 'string') return {};
+  try {
+    return JSON.parse(init.body) as Record<string, any>;
+  } catch {
+    return {};
+  }
+}
+
+async function handleVirtualApiRequest(
+  pathWithQuery: string,
+  init?: RequestInit
+): Promise<Response> {
+  const method = (init?.method || 'GET').toUpperCase();
+  const [pathname, queryStr] = pathWithQuery.split('?');
+  const params = new URLSearchParams(queryStr || '');
+
+  // Auth status never blocks the GitHub Pages shell (GitHub PAT guards write/private access)
+  if (pathname === '/api/auth/remote-status') {
+    return jsonResponse({ required: false, unlocked: true });
+  }
+
+  // Ensure cached telemetry is populated cleanly when a GitHub PAT exists
+  if (method === 'GET') {
+    await refreshCloudTelemetry(false);
+  }
+  const snap = getEffectiveSnapshot();
+
+  if (pathname === '/api/unified-overview') {
+    return jsonResponse(snap.overview);
+  }
+  if (pathname === '/api/config') {
+    return jsonResponse(snap.studioConfig || buildFallbackStudioConfig());
+  }
+  if (pathname === '/api/dashboard') {
+    return jsonResponse(snap.overview?.dashboard);
+  }
+  if (pathname === '/api/jobs') {
+    return jsonResponse({ jobs: snap.jobs || [] });
+  }
+  if (pathname === '/api/worker/status') {
+    return jsonResponse({
+      worker: null,
+      workerKeyConfigured: true,
+      envKeyOverride: false,
+      monitor: snap.overview?.dashboard?.monitor,
+    });
+  }
+  if (pathname === '/api/drive/session-token') {
+    return jsonResponse({
+      connected: Boolean(snap.overview?.dashboard?.monitor?.driveConnected),
+      accessToken: null,
+      authMode: snap.overview?.dashboard?.monitor?.authMode || 'cloud-secret',
+      detail: 'Authenticated on GitHub Cloud via encrypted secrets',
+    });
+  }
+  if (pathname === '/api/google-oauth/credentials') {
+    return jsonResponse({
+      configured: Boolean(snap.overview?.youtube?.offlineOAuthConfigured),
+      maskedClientId: 'Stored in GitHub Secrets',
+    });
+  }
+  if (pathname === '/api/secrets/gemini-key') {
+    return jsonResponse({
+      configured: Boolean(snap.overview?.geminiConfigured),
+      maskedKey: 'Stored in GitHub Secrets',
+    });
+  }
+  if (pathname === '/api/models/status') {
+    return jsonResponse(
+      snap.modelsStatus || { preferences: {}, models: [], forecast: snap.overview?.capacityForecast }
+    );
+  }
+  if (pathname === '/api/scheduler/status') {
+    return jsonResponse(snap.overview?.scheduler);
+  }
+  if (pathname === '/api/notifications') {
+    return jsonResponse({
+      notifications: snap.overview?.notifications || [],
+      settings: snap.overview?.notifierSettings || { enabled: false, ntfyTopic: '', webhookUrl: '' },
+    });
+  }
+  if (pathname === '/api/tunnel/status') {
+    return jsonResponse(snap.overview?.tunnel);
+  }
+  if (pathname === '/api/youtube/settings') {
+    return jsonResponse(snap.youtubeSettings);
+  }
+  if (pathname === '/api/youtube/status') {
+    const yt = snap.overview?.youtube || {};
+    return jsonResponse({
+      connected: Boolean(yt.connected),
+      hasRefreshToken: Boolean(yt.hasRefreshToken),
+      offlineOAuthConfigured: Boolean(yt.offlineOAuthConfigured),
+      channelTitle: yt.channelTitle || null,
+      channelId: null,
+      channelThumbnail: yt.channelThumbnail || null,
+      kandaNumber: snap.youtubeSettings?.kandaNumber ?? yt.kandaNumber ?? 1,
+      nextSarga: snap.youtubeSettings?.nextSarga ?? yt.nextSarga ?? 1,
+      nextShloka: snap.youtubeSettings?.nextShloka ?? yt.nextShloka ?? 4,
+      defaultPlaylistId: snap.youtubeSettings?.defaultPlaylistId ?? null,
+      playlists: snap.youtubeSettings?.playlists || [],
+    });
+  }
+  if (pathname === '/api/youtube/videos') {
+    return jsonResponse({ videos: snap.youtubeVideos || [] });
+  }
+  if (pathname === '/api/youtube/drive-completed') {
+    return jsonResponse({ files: [] });
+  }
+  if (pathname === '/api/images/check') {
+    const k = params.get('kanda') || '1';
+    const s = params.get('sarga') || '1';
+    const sh = params.get('shloka') || '1';
+    return jsonResponse({
+      found: null,
+      imageMeta: null,
+      folderPathLabel: `Drive IMAGES/Kanda ${k}/Sarga ${s} (Shloka ${sh} checked live during Cloud Run)`,
+    });
+  }
+
+  // Mutations routed to GitHub Actions / control_overrides.json
+  try {
+    if (pathname === '/api/autopilot/start' && method === 'POST') {
+      const body = await readRequestJson(init);
+      await writeControlOverrides((cur) => ({
+        ...cur,
+        youtubePointer: {
+          ...(cur.youtubePointer || {}),
+          ...(Number.isFinite(body.kanda) ? { kandaNumber: Number(body.kanda) } : {}),
+          ...(Number.isFinite(body.sarga) ? { nextSarga: Number(body.sarga) } : {}),
+          ...(Number.isFinite(body.shloka) ? { nextShloka: Number(body.shloka) } : {}),
+        },
+        scheduler: {
+          ...(cur.scheduler || {}),
+          ...(body.voiceName ? { voiceName: body.voiceName } : {}),
+          ...(body.durationMinutes ? { durationMinutes: Number(body.durationMinutes) } : {}),
+        },
+      }));
+      await dispatchCloudWorkflow('serverless', 'auto');
+      return jsonResponse({
+        ...getEffectiveSnapshot().overview.autopilot,
+        running: true,
+        currentStep: 'Dispatched GitHub Cloud runner — check Run link at top bar',
+      });
+    }
+
+    if (pathname === '/api/scheduler/run-next' && method === 'POST') {
+      await dispatchCloudWorkflow('serverless', 'auto');
+      return jsonResponse({
+        ok: true,
+        scheduler: getEffectiveSnapshot().overview.scheduler,
+      });
+    }
+
+    if (pathname === '/api/autopilot/stop' && method === 'POST') {
+      await cancelActiveCloudRun();
+      return jsonResponse({
+        ...getEffectiveSnapshot().overview.autopilot,
+        running: false,
+      });
+    }
+
+    if (pathname === '/api/scheduler/settings' && (method === 'PUT' || method === 'POST')) {
+      const body = await readRequestJson(init);
+      if (typeof body.enabled === 'boolean') {
+        await setCloudWorkflowEnabled(body.enabled);
+      } else {
+        await writeControlOverrides((cur) => ({
+          ...cur,
+          scheduler: { ...(cur.scheduler || {}), ...body },
+        }));
+      }
+      return jsonResponse(getEffectiveSnapshot().overview.scheduler);
+    }
+
+    if (pathname === '/api/youtube/settings' && (method === 'PUT' || method === 'POST')) {
+      const body = await readRequestJson(init);
+      await writeControlOverrides((cur) => ({
+        ...cur,
+        youtubePointer: {
+          ...(cur.youtubePointer || {}),
+          ...(Number.isFinite(body.kandaNumber) ? { kandaNumber: Number(body.kandaNumber) } : {}),
+          ...(Number.isFinite(body.nextSarga) ? { nextSarga: Number(body.nextSarga) } : {}),
+          ...(Number.isFinite(body.nextShloka) ? { nextShloka: Number(body.nextShloka) } : {}),
+          ...(body.defaultPlaylistId !== undefined ? { defaultPlaylistId: body.defaultPlaylistId } : {}),
+        },
+      }));
+      return jsonResponse(getEffectiveSnapshot().youtubeSettings);
+    }
+
+    if (pathname === '/api/models/preferences' && method === 'PUT') {
+      const body = await readRequestJson(init);
+      await writeControlOverrides((cur) => ({
+        ...cur,
+        aiPreferences: { ...(cur.aiPreferences || {}), ...body },
+      }));
+      return jsonResponse(getEffectiveSnapshot().modelsStatus);
+    }
+
+    if (pathname === '/api/notifications/settings' && method === 'PUT') {
+      const body = await readRequestJson(init);
+      await writeControlOverrides((cur) => ({
+        ...cur,
+        notifierSettings: { ...(cur.notifierSettings || {}), ...body },
+      }));
+      return jsonResponse({ settings: getEffectiveSnapshot().overview.notifierSettings });
+    }
+
+    if (
+      (pathname === '/api/monitor/scan' || pathname === '/api/cloud/backup-now') &&
+      method === 'POST'
+    ) {
+      await dispatchCloudWorkflow('sync-only', 'auto');
+      return jsonResponse({ ok: true });
+    }
+  } catch (err) {
+    return jsonResponse(
+      { error: err instanceof Error ? err.message : 'GitHub Cloud action failed.' },
+      400
+    );
+  }
+
+  return jsonResponse(
+    {
+      error:
+        'This action runs inside GitHub Actions Cloud or requires localhost Studio (OAuth secrets must stay in GitHub Secrets).',
+    },
+    400
+  );
+}
+
+export function installCloudPagesBridge(): boolean {
+  if (installed || !isCloudStaticHost()) {
+    return bridgeState.active;
+  }
+  installed = true;
+  bridgeState.active = true;
+  const creds = getCredentials();
+  bridgeState.hasToken = Boolean(creds.pat);
+  bridgeState.repo = creds.repo;
+  bridgeState.branch = creds.branch;
+
+  rawFetch = window.fetch.bind(window);
+  window.fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    const urlStr =
+      typeof input === 'string'
+        ? input
+        : input instanceof URL
+        ? input.toString()
+        : input.url;
+
+    if (urlStr.startsWith('/api/')) {
+      return handleVirtualApiRequest(urlStr, init);
+    }
+    if (typeof window !== 'undefined' && urlStr.startsWith(`${window.location.origin}/api/`)) {
+      const rel = urlStr.slice(window.location.origin.length);
+      return handleVirtualApiRequest(rel, init);
+    }
+    return rawFetch!(input, init);
+  };
+
+  if (creds.pat) {
+    void refreshCloudTelemetry(true);
+  }
+  return true;
+}
