@@ -44,6 +44,15 @@ export function CloudControlBar() {
     state.latestRun?.status === 'in_progress' || state.latestRun?.status === 'queued';
   const isCronActive = state.workflowState !== 'disabled_manually';
 
+  useEffect(() => {
+    if (!state.active || !state.hasToken) return;
+    const ms = isRunning ? 5000 : 20000;
+    const id = window.setInterval(() => {
+      void refreshCloudTelemetry(true);
+    }, ms);
+    return () => window.clearInterval(id);
+  }, [state.active, state.hasToken, isRunning]);
+
   const runSafe = async (key: string, fn: () => Promise<void>) => {
     setBusyAction(key);
     setActionError(null);
@@ -196,6 +205,38 @@ export function CloudControlBar() {
           </button>
         </div>
       </div>
+
+      {isRunning && state.liveJobSteps.length > 0 && (
+        <div className="border-t border-purple-500/20 bg-[#0B0814] px-4 py-1.5">
+          <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-2 text-[11px]">
+            <span className="font-semibold text-purple-300">Live Runner:</span>
+            {state.liveJobSteps
+              .filter((s) => s.status !== 'completed' || /Execute|FFmpeg/i.test(s.name))
+              .slice(0, 6)
+              .map((step) => (
+                <span
+                  key={step.number}
+                  className={`inline-flex items-center gap-1 rounded px-2 py-0.5 ${
+                    step.status === 'completed'
+                      ? 'bg-emerald-500/15 text-emerald-300'
+                      : step.status === 'in_progress'
+                      ? 'border border-purple-500/40 bg-purple-600/25 text-purple-100 font-medium'
+                      : 'bg-white/5 text-[#8A83A8]'
+                  }`}
+                >
+                  {step.status === 'in_progress' ? (
+                    <RefreshCw className="h-2.5 w-2.5 animate-spin text-purple-300" />
+                  ) : step.status === 'completed' ? (
+                    <CheckCircle2 className="h-2.5 w-2.5 text-emerald-400" />
+                  ) : (
+                    <span className="h-1.5 w-1.5 rounded-full bg-white/30" />
+                  )}
+                  <span className="max-w-[220px] truncate">{step.name}</span>
+                </span>
+              ))}
+          </div>
+        </div>
+      )}
 
       {(actionError || state.error || state.actionBanner) && (
         <div
