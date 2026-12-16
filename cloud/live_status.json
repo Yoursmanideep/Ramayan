@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-16T18:53:16.036Z",
+  "generatedAt": "2026-12-16T18:53:23.695Z",
   "source": "github-actions",
   "lastControlAppliedAt": null,
   "overview": {
@@ -26,40 +26,48 @@
       },
       "monitor": {
         "monitoringActive": true,
-        "scanning": true,
+        "scanning": false,
         "authMode": "oauth-refresh",
         "authDetail": "Unattended OAuth Refresh Token (Cloud Auto-Auth)",
         "lastScanAt": "2026-12-16T18:53:15.862Z",
-        "nextScanAt": "2026-12-16T18:53:15.860Z",
+        "nextScanAt": "2026-12-16T18:53:50.876Z",
         "lastError": null,
         "staticAssets": {
-          "introName": null,
-          "outroName": null,
-          "layerAudioName": null,
-          "layerVideoName": null,
-          "ready": false,
-          "error": "STATIC and LAYER folders not scanned yet."
+          "introName": "intro.mov",
+          "outroName": "sub.mp4",
+          "layerAudioName": "Sacred Serenity.mp3",
+          "layerVideoName": "336836_medium.mp4",
+          "ready": true,
+          "error": null
         },
-        "discoveredProjects": [],
+        "discoveredProjects": [
+          {
+            "folderId": "15G3L2-LeGKJ9drdxfLDlPuMzZILT8TJu",
+            "folderName": "BalaKanda",
+            "state": "waiting-upload",
+            "detail": "Missing main audio file: exactly 1 MP3 or WAV audio file is required.",
+            "fileCount": 0
+          }
+        ],
         "ffmpegAvailable": true,
         "ffmpegVersion": "ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers"
       }
     },
     "autopilot": {
       "running": true,
-      "phase": "scripting",
-      "stepNumber": 2,
+      "phase": "audio_tts",
+      "stepNumber": 3,
       "totalSteps": 7,
       "kanda": 1,
       "sarga": 1,
       "shloka": 6,
       "url": "https://heritage.iitk.ac.in/VRAM/1.1.6",
       "baseName": "BalaKanda_Sarga_01_Shloka_06",
-      "message": "Slot 3:00 PM · Step 2/7 Analyzing the verses...",
-      "detail": "1 Sanskrit shlokas",
+      "message": "Slot 3:00 PM · Step 3/7 Generating WAV & synced SRT...",
+      "detail": "Voice Kore · BalaKanda_Sarga_01_Shloka_06",
       "validations": {
         "sourceVerified": true,
-        "scriptVerified": false,
+        "scriptVerified": true,
         "audioSynced": false,
         "imageGenerated": false,
         "drivePushed": false,
@@ -81,7 +89,7 @@
       "youtubeUrl": null,
       "error": null,
       "startedAt": "2026-12-16T18:53:13.528Z",
-      "updatedAt": "2026-12-16T18:53:16.030Z"
+      "updatedAt": "2026-12-16T18:53:23.691Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
