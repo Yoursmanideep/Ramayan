@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-16T18:54:56.925Z",
+  "generatedAt": "2026-12-16T18:55:02.928Z",
   "source": "github-actions",
   "lastControlAppliedAt": null,
   "overview": {
@@ -72,7 +72,7 @@
       "url": "https://heritage.iitk.ac.in/VRAM/1.1.6",
       "baseName": "BalaKanda_Sarga_01_Shloka_06",
       "message": "Slot 3:00 PM · Step 6/7 Rendering BalaKanda_Sarga_01_Shloka_06.mp4 via FFmpeg...",
-      "detail": "Rendering BalaKanda_Sarga_01_Shloka_06.mp4 locally with FFmpeg (2048x1152 @ 24.0fps). (45%)",
+      "detail": "FFmpeg encoding progress: 8% (49%)",
       "validations": {
         "sourceVerified": true,
         "scriptVerified": true,
@@ -97,7 +97,7 @@
       "youtubeUrl": null,
       "error": null,
       "startedAt": "2026-12-16T18:53:13.528Z",
-      "updatedAt": "2026-12-16T18:54:56.912Z"
+      "updatedAt": "2026-12-16T18:55:02.917Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
@@ -135,12 +135,12 @@
         "durationMinutes": 5
       },
       "istNowDate": "2026-12-17",
-      "istNowTime": "00:24",
+      "istNowTime": "00:25",
       "nextWakeSlot": {
         "slotDate": "2026-12-17",
         "slotTime": "15:00",
         "wakeTime": "14:00",
-        "minutesUntilWake": 816
+        "minutesUntilWake": 815
       },
       "todaySlots": [
         {
@@ -1207,8 +1207,8 @@
       "projectFolderName": "BalaKanda_Sarga_01_Shloka_06",
       "inputFingerprint": "1FvR8c0MLS83aTJryUktOipXHtPbkj2r0::1niWY--7ReOOOBJ3WrHo9HQvuHdY0eDSl::1sCr6Ep2mr4GvGkeUdjeYlJAyqUJOnJDS",
       "status": "Rendering video",
-      "progress": 45,
-      "currentStage": "Rendering BalaKanda_Sarga_01_Shloka_06.mp4 locally with FFmpeg (2048x1152 @ 24.0fps).",
+      "progress": 49,
+      "currentStage": "FFmpeg encoding progress: 8%",
       "startedAt": "2026-12-16T18:54:35.896Z",
       "completedAt": null,
       "createdAt": "2026-12-16T18:54:35.895Z",
@@ -1380,6 +1380,12 @@
           "stage": "Rendering video",
           "level": "info",
           "message": "Rendering BalaKanda_Sarga_01_Shloka_06.mp4 locally with FFmpeg (2048x1152 @ 24.0fps)."
+        },
+        {
+          "timestamp": "2026-12-16T18:55:02.025Z",
+          "stage": "Rendering video",
+          "level": "info",
+          "message": "FFmpeg encoding progress: 8%"
         }
       ]
     }
