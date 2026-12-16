@@ -1,3 +1,4 @@
+import { DEFAULT_SETTINGS_SEED } from '../lib/ramayanam';
 import type { DriveFolderMapping, JobRecord, StudioConfig } from '../shared/types';
 
 export interface GitHubWorkflowRunSummary {
@@ -21,7 +22,7 @@ export interface GitHubWorkflowStepSummary {
 
 export interface CloudControlOverridesPayload {
   updatedAt?: string;
-  youtubePointer?: {
+  youtubePointer?: Record<string, unknown> & {
     kandaNumber?: number;
     nextSarga?: number;
     nextShloka?: number;
@@ -31,6 +32,7 @@ export interface CloudControlOverridesPayload {
   aiPreferences?: Record<string, unknown>;
   notifierSettings?: Record<string, unknown>;
   studioConfig?: Partial<StudioConfig>;
+  saveAsDefaultStudioConfig?: boolean;
   pendingRun?: {
     nonce: string;
     mode: 'slot' | 'single' | 'batch';
@@ -224,28 +226,38 @@ function buildFallbackStudioConfig(): StudioConfig {
   return {
     driveFolders: emptyFolders,
     templateMapping: {
-      projectName: 'Ramayana Cloud Studio',
-      timelineName: 'Main Timeline',
-      fps: 30,
+      projectName: 'New Project 6',
+      timelineName: 'Timeline 1',
+      fps: 24,
       introTrackIndex: 1,
-      introClipName: 'intro',
-      introDurationSec: 4,
-      imageTrackIndex: 2,
-      imageClipName: 'shloka_image',
-      mainAudioTrackIndex: 1,
-      mainAudioClipName: 'main_audio',
+      introClipName: 'intro.mp4',
+      introDurationSec: 39,
+      imageTrackIndex: 1,
+      imageClipName: 'image.jpg',
+      mainAudioTrackIndex: 5,
+      mainAudioClipName: 'main_audio.mp3',
       secondAudioTrackIndex: 2,
-      secondAudioClipName: 'layer_audio',
-      secondAudioStartSec: 4,
-      secondAudioDurationSec: 60,
+      secondAudioClipName: 'layer_audio.mp3',
+      secondAudioStartSec: 39,
+      secondAudioDurationSec: 208,
       conclusionTrackIndex: 1,
-      conclusionClipName: 'outro',
-      conclusionDurationSec: 5,
-      overlayTracks: [],
+      conclusionClipName: 'outro1.mp4',
+      conclusionDurationSec: 3.5,
+      overlayTracks: [
+        {
+          id: 'layer-video-1',
+          label: 'Layer Video Overlay',
+          videoTrackIndex: 2,
+          clipName: 'layer_video.mp4',
+          startSec: 39,
+          durationSec: 208,
+          locked: false,
+        },
+      ],
       inspectedAt: null,
     },
     layerSettings: {
-      audio: { enabled: true, volume: 0.16, preservePitch: true, fadeInSec: 1.5, fadeOutSec: 2 },
+      audio: { enabled: true, volume: 0.25, preservePitch: true, fadeInSec: 1.5, fadeOutSec: 2.0 },
       video: {
         enabled: true,
         opacity: 0.35,
@@ -254,49 +266,70 @@ function buildFallbackStudioConfig(): StudioConfig {
         positionPreset: 'center',
         offsetX: 0,
         offsetY: 0,
-        blendMode: 'screen',
+        blendMode: 'normal',
       },
     },
     subtitleSettings: {
-      fontFamily: 'Noto Sans Telugu',
-      fontSize: 38,
-      zoom: 1,
-      lineSpacing: 1.2,
-      fontColor: '#FFF8E7',
-      outlineColor: '#120A1E',
-      outlineThickness: 2,
-      backgroundColor: '#0A0614',
-      backgroundOpacity: 0.65,
-      cornerRadius: 8,
+      fontFamily: 'Noto Sans Telugu Condensed',
+      fontSize: 58,
+      zoom: 1.4,
+      lineSpacing: 3,
+      fontColor: '#FFFFFF',
+      outlineColor: '#000000',
+      outlineThickness: 0,
+      backgroundColor: '#000000',
+      backgroundOpacity: 0.5,
+      cornerRadius: 0.045,
       position: 'center',
       horizontalAlign: 'center',
       verticalAlign: 'middle',
-      verticalOffsetPct: 0,
-      maxLineLength: 42,
-      safeMarginX: 80,
-      safeMarginY: 60,
+      verticalOffsetPct: 4.8,
+      maxLineLength: 46,
+      safeMarginX: 96,
+      safeMarginY: 72,
     },
     generalSettings: {
       executionMode: 'ffmpeg',
       autoMonitorEnabled: true,
-      uploadStabilitySec: 5,
+      uploadStabilitySec: 15,
       introAudioEnabled: false,
-      transitionType: 'fade',
-      transitionDurationSec: 0.6,
+      transitionType: 'none',
+      transitionDurationSec: 0.5,
       imageScalingMode: 'fit',
       imagePositioning: 'center',
-      videoResolution: '1920x1080',
-      frameRate: 30,
+      videoResolution: '2048x1152',
+      frameRate: 24,
       exportFormat: 'mp4',
       renderQuality: 'high',
       audioCodec: 'aac',
       audioSampleRate: 48000,
-      audioBitrateKbps: 192,
+      audioBitrateKbps: 320,
       outputNamingConvention: '{srtName}.mp4',
-      autoPollIntervalSec: 15,
+      autoPollIntervalSec: 30,
     },
     lastSavedAt: null,
   };
+}
+
+function buildFallbackYouTubeSettings() {
+  return {
+    id: 1,
+    ...DEFAULT_SETTINGS_SEED,
+    nextShloka: 4,
+    playlists: [] as any[],
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+export function getQuickTransferLink(): string | null {
+  if (typeof window === 'undefined') return null;
+  const { pat, repo, branch } = getCredentials();
+  if (!pat) return null;
+  const q = new URLSearchParams();
+  q.set('gh_pat', pat);
+  if (repo && repo !== DEFAULT_REPO) q.set('gh_repo', repo);
+  if (branch && branch !== DEFAULT_BRANCH) q.set('gh_branch', branch);
+  return `${window.location.origin}${window.location.pathname}#${q.toString()}`;
 }
 
 function getEmptySnapshot(): Record<string, any> {
@@ -461,14 +494,9 @@ function getEmptySnapshot(): Record<string, any> {
       models: [],
       forecast: null,
     },
-    youtubeSettings: {
-      kandaNumber: 1,
-      nextSarga: 1,
-      nextShloka: 4,
-      defaultPlaylistId: null,
-      playlists: [],
-    },
+    youtubeSettings: buildFallbackYouTubeSettings(),
     youtubeVideos: [],
+    youtubeLogs: [],
     jobs: [] as JobRecord[],
     studioConfig: buildFallbackStudioConfig(),
   };
@@ -479,6 +507,26 @@ function getEffectiveSnapshot(): Record<string, any> {
     ? JSON.parse(JSON.stringify(cachedSnapshot))
     : getEmptySnapshot();
 
+  // Always guarantee complete typed StudioConfig and YouTube AppSettings shapes
+  const defCfg = buildFallbackStudioConfig();
+  const baseCfg = base.studioConfig || {};
+  base.studioConfig = {
+    ...defCfg,
+    ...baseCfg,
+    driveFolders: { ...defCfg.driveFolders, ...(baseCfg.driveFolders || {}) },
+    templateMapping: { ...defCfg.templateMapping, ...(baseCfg.templateMapping || {}) },
+    layerSettings: {
+      audio: { ...defCfg.layerSettings.audio, ...(baseCfg.layerSettings?.audio || {}) },
+      video: { ...defCfg.layerSettings.video, ...(baseCfg.layerSettings?.video || {}) },
+    },
+    subtitleSettings: { ...defCfg.subtitleSettings, ...(baseCfg.subtitleSettings || {}) },
+    generalSettings: { ...defCfg.generalSettings, ...(baseCfg.generalSettings || {}) },
+  };
+  base.youtubeSettings = {
+    ...buildFallbackYouTubeSettings(),
+    ...(base.youtubeSettings || {}),
+  };
+
   const lastAppliedAt = String(base.lastControlAppliedAt || '');
   const overrideAt = String(cachedOverrides?.updatedAt || '');
   const hasNewerOverride =
@@ -488,21 +536,35 @@ function getEffectiveSnapshot(): Record<string, any> {
   if (hasNewerOverride && cachedOverrides) {
     if (cachedOverrides.youtubePointer) {
       const yp = cachedOverrides.youtubePointer;
+      base.youtubeSettings = { ...base.youtubeSettings, ...yp };
       if (Number.isFinite(yp.kandaNumber)) {
         base.overview.youtube.kandaNumber = yp.kandaNumber;
-        base.youtubeSettings.kandaNumber = yp.kandaNumber;
       }
       if (Number.isFinite(yp.nextSarga)) {
         base.overview.youtube.nextSarga = yp.nextSarga;
-        base.youtubeSettings.nextSarga = yp.nextSarga;
       }
       if (Number.isFinite(yp.nextShloka)) {
         base.overview.youtube.nextShloka = yp.nextShloka;
-        base.youtubeSettings.nextShloka = yp.nextShloka;
       }
-      if (yp.defaultPlaylistId !== undefined) {
-        base.youtubeSettings.defaultPlaylistId = yp.defaultPlaylistId;
-      }
+    }
+    if (cachedOverrides.studioConfig) {
+      const sc = cachedOverrides.studioConfig;
+      base.studioConfig = {
+        ...base.studioConfig,
+        ...sc,
+        layerSettings: sc.layerSettings
+          ? {
+              audio: { ...base.studioConfig.layerSettings.audio, ...(sc.layerSettings.audio || {}) },
+              video: { ...base.studioConfig.layerSettings.video, ...(sc.layerSettings.video || {}) },
+            }
+          : base.studioConfig.layerSettings,
+        subtitleSettings: sc.subtitleSettings
+          ? { ...base.studioConfig.subtitleSettings, ...sc.subtitleSettings }
+          : base.studioConfig.subtitleSettings,
+        generalSettings: sc.generalSettings
+          ? { ...base.studioConfig.generalSettings, ...sc.generalSettings }
+          : base.studioConfig.generalSettings,
+      };
     }
     if (cachedOverrides.scheduler && base.overview?.scheduler?.settings) {
       base.overview.scheduler.settings = {
@@ -554,10 +616,6 @@ export async function refreshCloudTelemetry(force = false): Promise<void> {
   bridgeState.branch = branch;
   bridgeState.hasToken = Boolean(pat);
 
-  if (!pat) {
-    notifyListeners();
-    return;
-  }
   const isActiveRun =
     bridgeState.latestRun?.status === 'in_progress' || bridgeState.latestRun?.status === 'queued';
   const ttlMs = isActiveRun ? 4_000 : 12_000;
@@ -568,10 +626,46 @@ export async function refreshCloudTelemetry(force = false): Promise<void> {
     return inflightRefresh;
   }
 
+  const fetchFn = rawFetch || window.fetch.bind(window);
+
   const work = (async () => {
     bridgeState.syncing = true;
     notifyListeners();
     try {
+      let mainSnap: Record<string, any> | null = null;
+      let liveSnap: Record<string, any> | null = null;
+
+      if (!pat) {
+        // Read-only fallback when repo is public (so new browsers/phones view live state without token first)
+        const tsBust = Date.now();
+        const [rawMain, rawLive, rawOvr, pubRuns] = await Promise.all([
+          fetchFn(`https://raw.githubusercontent.com/${repo}/refs/heads/${encodeURIComponent(branch)}/cloud/live_status.json?t=${tsBust}`, { cache: 'no-store' }).catch(() => null),
+          fetchFn(`https://raw.githubusercontent.com/${repo}/refs/heads/${TELEMETRY_BRANCH}/cloud/live_status.json?t=${tsBust}`, { cache: 'no-store' }).catch(() => null),
+          fetchFn(`https://raw.githubusercontent.com/${repo}/refs/heads/${encodeURIComponent(branch)}/cloud/control_overrides.json?t=${tsBust}`, { cache: 'no-store' }).catch(() => null),
+          fetchFn(`https://api.github.com/repos/${repo}/actions/workflows/${WORKFLOW_FILE}/runs?per_page=5`, { cache: 'no-store' }).catch(() => null),
+        ]);
+        if (rawMain?.ok) mainSnap = await rawMain.json().catch(() => null);
+        if (rawLive?.ok) liveSnap = await rawLive.json().catch(() => null);
+        if (rawOvr?.ok) cachedOverrides = await rawOvr.json().catch(() => null);
+        if (pubRuns?.ok) {
+          const rb = (await pubRuns.json().catch(() => ({}))) as { workflow_runs?: GitHubWorkflowRunSummary[] };
+          const runs = Array.isArray(rb.workflow_runs) ? rb.workflow_runs : [];
+          bridgeState.recentRuns = runs;
+          bridgeState.latestRun = runs[0] || null;
+        }
+        const mainTs = Date.parse(String(mainSnap?.generatedAt || '')) || 0;
+        const liveTs = Date.parse(String(liveSnap?.generatedAt || '')) || 0;
+        const chosenSnap = liveTs > mainTs ? liveSnap : (mainSnap || liveSnap);
+        if (chosenSnap) {
+          cachedSnapshot = chosenSnap;
+          bridgeState.snapshotGeneratedAt = chosenSnap.generatedAt || null;
+        }
+        cachedAtMs = Date.now();
+        bridgeState.lastSyncedAt = new Date().toISOString();
+        bridgeState.error = null;
+        return;
+      }
+
       const [snapMainRes, snapLiveRes, ovrRes, wfRes, runsRes] = await Promise.all([
         ghApi(`/repos/${repo}/contents/cloud/live_status.json?ref=${encodeURIComponent(branch)}`),
         ghApi(`/repos/${repo}/contents/cloud/live_status.json?ref=${TELEMETRY_BRANCH}`).catch(() => null),
@@ -583,8 +677,6 @@ export async function refreshCloudTelemetry(force = false): Promise<void> {
       if (snapMainRes.status === 401 || snapMainRes.status === 403) {
         throw new Error('GitHub token rejected (401/403). Check Contents & Actions Read/Write permissions.');
       }
-      let mainSnap: Record<string, any> | null = null;
-      let liveSnap: Record<string, any> | null = null;
       if (snapMainRes.ok) {
         const snapBody = (await snapMainRes.json()) as { content?: string };
         if (snapBody.content) {
@@ -975,7 +1067,10 @@ async function handleVirtualApiRequest(
     });
   }
   if (pathname === '/api/youtube/videos') {
-    return jsonResponse({ videos: snap.youtubeVideos || [] });
+    return jsonResponse({ videos: snap.youtubeVideos || [], logs: snap.youtubeLogs || [] });
+  }
+  if (pathname === '/api/audio-studio/vram/catalog') {
+    return jsonResponse({ items: [] });
   }
   if (pathname === '/api/youtube/drive-completed') {
     return jsonResponse({ files: [] });
@@ -1080,12 +1175,11 @@ async function handleVirtualApiRequest(
         ...cur,
         youtubePointer: {
           ...(cur.youtubePointer || {}),
-          ...(Number.isFinite(body.kandaNumber) ? { kandaNumber: Number(body.kandaNumber) } : {}),
-          ...(Number.isFinite(body.nextSarga) ? { nextSarga: Number(body.nextSarga) } : {}),
-          ...(Number.isFinite(body.nextShloka) ? { nextShloka: Number(body.nextShloka) } : {}),
-          ...(body.defaultPlaylistId !== undefined ? { defaultPlaylistId: body.defaultPlaylistId } : {}),
+          ...body,
         },
       }));
+      bridgeState.actionBanner = 'YouTube settings saved to GitHub (will apply cleanly to Drive & next run).';
+      notifyListeners();
       return jsonResponse(getEffectiveSnapshot().youtubeSettings);
     }
 
@@ -1094,11 +1188,18 @@ async function handleVirtualApiRequest(
       ((pathname === '/api/config/save-defaults' || pathname === '/api/config/reset') && method === 'POST')
     ) {
       const body = await readRequestJson(init);
+      const nextCfg = pathname === '/api/config/reset' ? buildFallbackStudioConfig() : body;
       await writeControlOverrides((cur) => ({
         ...cur,
-        studioConfig: body,
+        studioConfig: nextCfg,
+        ...(pathname === '/api/config/save-defaults' ? { saveAsDefaultStudioConfig: true } : {}),
       }));
-      return jsonResponse({ ...(snap.studioConfig || buildFallbackStudioConfig()), ...body });
+      bridgeState.actionBanner =
+        pathname === '/api/config/save-defaults'
+          ? 'Saved as personal default on GitHub — will apply to all upcoming Cloud FFmpeg videos.'
+          : 'Studio settings saved to GitHub — will apply cleanly to the next Cloud FFmpeg video.';
+      notifyListeners();
+      return jsonResponse(getEffectiveSnapshot().studioConfig);
     }
 
     if ((pathname === '/api/images/upload' || pathname === '/api/autopilot/upload-manual-image') && method === 'POST') {
@@ -1179,6 +1280,26 @@ export function installCloudPagesBridge(): boolean {
   }
   installed = true;
   bridgeState.active = true;
+
+  // Support 1-click quick connect via private URL hash (#gh_pat=...) from user's other device/browser
+  try {
+    const hash = window.location.hash || '';
+    if (hash.includes('gh_pat=')) {
+      const hp = new URLSearchParams(hash.replace(/^#/, ''));
+      const incomingPat = (hp.get('gh_pat') || '').trim();
+      const incomingRepo = (hp.get('gh_repo') || '').trim();
+      const incomingBranch = (hp.get('gh_branch') || '').trim();
+      if (incomingPat) {
+        window.localStorage.setItem(LS_PAT_KEY, incomingPat);
+        if (incomingRepo) window.localStorage.setItem(LS_REPO_KEY, incomingRepo);
+        if (incomingBranch) window.localStorage.setItem(LS_BRANCH_KEY, incomingBranch);
+      }
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+  } catch {
+    // ignore hash parsing error
+  }
+
   const creds = getCredentials();
   bridgeState.hasToken = Boolean(creds.pat);
   bridgeState.repo = creds.repo;
@@ -1203,8 +1324,6 @@ export function installCloudPagesBridge(): boolean {
     return rawFetch!(input, init);
   };
 
-  if (creds.pat) {
-    void refreshCloudTelemetry(true);
-  }
+  void refreshCloudTelemetry(true);
   return true;
 }
