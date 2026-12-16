@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-16T18:21:53.949Z",
+  "generatedAt": "2026-12-16T18:40:33.641Z",
   "source": "github-actions",
   "lastControlAppliedAt": null,
   "overview": {
@@ -81,7 +81,7 @@
       "youtubeUrl": null,
       "error": null,
       "startedAt": null,
-      "updatedAt": "2026-12-16T18:21:50.435Z"
+      "updatedAt": "2026-12-16T18:40:30.579Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
@@ -118,59 +118,47 @@
         "voiceName": "Kore",
         "durationMinutes": 5
       },
-      "istNowDate": "2026-12-16",
-      "istNowTime": "23:51",
+      "istNowDate": "2026-12-17",
+      "istNowTime": "00:10",
       "nextWakeSlot": {
         "slotDate": "2026-12-17",
         "slotTime": "15:00",
         "wakeTime": "14:00",
-        "minutesUntilWake": 849
+        "minutesUntilWake": 830
       },
       "todaySlots": [
         {
-          "slotKey": "2026-12-16_09:00",
-          "slotDate": "2026-12-16",
+          "slotKey": "2026-12-17_09:00",
+          "slotDate": "2026-12-17",
           "slotTime": "09:00",
           "wakeTime": "08:00",
+          "status": "scheduled",
+          "verseRef": "1.1.5",
+          "youtubeUrl": "https://www.youtube.com/watch?v=4OnSfY6UHZ4",
+          "errorMessage": null
+        },
+        {
+          "slotKey": "2026-12-17_15:00",
+          "slotDate": "2026-12-17",
+          "slotTime": "15:00",
+          "wakeTime": "14:00",
           "status": "pending",
           "verseRef": null,
           "youtubeUrl": null,
           "errorMessage": null
         },
         {
-          "slotKey": "2026-12-16_15:00",
-          "slotDate": "2026-12-16",
-          "slotTime": "15:00",
-          "wakeTime": "14:00",
-          "status": "failed",
-          "verseRef": null,
-          "youtubeUrl": null,
-          "errorMessage": "Missing Shloka 4 image in IMAGES/BalaKanda/Sarga 1. Stopped before TTS so zero quota is wasted and no empty video is created."
-        },
-        {
-          "slotKey": "2026-12-16_19:00",
-          "slotDate": "2026-12-16",
+          "slotKey": "2026-12-17_19:00",
+          "slotDate": "2026-12-17",
           "slotTime": "19:00",
           "wakeTime": "18:00",
-          "status": "failed",
+          "status": "pending",
           "verseRef": null,
           "youtubeUrl": null,
-          "errorMessage": "Missing Shloka 4 image in IMAGES/BalaKanda/Sarga 1. Stopped before TTS so zero quota is wasted and no empty video is created."
+          "errorMessage": null
         }
       ],
       "recentRuns": [
-        {
-          "slotKey": "2026-12-12_09:00",
-          "slotDate": "2026-12-12",
-          "slotTime": "09:00",
-          "status": "failed",
-          "verseRef": null,
-          "baseName": null,
-          "youtubeUrl": null,
-          "errorMessage": "Stage 3 YouTube upload failed: fetch failed",
-          "notifiedFailure": true,
-          "updatedAt": "2026-12-16T18:21:52.546Z"
-        },
         {
           "slotKey": "2026-12-16_15:00",
           "slotDate": "2026-12-16",
@@ -181,7 +169,7 @@
           "youtubeUrl": null,
           "errorMessage": "Missing Shloka 4 image in IMAGES/BalaKanda/Sarga 1. Stopped before TTS so zero quota is wasted and no empty video is created.",
           "notifiedFailure": true,
-          "updatedAt": "2026-12-16T18:21:52.546Z"
+          "updatedAt": "2026-12-16T18:40:32.552Z"
         },
         {
           "slotKey": "2026-12-10_15:00",
@@ -193,19 +181,7 @@
           "youtubeUrl": null,
           "errorMessage": "All active TTS models reached limit or failed (Unexpected Gemini error occurred.)",
           "notifiedFailure": true,
-          "updatedAt": "2026-12-16T18:21:52.546Z"
-        },
-        {
-          "slotKey": "2026-12-17_09:00",
-          "slotDate": "2026-12-17",
-          "slotTime": "09:00",
-          "status": "scheduled",
-          "verseRef": "1.1.5",
-          "baseName": "BalaKanda_Sarga_01_Shloka_05",
-          "youtubeUrl": "https://www.youtube.com/watch?v=4OnSfY6UHZ4",
-          "errorMessage": null,
-          "notifiedFailure": false,
-          "updatedAt": "2026-12-16T18:21:52.545Z"
+          "updatedAt": "2026-12-16T18:40:32.552Z"
         },
         {
           "slotKey": "2026-12-16_19:00",
@@ -217,7 +193,7 @@
           "youtubeUrl": null,
           "errorMessage": "Missing Shloka 4 image in IMAGES/BalaKanda/Sarga 1. Stopped before TTS so zero quota is wasted and no empty video is created.",
           "notifiedFailure": true,
-          "updatedAt": "2026-12-16T18:21:52.545Z"
+          "updatedAt": "2026-12-16T18:40:32.551Z"
         },
         {
           "slotKey": "2026-12-11_09:00",
@@ -229,7 +205,31 @@
           "youtubeUrl": null,
           "errorMessage": "The user has exceeded the number of videos they may upload.",
           "notifiedFailure": true,
-          "updatedAt": "2026-12-16T18:21:52.545Z"
+          "updatedAt": "2026-12-16T18:40:32.551Z"
+        },
+        {
+          "slotKey": "2026-12-12_09:00",
+          "slotDate": "2026-12-12",
+          "slotTime": "09:00",
+          "status": "failed",
+          "verseRef": null,
+          "baseName": null,
+          "youtubeUrl": null,
+          "errorMessage": "Stage 3 YouTube upload failed: fetch failed",
+          "notifiedFailure": true,
+          "updatedAt": "2026-12-16T18:40:32.551Z"
+        },
+        {
+          "slotKey": "2026-12-17_09:00",
+          "slotDate": "2026-12-17",
+          "slotTime": "09:00",
+          "status": "scheduled",
+          "verseRef": "1.1.5",
+          "baseName": "BalaKanda_Sarga_01_Shloka_05",
+          "youtubeUrl": "https://www.youtube.com/watch?v=4OnSfY6UHZ4",
+          "errorMessage": null,
+          "notifiedFailure": false,
+          "updatedAt": "2026-12-16T18:40:32.550Z"
         }
       ],
       "isSlotExecuting": false
@@ -1102,13 +1102,65 @@
     }
   },
   "youtubeSettings": {
+    "id": 1,
+    "channelId": "UCemWl2GqCmdZpObpDK-Lc9A",
+    "channelTitle": "Telugu Kathala Koyila",
+    "defaultPlaylistId": "PLWcBP3-vVjZc",
+    "defaultPlaylistTitle": "Bala Kanda Telugu",
+    "schedulingMode": "automatic",
+    "dailyTime": "06:00",
+    "frequencyDays": 1,
+    "timezone": "Asia/Kolkata",
+    "language": "Telugu",
+    "contentSeries": "Valmiki Ramayanam",
+    "madeForKids": false,
+    "sourceBaseUrl": "https://heritage.iitk.ac.in/VRAM/1.1.6",
     "kandaNumber": 1,
+    "titleTemplate": "Bala Kanda {Sarga X Shloka Y} Valmiki Ramayanam in Telugu | Explanation #story #fyp #ramayan #trend",
+    "descriptionTemplate": "🙏 శ్రీమద్వాల్మీకి రామాయణం | బాలకాండ | {Sarga}.{Shloka}\n\n📖 మూల శ్లోకం:\n\n{SanskritShloka}\n\nతెలుగు భావం:\n\n{TeluguMeaning}\n\n{TeluguExplanation}\n\n📚 మూలం: IIT Kanpur Heritage – Valmiki Ramayana {SourceUrl}\n\n━━━━━━━━━━━━━━\n\nమన ఛానల్ గురించి\n\nశ్రీమద్వాల్మీకి రామాయణాన్ని మూల సంస్కృత శ్లోకాల ఆధారంగా తెలుగులో అధ్యయనం చేద్దాం.\n\nప్రతి శ్లోకానికి పదచ్ఛేదం, పదార్థం, తాత్పర్యం, అంతరార్థం తెలుసుకుందాం.\n\n🙏 జై శ్రీరామ్!\n\n#ValmikiRamayanam #BalaKanda #RamayanamTelugu #SanskritShlokas #SriRama",
+    "defaultTags": [
+      "Valmiki Ramayana",
+      "Ramayanam Telugu",
+      "Ramayana Full Story",
+      "Original Ramayana",
+      "Real Ramayana Story",
+      "Sanatana Dharma",
+      "Sanatan Dharma",
+      "Hindu Dharma",
+      "Hindu Mythology",
+      "Indian Epics",
+      "Ramayana Stories",
+      "Telugu Stories",
+      "Mythological Stories",
+      "Spiritual Motivation",
+      "Life Lessons",
+      "Moral Stories",
+      "Dharma",
+      "Bhakti",
+      "Devotional",
+      "Sri Rama",
+      "Jai Shri Ram",
+      "Ramayana Facts",
+      "Ramayana Explained",
+      "Trending",
+      "Telugu Devotional",
+      "Sanskrit Shlokas",
+      "Ramayana History",
+      "story"
+    ],
+    "numberingMode": "automatic",
     "nextSarga": 1,
     "nextShloka": 6,
-    "defaultPlaylistId": "PLWcBP3-vVjZc",
+    "operatingMode": "full_automation",
+    "requirePublishApproval": false,
+    "autoScanCompletedDrive": true,
+    "publishedFolderId": "",
+    "publishedFolderName": "",
+    "updatedAt": "2026-12-16T18:40:33.060Z",
     "playlists": []
   },
   "youtubeVideos": [],
+  "youtubeLogs": [],
   "jobs": [],
   "studioConfig": {
     "driveFolders": {
@@ -1267,6 +1319,6 @@
       "outputNamingConvention": "{srtName}.mp4",
       "autoPollIntervalSec": 30
     },
-    "lastSavedAt": "2026-12-16T18:21:52.542Z"
+    "lastSavedAt": "2026-12-16T18:40:32.547Z"
   }
 }
