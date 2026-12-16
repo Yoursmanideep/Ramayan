@@ -1,6 +1,12 @@
+import os from 'node:os';
+import path from 'node:path';
+import fs from 'node:fs/promises';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { validateInputFileSet } from './inputValidator';
+import { applyCloudControlOverrides, buildCloudLiveStatusSnapshot } from '../../server/cloudStateSync';
+import { getAppSecret, setAppSecret } from '../../server/db';
+import { getSettings as getYouTubeSettings, updateSettings as updateYouTubeSettings } from '../../server/youtubeStudio/db';
 import { matchShlokaImageFile, parseKandaSargaShlokaFromNames } from '../../server/imageLibraryManager';
 import {
   getCandidateModels,
@@ -96,4 +102,55 @@ test('modelManager exposes all 4 Free-Tier TTS models (40 RPD) and short error s
     '{"error":{"code":400,"message":"Speech metadata is not supported for this model.","status":"INVALID_ARGUMENT"}}'
   );
   assert.equal(argErr.shortMessage, 'Speech metadata is not supported for this model.');
+});
+
+test('buildCloudLiveStatusSnapshot excludes secrets and applyCloudControlOverrides respects monotonic updatedAt', async () => {
+  const snapshot = buildCloudLiveStatusSnapshot();
+  const serialized = JSON.stringify(snapshot);
+  assert.equal(snapshot.source, 'github-actions');
+  assert.ok(snapshot.overview && typeof snapshot.overview === 'object');
+  assert.ok(!serialized.includes('1//0'), 'Snapshot must never leak OAuth refresh tokens');
+  assert.ok(!serialized.includes('AIza'), 'Snapshot must never leak Gemini API keys');
+
+  const prevLastApplied = getAppSecret('CLOUD_CONTROL_LAST_APPLIED_AT') || '';
+  const prevYt = getYouTubeSettings();
+  const tmpFile = path.join(os.tmpdir(), `ramayana-override-test-${Date.now()}.json`);
+  try {
+    const t1 = '2099-01-01T00:00:00.000Z';
+    const tOlder = '2098-12-31T23:59:59.000Z';
+    await fs.writeFile(
+      tmpFile,
+      JSON.stringify({
+        updatedAt: t1,
+        youtubePointer: { kandaNumber: 2, nextSarga: 9, nextShloka: 15 },
+      }),
+      'utf8'
+    );
+    const res1 = await applyCloudControlOverrides(tmpFile);
+    assert.equal(res1.applied, true);
+    assert.equal(getYouTubeSettings().kandaNumber, 2);
+    assert.equal(getYouTubeSettings().nextSarga, 9);
+    assert.equal(getYouTubeSettings().nextShloka, 15);
+
+    // Older override must NOT overwrite newer pointer
+    await fs.writeFile(
+      tmpFile,
+      JSON.stringify({
+        updatedAt: tOlder,
+        youtubePointer: { kandaNumber: 1, nextSarga: 1, nextShloka: 1 },
+      }),
+      'utf8'
+    );
+    const res2 = await applyCloudControlOverrides(tmpFile);
+    assert.equal(res2.applied, false);
+    assert.equal(getYouTubeSettings().kandaNumber, 2);
+  } finally {
+    await fs.rm(tmpFile, { force: true }).catch(() => {});
+    updateYouTubeSettings({
+      kandaNumber: prevYt.kandaNumber,
+      nextSarga: prevYt.nextSarga,
+      nextShloka: prevYt.nextShloka,
+    });
+    setAppSecret('CLOUD_CONTROL_LAST_APPLIED_AT', prevLastApplied);
+  }
 });
