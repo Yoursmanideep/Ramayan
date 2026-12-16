@@ -1055,13 +1055,13 @@ export function DashboardPage({
             })}
           </div>
 
-          {autopilot?.batch && autopilot.batch.completedItems.length > 0 && (
+          {autopilot?.batch && (autopilot.batch.completedItems?.length || 0) > 0 && (
             <div className="border-t border-[#1F1F2E] pt-2.5 space-y-1.5">
               <div className="text-[11px] font-medium text-purple-300">
-                Scheduled Batch Queue ({autopilot.batch.completedItems.length} prepared)
+                Scheduled Batch Queue ({autopilot.batch.completedItems?.length || 0} prepared)
               </div>
               <div className="flex flex-wrap gap-1.5">
-                {autopilot.batch.completedItems.map((item) => (
+                {(autopilot.batch.completedItems || []).map((item) => (
                   <div
                     key={`${item.ref}-${item.baseName}`}
                     className="inline-flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-950/20 px-2.5 py-1 text-[11px] text-[#E2E2F0]"
@@ -1362,9 +1362,9 @@ export function DashboardPage({
             </p>
           )}
 
-          {monitor && monitor.discoveredProjects.length > 0 ? (
+          {monitor && (monitor.discoveredProjects?.length || 0) > 0 ? (
             <div className="space-y-1.5 max-h-40 overflow-y-auto">
-              {monitor.discoveredProjects.map((proj) => (
+              {(monitor.discoveredProjects || []).map((proj) => (
                 <div
                   key={proj.folderId}
                   className="flex items-center justify-between gap-3 rounded-lg border border-[#1F1F2E] bg-[#050507] px-3 py-2 text-xs"
@@ -1456,9 +1456,9 @@ export function DashboardPage({
             </p>
           )}
 
-          {youtube && youtube.recentVideos.length > 0 ? (
+          {youtube && (youtube.recentVideos?.length || 0) > 0 ? (
             <div className="space-y-2 max-h-48 overflow-y-auto">
-              {youtube.recentVideos.map((vid) => (
+              {(youtube.recentVideos || []).map((vid) => (
                 <div
                   key={vid.id}
                   className="flex items-center justify-between gap-3 rounded-lg border border-[#1F1F2E] bg-[#050507] px-3 py-2 text-xs"
