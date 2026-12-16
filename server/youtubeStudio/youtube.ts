@@ -611,20 +611,36 @@ export async function uploadVideoToYouTubeResumable(
       approvedForPublish: item.approvedForPublish,
     });
 
-    // Step 1: Initiate YouTube Resumable Upload session
-    const initRes = await fetch(
-      'https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status',
-      {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          'Content-Type': 'application/json; charset=UTF-8',
-          'X-Upload-Content-Length': String(totalBytes),
-          'X-Upload-Content-Type': item.mimeType || 'video/mp4',
-        },
-        body: JSON.stringify(resource),
+    // Step 1: Initiate YouTube Resumable Upload session (retry transient network errors only, never 4xx)
+    let initRes: Response | null = null;
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        initRes = await fetch(
+          'https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status',
+          {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${accessToken}`,
+              'Content-Type': 'application/json; charset=UTF-8',
+              'X-Upload-Content-Length': String(totalBytes),
+              'X-Upload-Content-Type': item.mimeType || 'video/mp4',
+            },
+            body: JSON.stringify(resource),
+          }
+        );
+        if (initRes.status >= 500 && initRes.status < 600 && attempt < 3) {
+          await new Promise((r) => setTimeout(r, 1500 * attempt));
+          continue;
+        }
+        break;
+      } catch (netErr) {
+        if (attempt === 3) throw netErr;
+        await new Promise((r) => setTimeout(r, 1500 * attempt));
       }
-    );
+    }
+    if (!initRes) {
+      throw new Error('YouTube resumable upload initialization received no response.');
+    }
 
     if (!initRes.ok) {
       const errText = await initRes.text();
@@ -639,8 +655,8 @@ export async function uploadVideoToYouTubeResumable(
       throw new Error('YouTube did not return a resumable upload session Location header.');
     }
 
-    // Step 2: Upload in 2 MB chunks (multiple of 256 KB per YouTube specification)
-    const chunkSize = 2 * 1024 * 1024;
+    // Step 2: Upload in 8 MB chunks with automatic per-chunk network retry + resumable offset check
+    const chunkSize = 8 * 1024 * 1024;
     const fd = fs.openSync(localUploadPath, 'r');
 
     try {
@@ -651,15 +667,53 @@ export async function uploadVideoToYouTubeResumable(
         const buffer = Buffer.alloc(length);
         fs.readSync(fd, buffer, 0, length, offset);
 
-        const putRes = await fetch(uploadSessionUrl, {
-          method: 'PUT',
-          headers: {
-            'Content-Length': String(length),
-            'Content-Range': `bytes ${offset}-${end - 1}/${totalBytes}`,
-            'Content-Type': item.mimeType || 'video/mp4',
-          },
-          body: buffer,
-        });
+        let putRes: Response | null = null;
+        for (let chunkAttempt = 1; chunkAttempt <= 5; chunkAttempt++) {
+          try {
+            putRes = await fetch(uploadSessionUrl, {
+              method: 'PUT',
+              headers: {
+                'Content-Length': String(length),
+                'Content-Range': `bytes ${offset}-${end - 1}/${totalBytes}`,
+                'Content-Type': item.mimeType || 'video/mp4',
+              },
+              body: buffer,
+            });
+            if (putRes.status >= 500 && putRes.status < 600 && chunkAttempt < 5) {
+              await new Promise((r) => setTimeout(r, 2000 * chunkAttempt));
+              continue;
+            }
+            break;
+          } catch (chunkNetErr) {
+            // Query YouTube for how many bytes already landed before retrying
+            try {
+              const probeRes = await fetch(uploadSessionUrl, {
+                method: 'PUT',
+                headers: {
+                  'Content-Length': '0',
+                  'Content-Range': `bytes */${totalBytes}`,
+                },
+              });
+              if (probeRes.status === 308) {
+                const rHdr = probeRes.headers.get('range');
+                const m = rHdr?.match(/bytes=0-(\d+)/);
+                if (m) {
+                  offset = Number(m[1]) + 1;
+                }
+              } else if (probeRes.status === 200 || probeRes.status === 201) {
+                putRes = probeRes;
+                break;
+              }
+            } catch {
+              // Ignore probe failure and retry backoff
+            }
+            if (chunkAttempt === 5) throw chunkNetErr;
+            await new Promise((r) => setTimeout(r, 2000 * chunkAttempt));
+          }
+        }
+        if (!putRes) {
+          throw new Error('YouTube chunk PUT received no response.');
+        }
 
         if (putRes.status === 308) {
           // Resume Incomplete — check Range header if YouTube received partial bytes

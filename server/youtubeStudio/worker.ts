@@ -747,8 +747,13 @@ export async function archiveDriveCompletedMp4(item: VideoQueueItem): Promise<vo
     }
 
     if (targetArchiveId) {
-      // A. Move MP4 from COMPLETED/ into ARCHIVED/<Episode>/
-      await moveDriveItemToFolder(driveToken, item.driveFileId, targetArchiveId, completedId);
+      // A. Move MP4 from COMPLETED/ into ARCHIVED/<Episode>/ (only if not already inside targetArchiveId)
+      const archExistingFiles = await listDriveFolderChildren(driveToken, targetArchiveId).catch(() => []);
+      if (!archExistingFiles.some((f) => f.id === item.driveFileId)) {
+        const compFiles = completedId ? await listDriveFolderChildren(driveToken, completedId).catch(() => []) : [];
+        const removeFrom = compFiles.some((f) => f.id === item.driveFileId) ? completedId : undefined;
+        await moveDriveItemToFolder(driveToken, item.driveFileId, targetArchiveId, removeFrom);
+      }
 
       // B. Move any leftover INCOMING/<Episode>/ files (WAV + SRT + optional image) into the SAME archive folder
       if (incomingId) {
