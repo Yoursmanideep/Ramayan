@@ -12,6 +12,13 @@ export interface GitHubWorkflowRunSummary {
   updated_at: string;
 }
 
+export interface GitHubWorkflowStepSummary {
+  name: string;
+  status: string;
+  conclusion: string | null;
+  number: number;
+}
+
 export interface CloudControlOverridesPayload {
   updatedAt?: string;
   youtubePointer?: {
@@ -23,6 +30,19 @@ export interface CloudControlOverridesPayload {
   scheduler?: Record<string, unknown>;
   aiPreferences?: Record<string, unknown>;
   notifierSettings?: Record<string, unknown>;
+  studioConfig?: Partial<StudioConfig>;
+  pendingRun?: {
+    nonce: string;
+    mode: 'slot' | 'single' | 'batch';
+    kanda?: number;
+    sarga?: number;
+    shloka?: number;
+    url?: string;
+    voiceName?: string;
+    durationMinutes?: number;
+    publishImmediately?: boolean;
+    requestedAt: string;
+  };
 }
 
 export interface CloudBridgeUiState {
@@ -37,6 +57,7 @@ export interface CloudBridgeUiState {
   workflowState: string | null; // 'active' | 'disabled_manually' | ...
   latestRun: GitHubWorkflowRunSummary | null;
   recentRuns: GitHubWorkflowRunSummary[];
+  liveJobSteps: GitHubWorkflowStepSummary[];
   hasPendingOverrides: boolean;
   actionBanner: string | null;
 }
@@ -46,6 +67,7 @@ const LS_REPO_KEY = 'ramayana_gh_repo';
 const LS_BRANCH_KEY = 'ramayana_gh_branch';
 const DEFAULT_REPO = 'Yoursmanideep/Ramayan';
 const DEFAULT_BRANCH = 'main';
+const TELEMETRY_BRANCH = 'live-telemetry';
 const WORKFLOW_FILE = 'cloud_autopilot.yml';
 
 let installed = false;
@@ -69,6 +91,7 @@ const bridgeState: CloudBridgeUiState = {
   workflowState: null,
   latestRun: null,
   recentRuns: [],
+  liveJobSteps: [],
   hasPendingOverrides: false,
   actionBanner: null,
 };
@@ -508,9 +531,15 @@ function getEffectiveSnapshot(): Record<string, any> {
   const activeRun = bridgeState.latestRun;
   if (activeRun && (activeRun.status === 'in_progress' || activeRun.status === 'queued')) {
     base.overview.scheduler.isSlotExecuting = true;
-    base.overview.autopilot.running = true;
-    base.overview.autopilot.phase = activeRun.status === 'queued' ? 'extracting' : 'rendering';
-    base.overview.autopilot.currentStep = `GitHub Actions Run #${activeRun.run_number} (${activeRun.status}) — live on Ubuntu runner`;
+    const liveStepReady =
+      Boolean(base.overview?.autopilot?.running) && Number(base.overview?.autopilot?.stepNumber || 0) >= 1;
+    if (!liveStepReady) {
+      base.overview.autopilot.running = true;
+      base.overview.autopilot.phase = activeRun.status === 'queued' ? 'extracting' : 'scripting';
+      base.overview.autopilot.stepNumber = Math.max(1, Number(base.overview.autopilot.stepNumber || 0));
+      base.overview.autopilot.message = `GitHub Actions Run #${activeRun.run_number} (${activeRun.status}) — live on Ubuntu runner`;
+      base.overview.autopilot.detail = 'Waiting for step telemetry stream...';
+    }
   }
 
   return base;
@@ -526,7 +555,10 @@ export async function refreshCloudTelemetry(force = false): Promise<void> {
     notifyListeners();
     return;
   }
-  if (!force && cachedSnapshot && Date.now() - cachedAtMs < 12_000) {
+  const isActiveRun =
+    bridgeState.latestRun?.status === 'in_progress' || bridgeState.latestRun?.status === 'queued';
+  const ttlMs = isActiveRun ? 4_000 : 12_000;
+  if (!force && cachedSnapshot && Date.now() - cachedAtMs < ttlMs) {
     return;
   }
   if (inflightRefresh && !force) {
@@ -537,23 +569,38 @@ export async function refreshCloudTelemetry(force = false): Promise<void> {
     bridgeState.syncing = true;
     notifyListeners();
     try {
-      const [snapRes, ovrRes, wfRes, runsRes] = await Promise.all([
+      const [snapMainRes, snapLiveRes, ovrRes, wfRes, runsRes] = await Promise.all([
         ghApi(`/repos/${repo}/contents/cloud/live_status.json?ref=${encodeURIComponent(branch)}`),
+        ghApi(`/repos/${repo}/contents/cloud/live_status.json?ref=${TELEMETRY_BRANCH}`).catch(() => null),
         ghApi(`/repos/${repo}/contents/cloud/control_overrides.json?ref=${encodeURIComponent(branch)}`).catch(() => null),
         ghApi(`/repos/${repo}/actions/workflows/${WORKFLOW_FILE}`),
         ghApi(`/repos/${repo}/actions/workflows/${WORKFLOW_FILE}/runs?per_page=5`),
       ]);
 
-      if (snapRes.status === 401 || snapRes.status === 403) {
+      if (snapMainRes.status === 401 || snapMainRes.status === 403) {
         throw new Error('GitHub token rejected (401/403). Check Contents & Actions Read/Write permissions.');
       }
-      if (snapRes.ok) {
-        const snapBody = (await snapRes.json()) as { content?: string };
+      let mainSnap: Record<string, any> | null = null;
+      let liveSnap: Record<string, any> | null = null;
+      if (snapMainRes.ok) {
+        const snapBody = (await snapMainRes.json()) as { content?: string };
         if (snapBody.content) {
-          cachedSnapshot = JSON.parse(decodeBase64Utf8(snapBody.content));
-          bridgeState.snapshotGeneratedAt = cachedSnapshot?.generatedAt || null;
+          mainSnap = JSON.parse(decodeBase64Utf8(snapBody.content));
         }
-      } else if (snapRes.status === 404) {
+      }
+      if (snapLiveRes && snapLiveRes.ok) {
+        const liveBody = (await snapLiveRes.json()) as { content?: string };
+        if (liveBody.content) {
+          liveSnap = JSON.parse(decodeBase64Utf8(liveBody.content));
+        }
+      }
+      const mainTs = Date.parse(String(mainSnap?.generatedAt || '')) || 0;
+      const liveTs = Date.parse(String(liveSnap?.generatedAt || '')) || 0;
+      const chosenSnap = liveTs > mainTs ? liveSnap : (mainSnap || liveSnap);
+      if (chosenSnap) {
+        cachedSnapshot = chosenSnap;
+        bridgeState.snapshotGeneratedAt = chosenSnap.generatedAt || null;
+      } else if (snapMainRes.status === 404) {
         bridgeState.snapshotGeneratedAt = null;
       }
 
@@ -575,6 +622,23 @@ export async function refreshCloudTelemetry(force = false): Promise<void> {
         const runs = Array.isArray(runsBody.workflow_runs) ? runsBody.workflow_runs : [];
         bridgeState.recentRuns = runs;
         bridgeState.latestRun = runs[0] || null;
+      }
+
+      if (
+        bridgeState.latestRun &&
+        (bridgeState.latestRun.status === 'in_progress' || bridgeState.latestRun.status === 'queued')
+      ) {
+        const jobsRes = await ghApi(
+          `/repos/${repo}/actions/runs/${bridgeState.latestRun.id}/jobs`
+        ).catch(() => null);
+        if (jobsRes?.ok) {
+          const jobsData = (await jobsRes.json()) as {
+            jobs?: Array<{ steps?: GitHubWorkflowStepSummary[] }>;
+          };
+          bridgeState.liveJobSteps = jobsData.jobs?.[0]?.steps || [];
+        }
+      } else {
+        bridgeState.liveJobSteps = [];
       }
 
       cachedAtMs = Date.now();
@@ -662,13 +726,23 @@ async function writeControlOverrides(
 
 export async function dispatchCloudWorkflow(
   action: 'serverless' | 'health' | 'sync-only' = 'serverless',
-  slot: 'auto' | '09:00' | '15:00' | '19:00' = 'auto'
+  slot: 'auto' | '09:00' | '15:00' | '19:00' = 'auto',
+  mode: 'slot' | 'single' | 'batch' = 'slot',
+  publishImmediately = false
 ): Promise<void> {
   const { repo, branch } = getCredentials();
   const res = await ghApi(`/repos/${repo}/actions/workflows/${WORKFLOW_FILE}/dispatches`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ref: branch, inputs: { slot, action } }),
+    body: JSON.stringify({
+      ref: branch,
+      inputs: {
+        slot,
+        action,
+        mode,
+        publish_immediately: publishImmediately ? 'true' : 'false',
+      },
+    }),
   });
   if (!res.ok) {
     const txt = await res.text().catch(() => '');
@@ -677,11 +751,70 @@ export async function dispatchCloudWorkflow(
   bridgeState.actionBanner =
     action === 'sync-only'
       ? 'Cloud telemetry sync dispatched (~20s).'
-      : `Dispatched GitHub Actions (${action}, slot=${slot}). Live logs updating...`;
+      : `Dispatched GitHub Cloud (${mode}, ${publishImmediately ? 'Publish Now' : `slot=${slot}`}). Live progress streaming...`;
   notifyListeners();
   window.setTimeout(() => {
     void refreshCloudTelemetry(true);
-  }, 3000);
+  }, 2500);
+}
+
+async function writePendingImageToTelemetryBranch(payload: {
+  kanda: number;
+  sarga: number;
+  shloka: number;
+  imageDataUrl: string;
+  imageMimeType?: string;
+}): Promise<void> {
+  const { repo, branch } = getCredentials();
+  // Ensure `live-telemetry` branch exists cleanly
+  const checkBranch = await ghApi(`/repos/${repo}/git/ref/heads/${TELEMETRY_BRANCH}`);
+  if (!checkBranch.ok) {
+    const mainRefRes = await ghApi(`/repos/${repo}/git/ref/heads/${encodeURIComponent(branch)}`);
+    if (mainRefRes.ok) {
+      const mainRef = (await mainRefRes.json()) as { object?: { sha?: string } };
+      if (mainRef.object?.sha) {
+        await ghApi(`/repos/${repo}/git/refs`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ref: `refs/heads/${TELEMETRY_BRANCH}`, sha: mainRef.object.sha }),
+        });
+      }
+    }
+  }
+
+  let existingSha: string | undefined;
+  const getRes = await ghApi(
+    `/repos/${repo}/contents/cloud/pending_image.json?ref=${TELEMETRY_BRANCH}`
+  );
+  if (getRes.ok) {
+    const meta = (await getRes.json()) as { sha?: string };
+    existingSha = meta.sha;
+  }
+
+  const contentPayload = {
+    nonce: `img_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+    kanda: payload.kanda,
+    sarga: payload.sarga,
+    shloka: payload.shloka,
+    imageDataUrl: payload.imageDataUrl,
+    imageMimeType: payload.imageMimeType,
+    uploadedAt: new Date().toISOString(),
+  };
+
+  const putRes = await ghApi(`/repos/${repo}/contents/cloud/pending_image.json`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      message: `chore(cloud-ui): stage image for ${payload.kanda}.${payload.sarga}.${payload.shloka} [skip ci]`,
+      content: encodeBase64Utf8(JSON.stringify(contentPayload)),
+      branch: TELEMETRY_BRANCH,
+      ...(existingSha ? { sha: existingSha } : {}),
+    }),
+  });
+  if (!putRes.ok) {
+    const txt = await putRes.text().catch(() => '');
+    throw new Error(`Image upload staging failed (${putRes.status}): ${txt.slice(0, 120)}`);
+  }
 }
 
 export async function setCloudWorkflowEnabled(enabled: boolean): Promise<void> {
@@ -859,6 +992,11 @@ async function handleVirtualApiRequest(
   try {
     if (pathname === '/api/autopilot/start' && method === 'POST') {
       const body = await readRequestJson(init);
+      const isBatch = body.continuousBatch === true;
+      const runMode: 'single' | 'batch' = isBatch ? 'batch' : 'single';
+      const pubNow = Boolean(body.publishImmediately);
+      const nonce = `run_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+
       await writeControlOverrides((cur) => ({
         ...cur,
         youtubePointer: {
@@ -872,17 +1010,40 @@ async function handleVirtualApiRequest(
           ...(body.voiceName ? { voiceName: body.voiceName } : {}),
           ...(body.durationMinutes ? { durationMinutes: Number(body.durationMinutes) } : {}),
         },
+        pendingRun: {
+          nonce,
+          mode: runMode,
+          ...(Number.isFinite(body.kanda) ? { kanda: Number(body.kanda) } : {}),
+          ...(Number.isFinite(body.sarga) ? { sarga: Number(body.sarga) } : {}),
+          ...(Number.isFinite(body.shloka) ? { shloka: Number(body.shloka) } : {}),
+          ...(body.url ? { url: String(body.url) } : {}),
+          ...(body.voiceName ? { voiceName: String(body.voiceName) } : {}),
+          ...(body.durationMinutes ? { durationMinutes: Number(body.durationMinutes) } : {}),
+          publishImmediately: pubNow,
+          requestedAt: new Date().toISOString(),
+        },
       }));
-      await dispatchCloudWorkflow('serverless', 'auto');
+      await dispatchCloudWorkflow('serverless', 'auto', runMode, pubNow);
       return jsonResponse({
         ...getEffectiveSnapshot().overview.autopilot,
         running: true,
-        currentStep: 'Dispatched GitHub Cloud runner — check Run link at top bar',
+        stepNumber: 1,
+        message: `Starting 1-Click Cloud ${isBatch ? 'Batch' : 'Publish'} for ${body.kanda || 1}.${body.sarga || 1}.${body.shloka || 1}...`,
+        detail: 'GitHub Actions Ubuntu + FFmpeg runner booting (~20s)',
       });
     }
 
     if (pathname === '/api/scheduler/run-next' && method === 'POST') {
-      await dispatchCloudWorkflow('serverless', 'auto');
+      const nonce = `slot_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      await writeControlOverrides((cur) => ({
+        ...cur,
+        pendingRun: {
+          nonce,
+          mode: 'slot',
+          requestedAt: new Date().toISOString(),
+        },
+      }));
+      await dispatchCloudWorkflow('serverless', 'auto', 'slot', false);
       return jsonResponse({
         ok: true,
         scheduler: getEffectiveSnapshot().overview.scheduler,
@@ -925,6 +1086,40 @@ async function handleVirtualApiRequest(
       return jsonResponse(getEffectiveSnapshot().youtubeSettings);
     }
 
+    if (
+      (pathname === '/api/config' && method === 'PUT') ||
+      ((pathname === '/api/config/save-defaults' || pathname === '/api/config/reset') && method === 'POST')
+    ) {
+      const body = await readRequestJson(init);
+      await writeControlOverrides((cur) => ({
+        ...cur,
+        studioConfig: body,
+      }));
+      return jsonResponse({ ...(snap.studioConfig || buildFallbackStudioConfig()), ...body });
+    }
+
+    if ((pathname === '/api/images/upload' || pathname === '/api/autopilot/upload-manual-image') && method === 'POST') {
+      const body = await readRequestJson(init);
+      const k = Number(body.kandaNumber || body.kanda || snap.youtubeSettings?.kandaNumber || 1);
+      const s = Number(body.sargaNumber || body.sarga || snap.youtubeSettings?.nextSarga || 1);
+      const sh = Number(body.shlokaNumber || body.shloka || snap.youtubeSettings?.nextShloka || 1);
+      await writePendingImageToTelemetryBranch({
+        kanda: k,
+        sarga: s,
+        shloka: sh,
+        imageDataUrl: String(body.imageDataUrl || ''),
+        imageMimeType: body.imageMimeType ? String(body.imageMimeType) : undefined,
+      });
+      await dispatchCloudWorkflow('sync-only', 'auto', 'slot', false);
+      bridgeState.actionBanner = `Uploaded Shloka ${k}.${s}.${sh} image & queued Google Drive sync (~25s).`;
+      notifyListeners();
+      return jsonResponse({
+        ok: true,
+        uploadedName: `s${sh}.png`,
+        folderPathLabel: `IMAGES/Kanda ${k}/Sarga ${s}`,
+      });
+    }
+
     if (pathname === '/api/models/preferences' && method === 'PUT') {
       const body = await readRequestJson(init);
       await writeControlOverrides((cur) => ({
@@ -944,11 +1139,20 @@ async function handleVirtualApiRequest(
     }
 
     if (
-      (pathname === '/api/monitor/scan' || pathname === '/api/cloud/backup-now') &&
+      (pathname === '/api/monitor/scan' ||
+        pathname === '/api/cloud/backup-now' ||
+        pathname === '/api/images/sync-folders' ||
+        pathname === '/api/youtube/scan-drive-completed' ||
+        pathname === '/api/youtube/playlists/sync' ||
+        pathname === '/api/models/refresh') &&
       method === 'POST'
     ) {
-      await dispatchCloudWorkflow('sync-only', 'auto');
-      return jsonResponse({ ok: true });
+      await dispatchCloudWorkflow('sync-only', 'auto', 'slot', false);
+      return jsonResponse(
+        pathname === '/api/models/refresh'
+          ? { ...(snap.modelsStatus || {}), ok: true }
+          : { ok: true, playlists: snap.youtubeSettings?.playlists || [] }
+      );
     }
   } catch (err) {
     return jsonResponse(
