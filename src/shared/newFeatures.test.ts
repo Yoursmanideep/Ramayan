@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { validateInputFileSet } from './inputValidator';
 import { applyCloudControlOverrides, buildCloudLiveStatusSnapshot } from '../../server/cloudStateSync';
 import { buildYouTubeUploadResource } from '../lib/ramayanam';
-import { getAppSecret, setAppSecret } from '../../server/db';
+import { getAppSecret, getStudioConfig, saveStudioConfig, setAppSecret } from '../../server/db';
 import { getSettings as getYouTubeSettings, updateSettings as updateYouTubeSettings } from '../../server/youtubeStudio/db';
 import { matchShlokaImageFile, parseKandaSargaShlokaFromNames } from '../../server/imageLibraryManager';
 import {
@@ -110,11 +110,15 @@ test('buildCloudLiveStatusSnapshot excludes secrets and applyCloudControlOverrid
   const serialized = JSON.stringify(snapshot);
   assert.equal(snapshot.source, 'github-actions');
   assert.ok(snapshot.overview && typeof snapshot.overview === 'object');
+  assert.ok(typeof snapshot.youtubeSettings.sourceBaseUrl === 'string' && snapshot.youtubeSettings.sourceBaseUrl.length > 0);
+  assert.ok(typeof snapshot.youtubeSettings.titleTemplate === 'string' && snapshot.youtubeSettings.titleTemplate.length > 0);
+  assert.ok(Array.isArray(snapshot.youtubeSettings.defaultTags));
   assert.ok(!serialized.includes('1//0'), 'Snapshot must never leak OAuth refresh tokens');
   assert.ok(!serialized.includes('AIza'), 'Snapshot must never leak Gemini API keys');
 
   const prevLastApplied = getAppSecret('CLOUD_CONTROL_LAST_APPLIED_AT') || '';
   const prevYt = getYouTubeSettings();
+  const prevCfg = getStudioConfig();
   const tmpFile = path.join(os.tmpdir(), `ramayana-override-test-${Date.now()}.json`);
   try {
     const t1 = '2099-01-01T00:00:00.000Z';
@@ -124,6 +128,7 @@ test('buildCloudLiveStatusSnapshot excludes secrets and applyCloudControlOverrid
       JSON.stringify({
         updatedAt: t1,
         youtubePointer: { kandaNumber: 2, nextSarga: 9, nextShloka: 15 },
+        studioConfig: { subtitleSettings: { ...prevCfg.subtitleSettings, fontSize: 72, zoom: 1.6 } },
       }),
       'utf8'
     );
@@ -132,6 +137,8 @@ test('buildCloudLiveStatusSnapshot excludes secrets and applyCloudControlOverrid
     assert.equal(getYouTubeSettings().kandaNumber, 2);
     assert.equal(getYouTubeSettings().nextSarga, 9);
     assert.equal(getYouTubeSettings().nextShloka, 15);
+    assert.equal(getStudioConfig().subtitleSettings.fontSize, 72);
+    assert.equal(getStudioConfig().subtitleSettings.zoom, 1.6);
 
     // Older override must NOT overwrite newer pointer
     await fs.writeFile(
@@ -147,6 +154,7 @@ test('buildCloudLiveStatusSnapshot excludes secrets and applyCloudControlOverrid
     assert.equal(getYouTubeSettings().kandaNumber, 2);
   } finally {
     await fs.rm(tmpFile, { force: true }).catch(() => {});
+    saveStudioConfig(prevCfg);
     updateYouTubeSettings({
       kandaNumber: prevYt.kandaNumber,
       nextSarga: prevYt.nextSarga,
