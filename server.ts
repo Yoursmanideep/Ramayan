@@ -1569,13 +1569,11 @@ async function startServer() {
     startDailyScheduler(runner);
     void autoStartTunnelIfEnabled(PORT);
 
-    // Periodically persist cloud state snapshot to Google Drive (_CLOUD_STATE/studio_state.json)
-    setInterval(() => {
-      void runner.driveAuth
-        .getAccessToken()
-        .then((tok) => (tok ? backupCloudStateToDrive(tok, true) : false))
-        .catch(() => {});
-    }, 5 * 60_000);
+    // Pull latest cloud state from Drive on local startup so local DB never overwrites newer GitHub Actions runs
+    void runner.driveAuth
+      .getAccessToken()
+      .then((tok) => (tok ? restoreCloudStateFromDrive(tok) : false))
+      .catch(() => {});
   });
 }
 
