@@ -455,43 +455,82 @@ export async function downloadDriveFileToDisk(
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
   const tmpPath = `${outPath}.part`;
 
-  const res = await fetchWithRetry(
-    `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media&supportsAllDrives=true`,
-    { headers: { Authorization: `Bearer ${accessToken}` } }
-  );
-  if (!res.ok || !res.body) {
-    throw new Error(`Google Drive download failed (${res.status}) for file ${fileId}`);
-  }
-
-  const fileStream = fs.createWriteStream(tmpPath);
-  const reader = res.body.getReader();
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      if (value) {
-        await new Promise<void>((resolve, reject) => {
-          fileStream.write(value, (err) => (err ? reject(err) : resolve()));
-        });
+  let lastErr: unknown = null;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const controller = new AbortController();
+    let res: Response;
+    try {
+      res = await fetchWithRetry(
+        `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media&supportsAllDrives=true`,
+        {
+          headers: { Authorization: `Bearer ${accessToken}` },
+          signal: controller.signal,
+        }
+      );
+    } catch (err) {
+      lastErr = err;
+      if (attempt < 3) {
+        await new Promise((r) => setTimeout(r, 1500 * attempt));
+        continue;
       }
+      throw err;
     }
-    await new Promise<void>((resolve, reject) => {
-      fileStream.end((err?: Error | null) => (err ? reject(err) : resolve()));
-    });
-  } catch (err) {
-    fileStream.destroy();
-    fs.rmSync(tmpPath, { force: true });
-    throw err;
+
+    if (!res.ok || !res.body) {
+      const err = new Error(`Google Drive download failed (${res.status}) for file ${fileId}`);
+      if (res.status >= 500 && attempt < 3) {
+        lastErr = err;
+        await new Promise((r) => setTimeout(r, 1500 * attempt));
+        continue;
+      }
+      throw err;
+    }
+
+    const fileStream = fs.createWriteStream(tmpPath);
+    const reader = res.body.getReader();
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const resetTimer = () => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => controller.abort(new Error('Drive download stream stalled (60s idle timeout).')), 60_000);
+    };
+
+    try {
+      resetTimer();
+      while (true) {
+        const { done, value } = await reader.read();
+        resetTimer();
+        if (done) break;
+        if (value) {
+          await new Promise<void>((resolve, reject) => {
+            fileStream.write(value, (err) => (err ? reject(err) : resolve()));
+          });
+        }
+      }
+      if (timer) clearTimeout(timer);
+      await new Promise<void>((resolve, reject) => {
+        fileStream.end((err?: Error | null) => (err ? reject(err) : resolve()));
+      });
+      const stat = fs.statSync(tmpPath);
+      if (stat.size <= 0) {
+        fs.rmSync(tmpPath, { force: true });
+        throw new Error(`Downloaded file ${path.basename(outPath)} is empty (0 bytes).`);
+      }
+      fs.renameSync(tmpPath, outPath);
+      return stat.size;
+    } catch (err) {
+      if (timer) clearTimeout(timer);
+      fileStream.destroy();
+      fs.rmSync(tmpPath, { force: true });
+      lastErr = err;
+      if (attempt < 3) {
+        await new Promise((r) => setTimeout(r, 1500 * attempt));
+        continue;
+      }
+      throw err;
+    }
   }
 
-  const stat = fs.statSync(tmpPath);
-  if (stat.size <= 0) {
-    fs.rmSync(tmpPath, { force: true });
-    throw new Error(`Downloaded file ${path.basename(outPath)} is empty (0 bytes).`);
-  }
-
-  fs.renameSync(tmpPath, outPath);
-  return stat.size;
+  throw lastErr instanceof Error ? lastErr : new Error('Google Drive download failed.');
 }
 
 type PathLike = string;
