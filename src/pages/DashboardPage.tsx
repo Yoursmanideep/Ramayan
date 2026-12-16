@@ -205,7 +205,13 @@ export function DashboardPage({
   const [shlokaInput, setShlokaInput] = useState<number>(1);
   const [numberingMode, setNumberingMode] = useState<'automatic' | 'manual'>('automatic');
   const [continuousBatch, setContinuousBatch] = useState<boolean>(true);
+  const [publishImmediately, setPublishImmediately] = useState<boolean>(false);
+  const numberingModeRef = useRef<'automatic' | 'manual'>('automatic');
+  const lastSyncedPointerRef = useRef<string>('');
   const pointerInitializedRef = useRef(false);
+  useEffect(() => {
+    numberingModeRef.current = numberingMode;
+  }, [numberingMode]);
   const [voiceName, setVoiceName] = useState<'Kore' | 'Charon' | 'Puck' | 'Fenrir' | 'Zephyr'>('Kore');
   const [durationMinutes, setDurationMinutes] = useState<3 | 5 | 8 | 10>(5);
   const [startingAutopilot, setStartingAutopilot] = useState(false);
@@ -263,17 +269,24 @@ export function DashboardPage({
       if (res.ok) {
         const data = (await res.json()) as UnifiedOverview;
         setOverview(data);
+        const hasRealTelemetry = Boolean(
+          data.youtube?.connected || data.youtube?.channelTitle || data.capacityForecast?.ttsTotalLimit
+        );
         if (data.autopilot.running) {
           setKandaInput(data.autopilot.kanda || 1);
           setSargaInput(data.autopilot.sarga || 1);
           setShlokaInput(data.autopilot.shloka || 1);
-        } else if (!pointerInitializedRef.current && data.youtube.nextSarga) {
-          pointerInitializedRef.current = true;
-          setKandaInput(data.youtube.kandaNumber || 1);
-          setSargaInput(data.youtube.nextSarga || 1);
-          setShlokaInput(data.youtube.nextShloka || 1);
+        } else if (hasRealTelemetry && data.youtube.nextSarga) {
+          const ptrKey = `${data.youtube.kandaNumber || 1}.${data.youtube.nextSarga || 1}.${data.youtube.nextShloka || 1}`;
+          if (!pointerInitializedRef.current || (numberingModeRef.current === 'automatic' && lastSyncedPointerRef.current !== ptrKey)) {
+            pointerInitializedRef.current = true;
+            lastSyncedPointerRef.current = ptrKey;
+            setKandaInput(data.youtube.kandaNumber || 1);
+            setSargaInput(data.youtube.nextSarga || 1);
+            setShlokaInput(data.youtube.nextShloka || 1);
+          }
         }
-        if (!slotsInitialized && data.scheduler?.settings) {
+        if (!slotsInitialized && hasRealTelemetry && data.scheduler?.settings) {
           setSlotsInitialized(true);
           const s = data.scheduler.settings.slotsIst || ['09:00', '15:00', '19:00'];
           setSlot1Draft(s[0] || '09:00');
@@ -343,6 +356,7 @@ export function DashboardPage({
           voiceName,
           durationMinutes,
           continuousBatch: runContinuous,
+          publishImmediately: !runContinuous && publishImmediately,
         }),
       });
       const data = (await res.json()) as AutopilotState & { error?: string };
@@ -945,8 +959,36 @@ export function DashboardPage({
                     className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-purple-500/40 bg-[#13131C] px-4 py-1.5 text-[11px] font-semibold text-purple-200 hover:border-purple-400 hover:text-white disabled:opacity-50 cursor-pointer"
                   >
                     <Zap className="h-3 w-3 text-purple-400" />
-                    <span>1-Click: Run Single Video Only</span>
+                    <span>
+                      {publishImmediately
+                        ? '1-Click: Publish This Video NOW'
+                        : '1-Click: Schedule Single Video'}
+                    </span>
                   </button>
+                  <div className="flex items-center justify-between gap-1 rounded-lg border border-[#242438] bg-[#07070C] p-0.5 text-[10px]">
+                    <button
+                      type="button"
+                      onClick={() => setPublishImmediately(false)}
+                      className={`flex-1 rounded px-2 py-1 font-medium transition-colors cursor-pointer ${
+                        !publishImmediately
+                          ? 'bg-purple-600/30 text-purple-100'
+                          : 'text-[#8F89AA] hover:text-white'
+                      }`}
+                    >
+                      Schedule Slot
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPublishImmediately(true)}
+                      className={`flex-1 rounded px-2 py-1 font-medium transition-colors cursor-pointer ${
+                        publishImmediately
+                          ? 'bg-emerald-600/30 text-emerald-200'
+                          : 'text-[#8F89AA] hover:text-white'
+                      }`}
+                    >
+                      Publish Now
+                    </button>
+                  </div>
                 </div>
               )}
             </div>
