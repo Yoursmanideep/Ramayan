@@ -514,6 +514,16 @@ export function buildCloudLiveStatusSnapshot(monitorStatus?: DriveMonitorStatus)
     ...notifierSettings,
     webhookUrl: notifierSettings.webhookUrl ? 'configured' : '',
   };
+  const rawAutopilot = getAutopilotStatus();
+  const effectiveAutopilot = rawAutopilot.running
+    ? rawAutopilot
+    : {
+        ...rawAutopilot,
+        kanda: ytSettings.kandaNumber || 1,
+        sarga: ytSettings.nextSarga || 1,
+        shloka: ytSettings.nextShloka || 1,
+        url: ytSettings.sourceBaseUrl || rawAutopilot.url,
+      };
 
   return {
     version: 1,
@@ -522,7 +532,7 @@ export function buildCloudLiveStatusSnapshot(monitorStatus?: DriveMonitorStatus)
     lastControlAppliedAt: getAppSecret('CLOUD_CONTROL_LAST_APPLIED_AT') || null,
     overview: {
       dashboard: getDashboardSummary(monitorStatus),
-      autopilot: getAutopilotStatus(),
+      autopilot: effectiveAutopilot,
       geminiConfigured,
       capacityForecast,
       scheduler,
