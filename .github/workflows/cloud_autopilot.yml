@@ -32,6 +32,20 @@ on:
           - serverless
           - health
           - sync-only
+      mode:
+        description: 'Run mode (slot = next 9AM/3PM/7PM slot; single = specific requested video; batch = continuous batch)'
+        required: false
+        default: 'slot'
+        type: choice
+        options:
+          - slot
+          - single
+          - batch
+      publish_immediately:
+        description: 'Publish publicly right away instead of scheduling for a future slot (single/batch)'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -81,6 +95,9 @@ jobs:
           REMOTE_PASSCODE: ${{ secrets.REMOTE_PASSCODE }}
           CLOUD_ACTION: ${{ github.event.inputs.action || 'serverless' }}
           SLOT_OVERRIDE: ${{ github.event.inputs.slot || 'auto' }}
+          RUN_MODE: ${{ github.event.inputs.mode || 'slot' }}
+          PUBLISH_IMMEDIATELY: ${{ github.event.inputs.publish_immediately || false }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PYTHON_BIN: python3
         run: |
           if [ -n "$CLOUD_STUDIO_URL" ] && [ "$CLOUD_ACTION" = "ping-hf" ]; then
