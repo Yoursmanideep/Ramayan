@@ -5,7 +5,12 @@ import path from 'path';
 import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
+  const outDir = process.env.VITE_OUT_DIR || 'dist';
   return {
+    base: process.env.VITE_BASE_PATH || '/',
+    build: {
+      outDir,
+    },
     plugins: [
       react(),
       tailwindcss(),
@@ -19,7 +24,7 @@ export default defineConfig(() => {
           if (error) {
             return;
           }
-          const distDir = path.resolve(__dirname, 'dist');
+          const distDir = path.resolve(__dirname, outDir);
           const srcAssets = path.resolve(__dirname, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
