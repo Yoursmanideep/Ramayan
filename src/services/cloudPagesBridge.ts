@@ -537,6 +537,9 @@ function getEffectiveSnapshot(): Record<string, any> {
       base.overview.autopilot.running = true;
       base.overview.autopilot.phase = activeRun.status === 'queued' ? 'extracting' : 'scripting';
       base.overview.autopilot.stepNumber = Math.max(1, Number(base.overview.autopilot.stepNumber || 0));
+      base.overview.autopilot.kanda = base.overview.youtube?.kandaNumber || base.overview.autopilot.kanda || 1;
+      base.overview.autopilot.sarga = base.overview.youtube?.nextSarga || base.overview.autopilot.sarga || 1;
+      base.overview.autopilot.shloka = base.overview.youtube?.nextShloka || base.overview.autopilot.shloka || 1;
       base.overview.autopilot.message = `GitHub Actions Run #${activeRun.run_number} (${activeRun.status}) — live on Ubuntu runner`;
       base.overview.autopilot.detail = 'Waiting for step telemetry stream...';
     }
