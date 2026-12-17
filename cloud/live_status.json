@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-17T08:42:54.678Z",
+  "generatedAt": "2026-12-17T08:42:55.815Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
@@ -55,16 +55,16 @@
     },
     "autopilot": {
       "running": true,
-      "phase": "generating_image",
-      "stepNumber": 4,
+      "phase": "pushing_drive",
+      "stepNumber": 5,
       "totalSteps": 7,
       "kanda": 1,
       "sarga": 1,
       "shloka": 7,
       "url": "https://heritage.iitk.ac.in/VRAM/1.1.7",
       "baseName": "BalaKanda_Sarga_01_Shloka_07",
-      "message": "Slot 7:00 PM · Step 4/7 Checking Drive IMAGES library for 1.1.7...",
-      "detail": "Looking for Shloka 7 image in IMAGES/<Kanda>/Sarga 1/",
+      "message": "Slot 7:00 PM · Step 5/7 Pushing WAV + SRT to INCOMING/BalaKanda_Sarga_01_Shloka_07/...",
+      "detail": "BalaKanda_Sarga_01_Shloka_07.wav · BalaKanda_Sarga_01_Shloka_07.srt",
       "validations": {
         "sourceVerified": true,
         "scriptVerified": true,
@@ -89,7 +89,7 @@
       "youtubeUrl": null,
       "error": null,
       "startedAt": "2026-12-17T08:38:17.558Z",
-      "updatedAt": "2026-12-17T08:42:53.699Z"
+      "updatedAt": "2026-12-17T08:42:55.213Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
