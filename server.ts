@@ -1561,19 +1561,27 @@ async function startServer() {
   await bootstrapCloudEnvironment(runner.driveAuth).catch(() => {});
   await runner.checkFfmpegAvailability();
 
+  // Pull latest cloud state from Drive before opening so local DB never stays stale behind GitHub Actions
+  await runner.driveAuth
+    .getAccessToken()
+    .then((tok) => (tok ? restoreCloudStateFromDrive(tok) : false))
+    .catch(() => false);
+
+  const localAutopilotEnabled = process.env.ENABLE_LOCAL_AUTOPILOT === 'true';
+
   app.listen(PORT, () => {
     console.log(`Ramayana Video Automation Studio listening on http://localhost:${PORT}`);
     void refreshDiscoveredModels(false);
-    void runner.start();
-    startYouTubeBackgroundWorker(runner.driveAuth);
-    startDailyScheduler(runner);
+    if (localAutopilotEnabled) {
+      void runner.start();
+      startYouTubeBackgroundWorker(runner.driveAuth);
+      startDailyScheduler(runner);
+    } else {
+      console.log(
+        '[Local Studio] Background 24/7 scheduler disabled by default so localhost does not race GitHub Actions Cloud (set ENABLE_LOCAL_AUTOPILOT=true to run locally).'
+      );
+    }
     void autoStartTunnelIfEnabled(PORT);
-
-    // Pull latest cloud state from Drive on local startup so local DB never overwrites newer GitHub Actions runs
-    void runner.driveAuth
-      .getAccessToken()
-      .then((tok) => (tok ? restoreCloudStateFromDrive(tok) : false))
-      .catch(() => {});
   });
 }
 
