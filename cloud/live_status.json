@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-17T08:42:59.919Z",
+  "generatedAt": "2026-12-17T08:43:00.993Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
@@ -54,8 +54,8 @@
       }
     },
     "autopilot": {
-      "running": true,
-      "phase": "waiting_manual_image",
+      "running": false,
+      "phase": "failed",
       "stepNumber": 5,
       "totalSteps": 7,
       "kanda": 1,
@@ -63,7 +63,7 @@
       "shloka": 7,
       "url": "https://heritage.iitk.ac.in/VRAM/1.1.7",
       "baseName": "BalaKanda_Sarga_01_Shloka_07",
-      "message": "Slot 7:00 PM · WAV + SRT in INCOMING/BalaKanda_Sarga_01_Shloka_07/ — upload Shloka 7 image to IMAGES/BalaKanda/Sarga 1!",
+      "message": "Scheduled slot 7:00 PM failed.",
       "detail": "Upload image right here (or drop shloka_7.png in IMAGES/BalaKanda/Sarga 1/) to auto-start FFmpeg & YouTube.",
       "validations": {
         "sourceVerified": true,
@@ -87,9 +87,9 @@
       "manualImageFolderUrl": "https://drive.google.com/drive/folders/1-n0xNbwB9Ma16fdj6JDanMJYLRvF8Tcs",
       "youtubeVideoId": null,
       "youtubeUrl": null,
-      "error": null,
+      "error": "Missing Shloka 7 image in IMAGES/BalaKanda/Sarga 1. WAV + SRT were saved to INCOMING/BalaKanda_Sarga_01_Shloka_07/; upload the image to complete rendering on the next run.",
       "startedAt": "2026-12-17T08:38:17.558Z",
-      "updatedAt": "2026-12-17T08:42:59.910Z"
+      "updatedAt": "2026-12-17T08:42:59.930Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
@@ -127,12 +127,12 @@
         "durationMinutes": 5
       },
       "istNowDate": "2026-12-17",
-      "istNowTime": "14:12",
+      "istNowTime": "14:13",
       "nextWakeSlot": {
         "slotDate": "2026-12-17",
         "slotTime": "19:00",
         "wakeTime": "18:00",
-        "minutesUntilWake": 228
+        "minutesUntilWake": 227
       },
       "todaySlots": [
         {
