@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-17T08:43:00.993Z",
+  "generatedAt": "2026-12-17T08:43:04.174Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
@@ -160,10 +160,10 @@
           "slotDate": "2026-12-17",
           "slotTime": "19:00",
           "wakeTime": "18:00",
-          "status": "running",
+          "status": "failed",
           "verseRef": null,
           "youtubeUrl": null,
-          "errorMessage": null
+          "errorMessage": "Missing Shloka 7 image in IMAGES/BalaKanda/Sarga 1. WAV + SRT were saved to INCOMING/BalaKanda_Sarga_01_Shloka_07/; upload the image to complete rendering on the next run."
         }
       ],
       "recentRuns": [
@@ -171,13 +171,13 @@
           "slotKey": "2026-12-17_19:00",
           "slotDate": "2026-12-17",
           "slotTime": "19:00",
-          "status": "running",
+          "status": "failed",
           "verseRef": null,
           "baseName": null,
           "youtubeUrl": null,
-          "errorMessage": null,
-          "notifiedFailure": false,
-          "updatedAt": "2026-12-17T08:38:17.555Z"
+          "errorMessage": "Missing Shloka 7 image in IMAGES/BalaKanda/Sarga 1. WAV + SRT were saved to INCOMING/BalaKanda_Sarga_01_Shloka_07/; upload the image to complete rendering on the next run.",
+          "notifiedFailure": true,
+          "updatedAt": "2026-12-17T08:43:02.265Z"
         },
         {
           "slotKey": "2026-12-10_15:00",
@@ -267,6 +267,16 @@
       "isSlotExecuting": false
     },
     "notifications": [
+      {
+        "id": "notif_098f153f-c",
+        "level": "error",
+        "title": "GitHub Autopilot Slot Failed (2026-12-17 19:00 IST)",
+        "message": "Missing Shloka 7 image in IMAGES/BalaKanda/Sarga 1. WAV + SRT were saved to INCOMING/BalaKanda_Sarga_01_Shloka_07/; upload the image to complete rendering on the next run. — Fix in Drive/Studio and re-run workflow_dispatch.",
+        "actionLabel": "Open GitHub Actions",
+        "actionType": "retry",
+        "read": false,
+        "createdAt": "2026-12-17T08:43:02.268Z"
+      },
       {
         "id": "notif_930f7c30-9",
         "level": "warn",
