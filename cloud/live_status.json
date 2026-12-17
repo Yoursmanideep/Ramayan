@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-17T08:34:52.028Z",
+  "generatedAt": "2026-12-17T08:38:18.300Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
@@ -30,7 +30,7 @@
         "authMode": "oauth-refresh",
         "authDetail": "Unattended OAuth Refresh Token (Cloud Auto-Auth)",
         "lastScanAt": null,
-        "nextScanAt": null,
+        "nextScanAt": "2026-12-17T08:38:19.960Z",
         "lastError": null,
         "staticAssets": {
           "introName": null,
@@ -46,17 +46,17 @@
       }
     },
     "autopilot": {
-      "running": false,
-      "phase": "idle",
-      "stepNumber": 0,
+      "running": true,
+      "phase": "extracting",
+      "stepNumber": 1,
       "totalSteps": 7,
       "kanda": 1,
       "sarga": 1,
       "shloka": 7,
       "url": "https://heritage.iitk.ac.in/VRAM/1.1.7",
       "baseName": "",
-      "message": "Ready — select Kanda, Sarga & Shloka and click Run Complete 1-Click.",
-      "detail": "",
+      "message": "Slot 7:00 PM · Step 1/7 Extracting VRAM 1.1.7...",
+      "detail": "https://heritage.iitk.ac.in/VRAM/1.1.7",
       "validations": {
         "sourceVerified": false,
         "scriptVerified": false,
@@ -68,7 +68,7 @@
         "archivedTogether": false
       },
       "batch": {
-        "enabled": true,
+        "enabled": false,
         "stopRequested": false,
         "totalPrepared": 0,
         "completedItems": [],
@@ -80,8 +80,8 @@
       "youtubeVideoId": null,
       "youtubeUrl": null,
       "error": null,
-      "startedAt": null,
-      "updatedAt": "2026-12-17T08:34:46.307Z"
+      "startedAt": "2026-12-17T08:38:17.558Z",
+      "updatedAt": "2026-12-17T08:38:17.559Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
@@ -119,12 +119,12 @@
         "durationMinutes": 5
       },
       "istNowDate": "2026-12-17",
-      "istNowTime": "14:04",
+      "istNowTime": "14:08",
       "nextWakeSlot": {
         "slotDate": "2026-12-17",
-        "slotTime": "15:00",
-        "wakeTime": "14:00",
-        "minutesUntilWake": 0
+        "slotTime": "19:00",
+        "wakeTime": "18:00",
+        "minutesUntilWake": 232
       },
       "todaySlots": [
         {
@@ -152,7 +152,7 @@
           "slotDate": "2026-12-17",
           "slotTime": "19:00",
           "wakeTime": "18:00",
-          "status": "pending",
+          "status": "running",
           "verseRef": null,
           "youtubeUrl": null,
           "errorMessage": null
@@ -160,76 +160,16 @@
       ],
       "recentRuns": [
         {
-          "slotKey": "2026-12-16_19:00",
-          "slotDate": "2026-12-16",
+          "slotKey": "2026-12-17_19:00",
+          "slotDate": "2026-12-17",
           "slotTime": "19:00",
-          "status": "failed",
-          "verseRef": null,
-          "baseName": null,
-          "youtubeUrl": null,
-          "errorMessage": "Missing Shloka 4 image in IMAGES/BalaKanda/Sarga 1. Stopped before TTS so zero quota is wasted and no empty video is created.",
-          "notifiedFailure": true,
-          "updatedAt": "2026-12-17T08:34:48.653Z"
-        },
-        {
-          "slotKey": "2026-12-17_09:00",
-          "slotDate": "2026-12-17",
-          "slotTime": "09:00",
-          "status": "scheduled",
-          "verseRef": "1.1.5",
-          "baseName": "BalaKanda_Sarga_01_Shloka_05",
-          "youtubeUrl": "https://www.youtube.com/watch?v=4OnSfY6UHZ4",
-          "errorMessage": null,
-          "notifiedFailure": false,
-          "updatedAt": "2026-12-17T08:34:48.653Z"
-        },
-        {
-          "slotKey": "2026-12-16_15:00",
-          "slotDate": "2026-12-16",
-          "slotTime": "15:00",
-          "status": "failed",
-          "verseRef": null,
-          "baseName": null,
-          "youtubeUrl": null,
-          "errorMessage": "Missing Shloka 4 image in IMAGES/BalaKanda/Sarga 1. Stopped before TTS so zero quota is wasted and no empty video is created.",
-          "notifiedFailure": true,
-          "updatedAt": "2026-12-17T08:34:48.652Z"
-        },
-        {
-          "slotKey": "2026-12-11_09:00",
-          "slotDate": "2026-12-11",
-          "slotTime": "09:00",
-          "status": "failed",
-          "verseRef": null,
-          "baseName": null,
-          "youtubeUrl": null,
-          "errorMessage": "The user has exceeded the number of videos they may upload.",
-          "notifiedFailure": true,
-          "updatedAt": "2026-12-17T08:34:48.652Z"
-        },
-        {
-          "slotKey": "2026-12-12_09:00",
-          "slotDate": "2026-12-12",
-          "slotTime": "09:00",
-          "status": "failed",
-          "verseRef": null,
-          "baseName": null,
-          "youtubeUrl": null,
-          "errorMessage": "Stage 3 YouTube upload failed: fetch failed",
-          "notifiedFailure": true,
-          "updatedAt": "2026-12-17T08:34:48.652Z"
-        },
-        {
-          "slotKey": "2026-12-17_15:00",
-          "slotDate": "2026-12-17",
-          "slotTime": "15:00",
-          "status": "failed",
+          "status": "running",
           "verseRef": null,
           "baseName": null,
           "youtubeUrl": null,
           "errorMessage": null,
           "notifiedFailure": false,
-          "updatedAt": "2026-12-17T08:34:48.651Z"
+          "updatedAt": "2026-12-17T08:38:17.555Z"
         },
         {
           "slotKey": "2026-12-10_15:00",
@@ -241,7 +181,79 @@
           "youtubeUrl": null,
           "errorMessage": "All active TTS models reached limit or failed (Unexpected Gemini error occurred.)",
           "notifiedFailure": true,
-          "updatedAt": "2026-12-17T08:34:48.651Z"
+          "updatedAt": "2026-12-17T08:38:13.843Z"
+        },
+        {
+          "slotKey": "2026-12-17_15:00",
+          "slotDate": "2026-12-17",
+          "slotTime": "15:00",
+          "status": "failed",
+          "verseRef": null,
+          "baseName": null,
+          "youtubeUrl": null,
+          "errorMessage": null,
+          "notifiedFailure": false,
+          "updatedAt": "2026-12-17T08:38:13.835Z"
+        },
+        {
+          "slotKey": "2026-12-12_09:00",
+          "slotDate": "2026-12-12",
+          "slotTime": "09:00",
+          "status": "failed",
+          "verseRef": null,
+          "baseName": null,
+          "youtubeUrl": null,
+          "errorMessage": "Stage 3 YouTube upload failed: fetch failed",
+          "notifiedFailure": true,
+          "updatedAt": "2026-12-17T08:38:13.833Z"
+        },
+        {
+          "slotKey": "2026-12-11_09:00",
+          "slotDate": "2026-12-11",
+          "slotTime": "09:00",
+          "status": "failed",
+          "verseRef": null,
+          "baseName": null,
+          "youtubeUrl": null,
+          "errorMessage": "The user has exceeded the number of videos they may upload.",
+          "notifiedFailure": true,
+          "updatedAt": "2026-12-17T08:38:13.823Z"
+        },
+        {
+          "slotKey": "2026-12-16_15:00",
+          "slotDate": "2026-12-16",
+          "slotTime": "15:00",
+          "status": "failed",
+          "verseRef": null,
+          "baseName": null,
+          "youtubeUrl": null,
+          "errorMessage": "Missing Shloka 4 image in IMAGES/BalaKanda/Sarga 1. Stopped before TTS so zero quota is wasted and no empty video is created.",
+          "notifiedFailure": true,
+          "updatedAt": "2026-12-17T08:38:13.799Z"
+        },
+        {
+          "slotKey": "2026-12-17_09:00",
+          "slotDate": "2026-12-17",
+          "slotTime": "09:00",
+          "status": "scheduled",
+          "verseRef": "1.1.5",
+          "baseName": "BalaKanda_Sarga_01_Shloka_05",
+          "youtubeUrl": "https://www.youtube.com/watch?v=4OnSfY6UHZ4",
+          "errorMessage": null,
+          "notifiedFailure": false,
+          "updatedAt": "2026-12-17T08:38:13.785Z"
+        },
+        {
+          "slotKey": "2026-12-16_19:00",
+          "slotDate": "2026-12-16",
+          "slotTime": "19:00",
+          "status": "failed",
+          "verseRef": null,
+          "baseName": null,
+          "youtubeUrl": null,
+          "errorMessage": "Missing Shloka 4 image in IMAGES/BalaKanda/Sarga 1. Stopped before TTS so zero quota is wasted and no empty video is created.",
+          "notifiedFailure": true,
+          "updatedAt": "2026-12-17T08:38:13.749Z"
         }
       ],
       "isSlotExecuting": false
@@ -1168,8 +1180,18 @@
     "autoScanCompletedDrive": true,
     "publishedFolderId": "",
     "publishedFolderName": "",
-    "updatedAt": "2026-12-17T08:34:49.256Z",
-    "playlists": []
+    "updatedAt": "2026-12-17T08:38:14.977Z",
+    "playlists": [
+      {
+        "id": "PLWcBP3-vVjZc",
+        "title": "Bala Kanda Telugu",
+        "description": "",
+        "itemCount": 4,
+        "privacyStatus": "public",
+        "thumbnailUrl": "https://i.ytimg.com/vi/4OnSfY6UHZ4/mqdefault.jpg",
+        "syncedAt": "2026-12-17T08:38:17.461Z"
+      }
+    ]
   },
   "youtubeVideos": [],
   "youtubeLogs": [],
@@ -1331,6 +1353,6 @@
       "outputNamingConvention": "{srtName}.mp4",
       "autoPollIntervalSec": 30
     },
-    "lastSavedAt": "2026-12-17T08:34:48.654Z"
+    "lastSavedAt": "2026-12-17T08:38:13.854Z"
   }
 }
