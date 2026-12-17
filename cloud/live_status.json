@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-17T08:41:45.826Z",
+  "generatedAt": "2026-12-17T08:42:10.347Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
@@ -64,7 +64,7 @@
       "url": "https://heritage.iitk.ac.in/VRAM/1.1.7",
       "baseName": "BalaKanda_Sarga_01_Shloka_07",
       "message": "Slot 7:00 PM · Step 3/7 Generating & validating speech chunks...",
-      "detail": "Verified segment 1 of 4 (38.4s, peak -1.14 dB)",
+      "detail": "Verified segment 2 of 4 (87.3s, peak -1.07 dB)",
       "validations": {
         "sourceVerified": true,
         "scriptVerified": true,
@@ -89,7 +89,7 @@
       "youtubeUrl": null,
       "error": null,
       "startedAt": "2026-12-17T08:38:17.558Z",
-      "updatedAt": "2026-12-17T08:41:45.818Z"
+      "updatedAt": "2026-12-17T08:42:10.342Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
@@ -99,7 +99,7 @@
       "durationMinutes": 5,
       "textRemainingCalls": 30727,
       "textTotalLimit": 30730,
-      "ttsRemainingCalls": 39,
+      "ttsRemainingCalls": 38,
       "ttsTotalLimit": 40,
       "estimatedTtsPerVideo": 5,
       "estimatedTextPerVideo": 2,
@@ -111,7 +111,7 @@
       "recommendedYoutubeModel": "gemini-4-hydrogen",
       "recommendedTextQuality": "excellent",
       "recommendedTtsQuality": "excellent",
-      "summaryText": "Ready for ~7 more 5m video(s) today (39/40 TTS · 30727/30730 Text left)",
+      "summaryText": "Ready for ~7 more 5m video(s) today (38/40 TTS · 30727/30730 Text left)",
       "blockReason": null
     },
     "scheduler": {
@@ -127,12 +127,12 @@
         "durationMinutes": 5
       },
       "istNowDate": "2026-12-17",
-      "istNowTime": "14:11",
+      "istNowTime": "14:12",
       "nextWakeSlot": {
         "slotDate": "2026-12-17",
         "slotTime": "19:00",
         "wakeTime": "18:00",
-        "minutesUntilWake": 229
+        "minutesUntilWake": 228
       },
       "todaySlots": [
         {
@@ -451,14 +451,14 @@
         "discoveredFromApi": true,
         "effectiveRpm": 3,
         "effectiveRpd": 10,
-        "usedToday": 1,
-        "remainingToday": 9,
+        "usedToday": 2,
+        "remainingToday": 8,
         "exhaustedToday": false,
         "lockedZero": false,
         "cooldownRemainingSec": 0,
         "qualityRating": "excellent",
         "qualityLabel": "Excellent",
-        "statusLabel": "9/10 left today",
+        "statusLabel": "8/10 left today",
         "lastError": null
       },
       {
@@ -1117,7 +1117,7 @@
       "durationMinutes": 5,
       "textRemainingCalls": 30727,
       "textTotalLimit": 30730,
-      "ttsRemainingCalls": 39,
+      "ttsRemainingCalls": 38,
       "ttsTotalLimit": 40,
       "estimatedTtsPerVideo": 5,
       "estimatedTextPerVideo": 2,
@@ -1129,7 +1129,7 @@
       "recommendedYoutubeModel": "gemini-4-hydrogen",
       "recommendedTextQuality": "excellent",
       "recommendedTtsQuality": "excellent",
-      "summaryText": "Ready for ~7 more 5m video(s) today (39/40 TTS · 30727/30730 Text left)",
+      "summaryText": "Ready for ~7 more 5m video(s) today (38/40 TTS · 30727/30730 Text left)",
       "blockReason": null
     }
   },
@@ -1211,8 +1211,8 @@
       "projectFolderName": "BalaKanda_Sarga_01_Shloka_07",
       "inputFingerprint": "15Rvy7BnGHO7s7TwOkY_Zf1FPgm7nbNsA::1beKrrYFwASaMqnKWwE2dejdodOz0QvoX::1cCycKplqnqeeLXZI06s62plDyNLcC_iu",
       "status": "Rendering video",
-      "progress": 61,
-      "currentStage": "FFmpeg encoding progress: 36%",
+      "progress": 65,
+      "currentStage": "FFmpeg encoding progress: 45%",
       "startedAt": "2026-12-17T08:39:05.191Z",
       "completedAt": null,
       "createdAt": "2026-12-17T08:39:05.132Z",
@@ -1408,6 +1408,12 @@
           "stage": "Rendering video",
           "level": "info",
           "message": "FFmpeg encoding progress: 36%"
+        },
+        {
+          "timestamp": "2026-12-17T08:42:05.025Z",
+          "stage": "Rendering video",
+          "level": "info",
+          "message": "FFmpeg encoding progress: 45%"
         }
       ]
     }
