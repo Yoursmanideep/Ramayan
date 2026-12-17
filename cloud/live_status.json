@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-17T08:42:31.375Z",
+  "generatedAt": "2026-12-17T08:42:49.362Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
@@ -29,8 +29,8 @@
         "scanning": false,
         "authMode": "oauth-refresh",
         "authDetail": "Unattended OAuth Refresh Token (Cloud Auto-Auth)",
-        "lastScanAt": "2026-12-17T08:42:14.090Z",
-        "nextScanAt": "2026-12-17T08:42:45.761Z",
+        "lastScanAt": "2026-12-17T08:42:45.764Z",
+        "nextScanAt": "2026-12-17T08:43:17.402Z",
         "lastError": null,
         "staticAssets": {
           "introName": "intro.mov",
@@ -63,8 +63,8 @@
       "shloka": 7,
       "url": "https://heritage.iitk.ac.in/VRAM/1.1.7",
       "baseName": "BalaKanda_Sarga_01_Shloka_07",
-      "message": "Slot 7:00 PM · Step 3/7 Generating & validating speech chunks...",
-      "detail": "Verified segment 3 of 4 (87.2s, peak -1.11 dB)",
+      "message": "Slot 7:00 PM · Step 3/7 Building lossless Master Audio (WAV) first, then encoding MP3...",
+      "detail": "Assembling 4 validated 48 kHz segments into Master WAV (265.8s)",
       "validations": {
         "sourceVerified": true,
         "scriptVerified": true,
@@ -89,7 +89,7 @@
       "youtubeUrl": null,
       "error": null,
       "startedAt": "2026-12-17T08:38:17.558Z",
-      "updatedAt": "2026-12-17T08:42:31.370Z"
+      "updatedAt": "2026-12-17T08:42:49.359Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
@@ -99,7 +99,7 @@
       "durationMinutes": 5,
       "textRemainingCalls": 30727,
       "textTotalLimit": 30730,
-      "ttsRemainingCalls": 37,
+      "ttsRemainingCalls": 36,
       "ttsTotalLimit": 40,
       "estimatedTtsPerVideo": 5,
       "estimatedTextPerVideo": 2,
@@ -111,7 +111,7 @@
       "recommendedYoutubeModel": "gemini-4-hydrogen",
       "recommendedTextQuality": "excellent",
       "recommendedTtsQuality": "excellent",
-      "summaryText": "Ready for ~7 more 5m video(s) today (37/40 TTS · 30727/30730 Text left)",
+      "summaryText": "Ready for ~7 more 5m video(s) today (36/40 TTS · 30727/30730 Text left)",
       "blockReason": null
     },
     "scheduler": {
@@ -451,14 +451,14 @@
         "discoveredFromApi": true,
         "effectiveRpm": 3,
         "effectiveRpd": 10,
-        "usedToday": 3,
-        "remainingToday": 7,
+        "usedToday": 4,
+        "remainingToday": 6,
         "exhaustedToday": false,
         "lockedZero": false,
         "cooldownRemainingSec": 0,
         "qualityRating": "excellent",
         "qualityLabel": "Excellent",
-        "statusLabel": "7/10 left today",
+        "statusLabel": "6/10 left today",
         "lastError": null
       },
       {
@@ -1117,7 +1117,7 @@
       "durationMinutes": 5,
       "textRemainingCalls": 30727,
       "textTotalLimit": 30730,
-      "ttsRemainingCalls": 37,
+      "ttsRemainingCalls": 36,
       "ttsTotalLimit": 40,
       "estimatedTtsPerVideo": 5,
       "estimatedTextPerVideo": 2,
@@ -1129,7 +1129,7 @@
       "recommendedYoutubeModel": "gemini-4-hydrogen",
       "recommendedTextQuality": "excellent",
       "recommendedTtsQuality": "excellent",
-      "summaryText": "Ready for ~7 more 5m video(s) today (37/40 TTS · 30727/30730 Text left)",
+      "summaryText": "Ready for ~7 more 5m video(s) today (36/40 TTS · 30727/30730 Text left)",
       "blockReason": null
     }
   },
@@ -1211,8 +1211,8 @@
       "projectFolderName": "BalaKanda_Sarga_01_Shloka_07",
       "inputFingerprint": "15Rvy7BnGHO7s7TwOkY_Zf1FPgm7nbNsA::1beKrrYFwASaMqnKWwE2dejdodOz0QvoX::1cCycKplqnqeeLXZI06s62plDyNLcC_iu",
       "status": "Rendering video",
-      "progress": 65,
-      "currentStage": "FFmpeg encoding progress: 45%",
+      "progress": 69,
+      "currentStage": "FFmpeg encoding progress: 55%",
       "startedAt": "2026-12-17T08:39:05.191Z",
       "completedAt": null,
       "createdAt": "2026-12-17T08:39:05.132Z",
@@ -1414,6 +1414,12 @@
           "stage": "Rendering video",
           "level": "info",
           "message": "FFmpeg encoding progress: 45%"
+        },
+        {
+          "timestamp": "2026-12-17T08:42:43.115Z",
+          "stage": "Rendering video",
+          "level": "info",
+          "message": "FFmpeg encoding progress: 55%"
         }
       ]
     }
