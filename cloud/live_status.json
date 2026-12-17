@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-17T08:42:55.815Z",
+  "generatedAt": "2026-12-17T08:42:59.919Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
@@ -55,7 +55,7 @@
     },
     "autopilot": {
       "running": true,
-      "phase": "pushing_drive",
+      "phase": "waiting_manual_image",
       "stepNumber": 5,
       "totalSteps": 7,
       "kanda": 1,
@@ -63,14 +63,14 @@
       "shloka": 7,
       "url": "https://heritage.iitk.ac.in/VRAM/1.1.7",
       "baseName": "BalaKanda_Sarga_01_Shloka_07",
-      "message": "Slot 7:00 PM · Step 5/7 Pushing WAV + SRT to INCOMING/BalaKanda_Sarga_01_Shloka_07/...",
-      "detail": "BalaKanda_Sarga_01_Shloka_07.wav · BalaKanda_Sarga_01_Shloka_07.srt",
+      "message": "Slot 7:00 PM · WAV + SRT in INCOMING/BalaKanda_Sarga_01_Shloka_07/ — upload Shloka 7 image to IMAGES/BalaKanda/Sarga 1!",
+      "detail": "Upload image right here (or drop shloka_7.png in IMAGES/BalaKanda/Sarga 1/) to auto-start FFmpeg & YouTube.",
       "validations": {
         "sourceVerified": true,
         "scriptVerified": true,
         "audioSynced": true,
         "imageGenerated": false,
-        "drivePushed": false,
+        "drivePushed": true,
         "videoRendered": false,
         "youtubePublished": false,
         "archivedTogether": false
@@ -83,13 +83,13 @@
         "stopReason": null
       },
       "stage2JobId": null,
-      "manualImageFolderId": null,
-      "manualImageFolderUrl": null,
+      "manualImageFolderId": "1-n0xNbwB9Ma16fdj6JDanMJYLRvF8Tcs",
+      "manualImageFolderUrl": "https://drive.google.com/drive/folders/1-n0xNbwB9Ma16fdj6JDanMJYLRvF8Tcs",
       "youtubeVideoId": null,
       "youtubeUrl": null,
       "error": null,
       "startedAt": "2026-12-17T08:38:17.558Z",
-      "updatedAt": "2026-12-17T08:42:55.213Z"
+      "updatedAt": "2026-12-17T08:42:59.910Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
@@ -266,7 +266,18 @@
       ],
       "isSlotExecuting": false
     },
-    "notifications": [],
+    "notifications": [
+      {
+        "id": "notif_930f7c30-9",
+        "level": "warn",
+        "title": "Missing Image for Shloka 1.1.7",
+        "message": "WAV + SRT are ready in INCOMING/BalaKanda_Sarga_01_Shloka_07/. Upload shloka_7.png into IMAGES/BalaKanda/Sarga 1 or on your Studio link to finish rendering & scheduling.",
+        "actionLabel": "Upload Image",
+        "actionType": "upload_image",
+        "read": false,
+        "createdAt": "2026-12-17T08:42:59.910Z"
+      }
+    ],
     "notifierSettings": {
       "enabled": true,
       "ntfyTopic": "",
