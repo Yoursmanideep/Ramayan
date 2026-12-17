@@ -21,10 +21,12 @@ export function TemplateConfigPage({ config, onSaveConfig }: TemplateConfigPageP
   );
   const [saving, setSaving] = useState(false);
   const [savedBanner, setSavedBanner] = useState<string | null>(null);
+  const [errorBanner, setErrorBanner] = useState<string | null>(null);
 
   const handleSave = async () => {
     setSaving(true);
     setSavedBanner(null);
+    setErrorBanner(null);
     try {
       await onSaveConfig({
         ...config,
@@ -38,6 +40,8 @@ export function TemplateConfigPage({ config, onSaveConfig }: TemplateConfigPageP
         },
       });
       setSavedBanner('Layer, timeline, and transition settings saved for all future renders.');
+    } catch (err) {
+      setErrorBanner(err instanceof Error ? err.message : 'Failed to save layer & timeline settings.');
     } finally {
       setSaving(false);
     }
@@ -67,6 +71,12 @@ export function TemplateConfigPage({ config, onSaveConfig }: TemplateConfigPageP
           <span>{saving ? 'Saving...' : 'Save Layer & Timeline Rules'}</span>
         </button>
       </section>
+
+      {errorBanner && (
+        <div className="rounded-lg border border-rose-500/40 bg-rose-950/30 px-4 py-3 text-sm text-rose-200">
+          {errorBanner}
+        </div>
+      )}
 
       {savedBanner && (
         <div className="rounded-lg border border-emerald-500/30 bg-emerald-950/25 px-4 py-3 text-sm text-emerald-300">

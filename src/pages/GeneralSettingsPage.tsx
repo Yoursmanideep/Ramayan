@@ -19,6 +19,7 @@ export function GeneralSettingsPage({
   const [showPreview, setShowPreview] = useState(false);
   const [saving, setSaving] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [geminiKeyInput, setGeminiKeyInput] = useState('');
   const [geminiKeyInfo, setGeminiKeyInfo] = useState<{
     configured: boolean;
@@ -62,14 +63,18 @@ export function GeneralSettingsPage({
   const updateField = <K extends keyof GeneralSettings>(key: K, value: GeneralSettings[K]) => {
     setSettings((prev) => ({ ...prev, [key]: value }));
     setStatusMessage(null);
+    setErrorMessage(null);
   };
 
   const handleSave = async () => {
     setSaving(true);
     setStatusMessage(null);
+    setErrorMessage(null);
     try {
       await onSaveConfig({ ...config, generalSettings: settings });
       setStatusMessage('Studio export and automation settings saved.');
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : 'Failed to save settings.');
     } finally {
       setSaving(false);
     }
@@ -78,9 +83,12 @@ export function GeneralSettingsPage({
   const handleSaveDefaults = async () => {
     setSaving(true);
     setStatusMessage(null);
+    setErrorMessage(null);
     try {
       await onSaveAsDefaults({ ...config, generalSettings: settings });
       setStatusMessage('Saved current export & pipeline settings as your personal default.');
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : 'Failed to save personal defaults.');
     } finally {
       setSaving(false);
     }
@@ -88,10 +96,14 @@ export function GeneralSettingsPage({
 
   const handleReset = async () => {
     setSaving(true);
+    setStatusMessage(null);
+    setErrorMessage(null);
     try {
       const fresh = await onResetDefaults('custom');
       setSettings(fresh.generalSettings);
       setStatusMessage('Restored saved default export and automation settings.');
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : 'Failed to restore defaults.');
     } finally {
       setSaving(false);
     }
@@ -148,6 +160,12 @@ export function GeneralSettingsPage({
           </button>
         </div>
       </section>
+
+      {errorMessage && (
+        <div className="rounded-lg border border-rose-500/40 bg-rose-950/30 px-4 py-3 text-sm text-rose-200">
+          {errorMessage}
+        </div>
+      )}
 
       {statusMessage && (
         <div className="flex items-center justify-between rounded-lg border border-emerald-500/30 bg-emerald-950/25 px-4 py-3 text-sm text-emerald-300">

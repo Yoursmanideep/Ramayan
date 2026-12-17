@@ -29,6 +29,7 @@ export function SubtitleSettingsPage({
   const [srtInput, setSrtInput] = useState<string>(SAMPLE_SRT);
   const [saving, setSaving] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const srtCheck = parseAndValidateSrt(srtInput);
   const previewCueText =
@@ -37,14 +38,18 @@ export function SubtitleSettingsPage({
   const updateField = <K extends keyof SubtitleSettings>(key: K, value: SubtitleSettings[K]) => {
     setSub((prev) => ({ ...prev, [key]: value }));
     setStatusMessage(null);
+    setErrorMessage(null);
   };
 
   const handleSave = async () => {
     setSaving(true);
     setStatusMessage(null);
+    setErrorMessage(null);
     try {
       await onSaveConfig({ ...config, subtitleSettings: sub });
       setStatusMessage('Subtitle styling saved for future renders.');
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : 'Failed to save subtitle settings.');
     } finally {
       setSaving(false);
     }
@@ -53,9 +58,12 @@ export function SubtitleSettingsPage({
   const handleSaveDefaults = async () => {
     setSaving(true);
     setStatusMessage(null);
+    setErrorMessage(null);
     try {
       await onSaveAsDefaults({ ...config, subtitleSettings: sub });
       setStatusMessage('Saved current subtitle settings as your personal default.');
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : 'Failed to save personal defaults.');
     } finally {
       setSaving(false);
     }
@@ -63,10 +71,14 @@ export function SubtitleSettingsPage({
 
   const handleReset = async () => {
     setSaving(true);
+    setStatusMessage(null);
+    setErrorMessage(null);
     try {
       const fresh = await onResetDefaults('custom');
       setSub(fresh.subtitleSettings);
       setStatusMessage('Restored saved default subtitle appearance settings.');
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : 'Failed to restore default settings.');
     } finally {
       setSaving(false);
     }
@@ -136,6 +148,13 @@ export function SubtitleSettingsPage({
           </button>
         </div>
       </section>
+
+      {errorMessage && (
+        <div className="flex items-center gap-2 rounded-lg border border-rose-500/40 bg-rose-950/30 px-4 py-3 text-sm text-rose-200">
+          <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
+          <span>{errorMessage}</span>
+        </div>
+      )}
 
       {statusMessage && (
         <div className="flex items-center justify-between rounded-lg border border-emerald-500/30 bg-emerald-950/25 px-4 py-3 text-sm text-emerald-300">
