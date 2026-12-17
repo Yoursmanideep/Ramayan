@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-17T18:03:59.552Z",
+  "generatedAt": "2026-12-17T18:04:02.528Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
@@ -381,12 +381,12 @@
         "durationMinutes": 5
       },
       "istNowDate": "2026-12-17",
-      "istNowTime": "23:33",
+      "istNowTime": "23:34",
       "nextWakeSlot": {
         "slotDate": "2026-12-18",
         "slotTime": "19:00",
         "wakeTime": "18:00",
-        "minutesUntilWake": 1107
+        "minutesUntilWake": 1106
       },
       "todaySlots": [
         {
@@ -823,7 +823,7 @@
         "remainingToday": 0,
         "exhaustedToday": true,
         "lockedZero": false,
-        "cooldownRemainingSec": 1135,
+        "cooldownRemainingSec": 1132,
         "qualityRating": "bad",
         "qualityLabel": "Bad / Limit",
         "statusLabel": "Daily limit reached (10/10)",
