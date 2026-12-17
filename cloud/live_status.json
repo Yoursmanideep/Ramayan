@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-17T15:01:45.355Z",
+  "generatedAt": "2026-12-17T15:02:08.080Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
@@ -29,8 +29,8 @@
         "scanning": false,
         "authMode": "oauth-refresh",
         "authDetail": "Unattended OAuth Refresh Token (Cloud Auto-Auth)",
-        "lastScanAt": "2026-12-17T15:01:23.164Z",
-        "nextScanAt": "2026-12-17T15:01:59.604Z",
+        "lastScanAt": "2026-12-17T15:01:59.606Z",
+        "nextScanAt": "2026-12-17T15:02:30.667Z",
         "lastError": null,
         "staticAssets": {
           "introName": "intro.mov",
@@ -64,7 +64,7 @@
       "url": "https://heritage.iitk.ac.in/VRAM/1.1.8",
       "baseName": "BalaKanda_Sarga_01_Shloka_08",
       "message": "Slot 9:00 AM · Step 3/7 Generating & validating speech chunks...",
-      "detail": "Verified segment 1 of 5 (62.2s, peak -1.6 dB)",
+      "detail": "Verified segment 2 of 5 (88.6s, peak -3.35 dB)",
       "validations": {
         "sourceVerified": true,
         "scriptVerified": true,
@@ -89,7 +89,7 @@
       "youtubeUrl": null,
       "error": null,
       "startedAt": "2026-12-17T15:01:21.255Z",
-      "updatedAt": "2026-12-17T15:01:45.351Z"
+      "updatedAt": "2026-12-17T15:02:08.076Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
@@ -99,7 +99,7 @@
       "durationMinutes": 5,
       "textRemainingCalls": 30729,
       "textTotalLimit": 30730,
-      "ttsRemainingCalls": 39,
+      "ttsRemainingCalls": 38,
       "ttsTotalLimit": 40,
       "estimatedTtsPerVideo": 5,
       "estimatedTextPerVideo": 2,
@@ -111,7 +111,7 @@
       "recommendedYoutubeModel": "gemini-4-hydrogen",
       "recommendedTextQuality": "excellent",
       "recommendedTtsQuality": "excellent",
-      "summaryText": "Ready for ~7 more 5m video(s) today (39/40 TTS · 30729/30730 Text left)",
+      "summaryText": "Ready for ~7 more 5m video(s) today (38/40 TTS · 30729/30730 Text left)",
       "blockReason": null
     },
     "scheduler": {
@@ -127,12 +127,12 @@
         "durationMinutes": 5
       },
       "istNowDate": "2026-12-17",
-      "istNowTime": "20:31",
+      "istNowTime": "20:32",
       "nextWakeSlot": {
         "slotDate": "2026-12-18",
         "slotTime": "09:00",
         "wakeTime": "08:00",
-        "minutesUntilWake": 689
+        "minutesUntilWake": 688
       },
       "todaySlots": [
         {
@@ -463,14 +463,14 @@
         "discoveredFromApi": true,
         "effectiveRpm": 3,
         "effectiveRpd": 10,
-        "usedToday": 1,
-        "remainingToday": 9,
+        "usedToday": 2,
+        "remainingToday": 8,
         "exhaustedToday": false,
         "lockedZero": false,
         "cooldownRemainingSec": 0,
         "qualityRating": "excellent",
         "qualityLabel": "Excellent",
-        "statusLabel": "9/10 left today",
+        "statusLabel": "8/10 left today",
         "lastError": null
       },
       {
@@ -1129,7 +1129,7 @@
       "durationMinutes": 5,
       "textRemainingCalls": 30729,
       "textTotalLimit": 30730,
-      "ttsRemainingCalls": 39,
+      "ttsRemainingCalls": 38,
       "ttsTotalLimit": 40,
       "estimatedTtsPerVideo": 5,
       "estimatedTextPerVideo": 2,
@@ -1141,7 +1141,7 @@
       "recommendedYoutubeModel": "gemini-4-hydrogen",
       "recommendedTextQuality": "excellent",
       "recommendedTtsQuality": "excellent",
-      "summaryText": "Ready for ~7 more 5m video(s) today (39/40 TTS · 30729/30730 Text left)",
+      "summaryText": "Ready for ~7 more 5m video(s) today (38/40 TTS · 30729/30730 Text left)",
       "blockReason": null
     }
   },
