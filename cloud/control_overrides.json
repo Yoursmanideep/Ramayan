@@ -120,7 +120,7 @@
     },
     "subtitleSettings": {
       "fontFamily": "Noto Sans Telugu Condensed",
-      "fontSize": 64,
+      "fontSize": 58,
       "zoom": 1.4,
       "lineSpacing": 3,
       "fontColor": "#FFFFFF",
@@ -158,5 +158,5 @@
     },
     "lastSavedAt": "2026-12-17T04:18:33.351Z"
   },
-  "updatedAt": "2026-12-17T04:32:01.376Z"
+  "updatedAt": "2026-12-17T04:33:06.665Z"
 }
