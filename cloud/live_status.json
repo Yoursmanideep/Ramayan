@@ -1,13 +1,13 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-17T08:38:20.323Z",
+  "generatedAt": "2026-12-17T08:41:38.114Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
     "dashboard": {
       "totalProcessed": 0,
       "completedCount": 0,
-      "processingCount": 0,
+      "processingCount": 1,
       "failedCount": 0,
       "queuedCount": 0,
       "latestCompleted": null,
@@ -26,40 +26,48 @@
       },
       "monitor": {
         "monitoringActive": true,
-        "scanning": true,
+        "scanning": false,
         "authMode": "oauth-refresh",
         "authDetail": "Unattended OAuth Refresh Token (Cloud Auto-Auth)",
-        "lastScanAt": "2026-12-17T08:38:19.962Z",
-        "nextScanAt": "2026-12-17T08:38:19.960Z",
+        "lastScanAt": "2026-12-17T08:41:10.357Z",
+        "nextScanAt": "2026-12-17T08:41:42.415Z",
         "lastError": null,
         "staticAssets": {
-          "introName": null,
-          "outroName": null,
-          "layerAudioName": null,
-          "layerVideoName": null,
-          "ready": false,
-          "error": "STATIC and LAYER folders not scanned yet."
+          "introName": "intro.mov",
+          "outroName": "sub.mp4",
+          "layerAudioName": "Sacred Serenity.mp3",
+          "layerVideoName": "336836_medium.mp4",
+          "ready": true,
+          "error": null
         },
-        "discoveredProjects": [],
+        "discoveredProjects": [
+          {
+            "folderId": "15G3L2-LeGKJ9drdxfLDlPuMzZILT8TJu",
+            "folderName": "BalaKanda",
+            "state": "waiting-upload",
+            "detail": "Missing main audio file: exactly 1 MP3 or WAV audio file is required.",
+            "fileCount": 0
+          }
+        ],
         "ffmpegAvailable": true,
         "ffmpegVersion": "ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers"
       }
     },
     "autopilot": {
       "running": true,
-      "phase": "scripting",
-      "stepNumber": 2,
+      "phase": "audio_tts",
+      "stepNumber": 3,
       "totalSteps": 7,
       "kanda": 1,
       "sarga": 1,
       "shloka": 7,
       "url": "https://heritage.iitk.ac.in/VRAM/1.1.7",
       "baseName": "BalaKanda_Sarga_01_Shloka_07",
-      "message": "Slot 7:00 PM · Step 2/7 Analyzing the verses...",
-      "detail": "1 Sanskrit shlokas",
+      "message": "Slot 7:00 PM · Step 3/7 Generating WAV & synced SRT...",
+      "detail": "Voice Kore · BalaKanda_Sarga_01_Shloka_07",
       "validations": {
         "sourceVerified": true,
-        "scriptVerified": false,
+        "scriptVerified": true,
         "audioSynced": false,
         "imageGenerated": false,
         "drivePushed": false,
@@ -81,7 +89,7 @@
       "youtubeUrl": null,
       "error": null,
       "startedAt": "2026-12-17T08:38:17.558Z",
-      "updatedAt": "2026-12-17T08:38:20.319Z"
+      "updatedAt": "2026-12-17T08:41:38.104Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
@@ -89,7 +97,7 @@
       "nextResetIst": "1:30 PM IST (Midnight PT)",
       "tierEffective": "free",
       "durationMinutes": 5,
-      "textRemainingCalls": 30729,
+      "textRemainingCalls": 30727,
       "textTotalLimit": 30730,
       "ttsRemainingCalls": 40,
       "ttsTotalLimit": 40,
@@ -103,7 +111,7 @@
       "recommendedYoutubeModel": "gemini-4-hydrogen",
       "recommendedTextQuality": "excellent",
       "recommendedTtsQuality": "excellent",
-      "summaryText": "Ready for ~8 more 5m video(s) today (40/40 TTS · 30729/30730 Text left)",
+      "summaryText": "Ready for ~8 more 5m video(s) today (40/40 TTS · 30727/30730 Text left)",
       "blockReason": null
     },
     "scheduler": {
@@ -119,12 +127,12 @@
         "durationMinutes": 5
       },
       "istNowDate": "2026-12-17",
-      "istNowTime": "14:08",
+      "istNowTime": "14:11",
       "nextWakeSlot": {
         "slotDate": "2026-12-17",
         "slotTime": "19:00",
         "wakeTime": "18:00",
-        "minutesUntilWake": 232
+        "minutesUntilWake": 229
       },
       "todaySlots": [
         {
@@ -427,7 +435,7 @@
         "qualityRating": "excellent",
         "qualityLabel": "Excellent",
         "statusLabel": "19/20 left today",
-        "lastError": null
+        "lastError": "Google Gemini server is briefly busy or timed out. Trying backup model."
       },
       {
         "id": "gemini-3.8-flash-lite-tts",
@@ -467,15 +475,15 @@
         "discoveredFromApi": true,
         "effectiveRpm": 5,
         "effectiveRpd": 20,
-        "usedToday": 0,
-        "remainingToday": 20,
+        "usedToday": 1,
+        "remainingToday": 19,
         "exhaustedToday": false,
         "lockedZero": false,
         "cooldownRemainingSec": 0,
         "qualityRating": "excellent",
         "qualityLabel": "Excellent",
-        "statusLabel": "20/20 left today",
-        "lastError": null
+        "statusLabel": "19/20 left today",
+        "lastError": "Google Gemini server is briefly busy or timed out. Trying backup model."
       },
       {
         "id": "gemini-3.8-flash-tts",
@@ -515,14 +523,14 @@
         "discoveredFromApi": true,
         "effectiveRpm": 5,
         "effectiveRpd": 20,
-        "usedToday": 0,
-        "remainingToday": 20,
+        "usedToday": 1,
+        "remainingToday": 19,
         "exhaustedToday": false,
         "lockedZero": false,
         "cooldownRemainingSec": 0,
         "qualityRating": "best",
         "qualityLabel": "Best",
-        "statusLabel": "20/20 left today",
+        "statusLabel": "19/20 left today",
         "lastError": null
       },
       {
@@ -1107,7 +1115,7 @@
       "nextResetIst": "1:30 PM IST (Midnight PT)",
       "tierEffective": "free",
       "durationMinutes": 5,
-      "textRemainingCalls": 30729,
+      "textRemainingCalls": 30727,
       "textTotalLimit": 30730,
       "ttsRemainingCalls": 40,
       "ttsTotalLimit": 40,
@@ -1121,7 +1129,7 @@
       "recommendedYoutubeModel": "gemini-4-hydrogen",
       "recommendedTextQuality": "excellent",
       "recommendedTtsQuality": "excellent",
-      "summaryText": "Ready for ~8 more 5m video(s) today (40/40 TTS · 30729/30730 Text left)",
+      "summaryText": "Ready for ~8 more 5m video(s) today (40/40 TTS · 30727/30730 Text left)",
       "blockReason": null
     }
   },
@@ -1195,7 +1203,215 @@
   },
   "youtubeVideos": [],
   "youtubeLogs": [],
-  "jobs": [],
+  "jobs": [
+    {
+      "id": "job_879e0a3a",
+      "baseName": "BalaKanda_Sarga_01_Shloka_07",
+      "projectFolderId": "14PCoN3dhjzxL67iqaAsTEs_cfKeBSeXN",
+      "projectFolderName": "BalaKanda_Sarga_01_Shloka_07",
+      "inputFingerprint": "15Rvy7BnGHO7s7TwOkY_Zf1FPgm7nbNsA::1beKrrYFwASaMqnKWwE2dejdodOz0QvoX::1cCycKplqnqeeLXZI06s62plDyNLcC_iu",
+      "status": "Rendering video",
+      "progress": 61,
+      "currentStage": "FFmpeg encoding progress: 36%",
+      "startedAt": "2026-12-17T08:39:05.191Z",
+      "completedAt": null,
+      "createdAt": "2026-12-17T08:39:05.132Z",
+      "errorDetails": null,
+      "imageFile": {
+        "id": "1beKrrYFwASaMqnKWwE2dejdodOz0QvoX",
+        "name": "s7.png",
+        "mimeType": "image/png",
+        "size": 2683704,
+        "modifiedTime": "2026-12-17T06:05:09.042Z",
+        "role": "image",
+        "webViewLink": "https://drive.google.com/file/d/1beKrrYFwASaMqnKWwE2dejdodOz0QvoX/view?usp=drivesdk"
+      },
+      "audioFile": {
+        "id": "1cCycKplqnqeeLXZI06s62plDyNLcC_iu",
+        "name": "BalaKanda_Sarga_01_Shloka_07.wav",
+        "mimeType": "audio/wav",
+        "size": 30374464,
+        "modifiedTime": "2026-12-17T08:35:06.019Z",
+        "role": "audio",
+        "webViewLink": "https://drive.google.com/file/d/1cCycKplqnqeeLXZI06s62plDyNLcC_iu/view?usp=drivesdk",
+        "durationSec": 316.399854
+      },
+      "srtFile": {
+        "id": "15Rvy7BnGHO7s7TwOkY_Zf1FPgm7nbNsA",
+        "name": "BalaKanda_Sarga_01_Shloka_07.srt",
+        "mimeType": "text/plain",
+        "size": 10537,
+        "modifiedTime": "2026-12-17T08:35:08.402Z",
+        "role": "srt",
+        "webViewLink": "https://drive.google.com/file/d/15Rvy7BnGHO7s7TwOkY_Zf1FPgm7nbNsA/view?usp=drivesdk"
+      },
+      "mainAudioDurationSec": 316.399854,
+      "timelineSummary": {
+        "valid": true,
+        "error": null,
+        "introStartSec": 0,
+        "introEndSec": 39.061333,
+        "introDurationSec": 39.061333,
+        "middleImageStartSec": 39.061333,
+        "middleImageEndSec": 316.399854,
+        "middleImageDurationSec": 277.339,
+        "conclusionStartSec": 316.399854,
+        "conclusionEndSec": 319.899,
+        "conclusionDurationSec": 3.499,
+        "mainAudioStartSec": 0,
+        "mainAudioEndSec": 316.399854,
+        "mainAudioDurationSec": 316.399854,
+        "finalVideoDurationSec": 319.899,
+        "segments": [
+          {
+            "id": "intro",
+            "label": "intro.mov",
+            "trackLabel": "V1",
+            "trackType": "video",
+            "startSec": 0,
+            "endSec": 39.061333,
+            "durationSec": 39.061333,
+            "protectedUnchanged": true,
+            "accent": "neutral"
+          },
+          {
+            "id": "middle-image",
+            "label": "s7.png",
+            "trackLabel": "V1",
+            "trackType": "video",
+            "startSec": 39.061333,
+            "endSec": 316.399854,
+            "durationSec": 277.339,
+            "protectedUnchanged": false,
+            "accent": "blue"
+          },
+          {
+            "id": "conclusion",
+            "label": "sub.mp4",
+            "trackLabel": "V1",
+            "trackType": "video",
+            "startSec": 316.399854,
+            "endSec": 319.899,
+            "durationSec": 3.499,
+            "protectedUnchanged": true,
+            "accent": "neutral"
+          },
+          {
+            "id": "overlay-layer-video",
+            "label": "LAYER/layer_video.mp4 (Looped & Trimmed)",
+            "trackLabel": "V2",
+            "trackType": "overlay",
+            "startSec": 39.061333,
+            "endSec": 316.400333,
+            "durationSec": 277.339,
+            "protectedUnchanged": false,
+            "accent": "purple"
+          },
+          {
+            "id": "main-audio",
+            "label": "BalaKanda_Sarga_01_Shloka_07.wav",
+            "trackLabel": "A1",
+            "trackType": "audio",
+            "startSec": 0,
+            "endSec": 316.399854,
+            "durationSec": 316.399854,
+            "protectedUnchanged": false,
+            "accent": "blue"
+          },
+          {
+            "id": "second-audio",
+            "label": "LAYER/layer_audio.mp3 (Pitch-Preserved Stretch)",
+            "trackLabel": "A2",
+            "trackType": "audio",
+            "startSec": 39.061333,
+            "endSec": 316.400333,
+            "durationSec": 277.339,
+            "protectedUnchanged": false,
+            "accent": "amber"
+          },
+          {
+            "id": "subtitles",
+            "label": "SRT Subtitle Track (00:00 to Main Audio End)",
+            "trackLabel": "ST1",
+            "trackType": "subtitle",
+            "startSec": 0,
+            "endSec": 316.399854,
+            "durationSec": 316.399854,
+            "protectedUnchanged": false,
+            "accent": "emerald"
+          }
+        ]
+      },
+      "outputDrpName": "",
+      "outputDrpDriveId": null,
+      "outputDrpUrl": null,
+      "outputMp4Name": "BalaKanda_Sarga_01_Shloka_07.mp4",
+      "outputMp4DriveId": null,
+      "outputMp4Url": null,
+      "logs": [
+        {
+          "timestamp": "2026-12-17T08:39:05.132Z",
+          "stage": "Validating inputs",
+          "level": "info",
+          "message": "Auto-discovered INCOMING/BalaKanda_Sarga_01_Shloka_07 (s7.png, BalaKanda_Sarga_01_Shloka_07.wav [316.40s], BalaKanda_Sarga_01_Shloka_07.srt)."
+        },
+        {
+          "timestamp": "2026-12-17T08:39:05.191Z",
+          "stage": "Downloading files",
+          "level": "info",
+          "message": "Local automation worker claimed job from SQLite queue."
+        },
+        {
+          "timestamp": "2026-12-17T08:39:06.363Z",
+          "stage": "Validating inputs",
+          "level": "info",
+          "message": "Probing media durations with ffprobe."
+        },
+        {
+          "timestamp": "2026-12-17T08:39:06.529Z",
+          "stage": "Importing subtitles",
+          "level": "info",
+          "message": "Validating SRT and building ASS subtitle track."
+        },
+        {
+          "timestamp": "2026-12-17T08:39:06.530Z",
+          "stage": "Adjusting timeline",
+          "level": "info",
+          "message": "Constructing FFmpeg timeline, layers, and audio mix."
+        },
+        {
+          "timestamp": "2026-12-17T08:39:06.562Z",
+          "stage": "Rendering video",
+          "level": "info",
+          "message": "Rendering BalaKanda_Sarga_01_Shloka_07.mp4 locally with FFmpeg (2048x1152 @ 24.0fps)."
+        },
+        {
+          "timestamp": "2026-12-17T08:39:34.227Z",
+          "stage": "Rendering video",
+          "level": "info",
+          "message": "FFmpeg encoding progress: 8%"
+        },
+        {
+          "timestamp": "2026-12-17T08:40:10.803Z",
+          "stage": "Rendering video",
+          "level": "info",
+          "message": "FFmpeg encoding progress: 17%"
+        },
+        {
+          "timestamp": "2026-12-17T08:40:48.871Z",
+          "stage": "Rendering video",
+          "level": "info",
+          "message": "FFmpeg encoding progress: 27%"
+        },
+        {
+          "timestamp": "2026-12-17T08:41:26.959Z",
+          "stage": "Rendering video",
+          "level": "info",
+          "message": "FFmpeg encoding progress: 36%"
+        }
+      ]
+    }
+  ],
   "studioConfig": {
     "driveFolders": {
       "mainFolder": {
