@@ -990,100 +990,102 @@ async function handleVirtualApiRequest(
   }
   const snap = getEffectiveSnapshot();
 
-  if (pathname === '/api/unified-overview') {
-    return jsonResponse(snap.overview);
-  }
-  if (pathname === '/api/config') {
-    return jsonResponse(snap.studioConfig || buildFallbackStudioConfig());
-  }
-  if (pathname === '/api/dashboard') {
-    return jsonResponse(snap.overview?.dashboard);
-  }
-  if (pathname === '/api/jobs') {
-    return jsonResponse({ jobs: snap.jobs || [] });
-  }
-  if (pathname === '/api/worker/status') {
-    return jsonResponse({
-      worker: null,
-      workerKeyConfigured: true,
-      envKeyOverride: false,
-      monitor: snap.overview?.dashboard?.monitor,
-    });
-  }
-  if (pathname === '/api/drive/session-token') {
-    return jsonResponse({
-      connected: Boolean(snap.overview?.dashboard?.monitor?.driveConnected),
-      accessToken: null,
-      authMode: snap.overview?.dashboard?.monitor?.authMode || 'cloud-secret',
-      detail: 'Authenticated on GitHub Cloud via encrypted secrets',
-    });
-  }
-  if (pathname === '/api/google-oauth/credentials') {
-    return jsonResponse({
-      configured: Boolean(snap.overview?.youtube?.offlineOAuthConfigured),
-      maskedClientId: 'Stored in GitHub Secrets',
-    });
-  }
-  if (pathname === '/api/secrets/gemini-key') {
-    return jsonResponse({
-      configured: Boolean(snap.overview?.geminiConfigured),
-      maskedKey: 'Stored in GitHub Secrets',
-    });
-  }
-  if (pathname === '/api/models/status') {
-    return jsonResponse(
-      snap.modelsStatus || { preferences: {}, models: [], forecast: snap.overview?.capacityForecast }
-    );
-  }
-  if (pathname === '/api/scheduler/status') {
-    return jsonResponse(snap.overview?.scheduler);
-  }
-  if (pathname === '/api/notifications') {
-    return jsonResponse({
-      notifications: snap.overview?.notifications || [],
-      settings: snap.overview?.notifierSettings || { enabled: false, ntfyTopic: '', webhookUrl: '' },
-    });
-  }
-  if (pathname === '/api/tunnel/status') {
-    return jsonResponse(snap.overview?.tunnel);
-  }
-  if (pathname === '/api/youtube/settings') {
-    return jsonResponse(snap.youtubeSettings);
-  }
-  if (pathname === '/api/youtube/status') {
-    const yt = snap.overview?.youtube || {};
-    return jsonResponse({
-      connected: Boolean(yt.connected),
-      hasRefreshToken: Boolean(yt.hasRefreshToken),
-      offlineOAuthConfigured: Boolean(yt.offlineOAuthConfigured),
-      channelTitle: yt.channelTitle || null,
-      channelId: null,
-      channelThumbnail: yt.channelThumbnail || null,
-      kandaNumber: snap.youtubeSettings?.kandaNumber ?? yt.kandaNumber ?? 1,
-      nextSarga: snap.youtubeSettings?.nextSarga ?? yt.nextSarga ?? 1,
-      nextShloka: snap.youtubeSettings?.nextShloka ?? yt.nextShloka ?? 4,
-      defaultPlaylistId: snap.youtubeSettings?.defaultPlaylistId ?? null,
-      playlists: snap.youtubeSettings?.playlists || [],
-    });
-  }
-  if (pathname === '/api/youtube/videos') {
-    return jsonResponse({ videos: snap.youtubeVideos || [], logs: snap.youtubeLogs || [] });
-  }
-  if (pathname === '/api/audio-studio/vram/catalog') {
-    return jsonResponse({ items: [] });
-  }
-  if (pathname === '/api/youtube/drive-completed') {
-    return jsonResponse({ files: [] });
-  }
-  if (pathname === '/api/images/check') {
-    const k = params.get('kanda') || '1';
-    const s = params.get('sarga') || '1';
-    const sh = params.get('shloka') || '1';
-    return jsonResponse({
-      found: null,
-      imageMeta: null,
-      folderPathLabel: `Drive IMAGES/Kanda ${k}/Sarga ${s} (Shloka ${sh} checked live during Cloud Run)`,
-    });
+  if (method === 'GET') {
+    if (pathname === '/api/unified-overview') {
+      return jsonResponse(snap.overview);
+    }
+    if (pathname === '/api/config') {
+      return jsonResponse(snap.studioConfig || buildFallbackStudioConfig());
+    }
+    if (pathname === '/api/dashboard') {
+      return jsonResponse(snap.overview?.dashboard);
+    }
+    if (pathname === '/api/jobs') {
+      return jsonResponse({ jobs: snap.jobs || [] });
+    }
+    if (pathname === '/api/worker/status') {
+      return jsonResponse({
+        worker: null,
+        workerKeyConfigured: true,
+        envKeyOverride: false,
+        monitor: snap.overview?.dashboard?.monitor,
+      });
+    }
+    if (pathname === '/api/drive/session-token') {
+      return jsonResponse({
+        connected: Boolean(snap.overview?.dashboard?.monitor?.driveConnected),
+        accessToken: null,
+        authMode: snap.overview?.dashboard?.monitor?.authMode || 'cloud-secret',
+        detail: 'Authenticated on GitHub Cloud via encrypted secrets',
+      });
+    }
+    if (pathname === '/api/google-oauth/credentials') {
+      return jsonResponse({
+        configured: Boolean(snap.overview?.youtube?.offlineOAuthConfigured),
+        maskedClientId: 'Stored in GitHub Secrets',
+      });
+    }
+    if (pathname === '/api/secrets/gemini-key') {
+      return jsonResponse({
+        configured: Boolean(snap.overview?.geminiConfigured),
+        maskedKey: 'Stored in GitHub Secrets',
+      });
+    }
+    if (pathname === '/api/models/status') {
+      return jsonResponse(
+        snap.modelsStatus || { preferences: {}, models: [], forecast: snap.overview?.capacityForecast }
+      );
+    }
+    if (pathname === '/api/scheduler/status') {
+      return jsonResponse(snap.overview?.scheduler);
+    }
+    if (pathname === '/api/notifications') {
+      return jsonResponse({
+        notifications: snap.overview?.notifications || [],
+        settings: snap.overview?.notifierSettings || { enabled: false, ntfyTopic: '', webhookUrl: '' },
+      });
+    }
+    if (pathname === '/api/tunnel/status') {
+      return jsonResponse(snap.overview?.tunnel);
+    }
+    if (pathname === '/api/youtube/settings') {
+      return jsonResponse(snap.youtubeSettings);
+    }
+    if (pathname === '/api/youtube/status') {
+      const yt = snap.overview?.youtube || {};
+      return jsonResponse({
+        connected: Boolean(yt.connected),
+        hasRefreshToken: Boolean(yt.hasRefreshToken),
+        offlineOAuthConfigured: Boolean(yt.offlineOAuthConfigured),
+        channelTitle: yt.channelTitle || null,
+        channelId: null,
+        channelThumbnail: yt.channelThumbnail || null,
+        kandaNumber: snap.youtubeSettings?.kandaNumber ?? yt.kandaNumber ?? 1,
+        nextSarga: snap.youtubeSettings?.nextSarga ?? yt.nextSarga ?? 1,
+        nextShloka: snap.youtubeSettings?.nextShloka ?? yt.nextShloka ?? 4,
+        defaultPlaylistId: snap.youtubeSettings?.defaultPlaylistId ?? null,
+        playlists: snap.youtubeSettings?.playlists || [],
+      });
+    }
+    if (pathname === '/api/youtube/videos') {
+      return jsonResponse({ videos: snap.youtubeVideos || [], logs: snap.youtubeLogs || [] });
+    }
+    if (pathname === '/api/audio-studio/vram/catalog') {
+      return jsonResponse({ items: [] });
+    }
+    if (pathname === '/api/youtube/drive-completed') {
+      return jsonResponse({ files: [] });
+    }
+    if (pathname === '/api/images/check') {
+      const k = params.get('kanda') || '1';
+      const s = params.get('sarga') || '1';
+      const sh = params.get('shloka') || '1';
+      return jsonResponse({
+        found: null,
+        imageMeta: null,
+        folderPathLabel: `Drive IMAGES/Kanda ${k}/Sarga ${s} (Shloka ${sh} checked live during Cloud Run)`,
+      });
+    }
   }
 
   // Mutations routed to GitHub Actions / control_overrides.json
@@ -1314,12 +1316,24 @@ export function installCloudPagesBridge(): boolean {
         ? input.toString()
         : input.url;
 
+    const resolveInit = async (): Promise<RequestInit | undefined> => {
+      if (init) return init;
+      if (typeof Request !== 'undefined' && input instanceof Request) {
+        const body =
+          input.method !== 'GET' && input.method !== 'HEAD'
+            ? await input.clone().text().catch(() => undefined)
+            : undefined;
+        return { method: input.method, headers: input.headers, body };
+      }
+      return undefined;
+    };
+
     if (urlStr.startsWith('/api/')) {
-      return handleVirtualApiRequest(urlStr, init);
+      return handleVirtualApiRequest(urlStr, await resolveInit());
     }
     if (typeof window !== 'undefined' && urlStr.startsWith(`${window.location.origin}/api/`)) {
       const rel = urlStr.slice(window.location.origin.length);
-      return handleVirtualApiRequest(rel, init);
+      return handleVirtualApiRequest(rel, await resolveInit());
     }
     return rawFetch!(input, init);
   };
