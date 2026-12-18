@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-18T17:39:56.401Z",
+  "generatedAt": "2026-12-18T17:40:00.097Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
@@ -26,10 +26,10 @@
       },
       "monitor": {
         "monitoringActive": true,
-        "scanning": false,
+        "scanning": true,
         "authMode": "oauth-refresh",
         "authDetail": "Unattended OAuth Refresh Token (Cloud Auto-Auth)",
-        "lastScanAt": "2026-12-18T17:39:28.083Z",
+        "lastScanAt": "2026-12-18T17:39:59.540Z",
         "nextScanAt": "2026-12-18T17:39:59.540Z",
         "lastError": null,
         "staticAssets": {
@@ -55,22 +55,22 @@
     },
     "autopilot": {
       "running": true,
-      "phase": "pushing_drive",
-      "stepNumber": 5,
+      "phase": "video_editing",
+      "stepNumber": 6,
       "totalSteps": 7,
       "kanda": 1,
       "sarga": 1,
       "shloka": 12,
       "url": "https://heritage.iitk.ac.in/VRAM/1.1.12",
       "baseName": "BalaKanda_Sarga_01_Shloka_12",
-      "message": "Slot 3:00 PM · Step 5/7 Pushing WAV + SRT to INCOMING/BalaKanda_Sarga_01_Shloka_12/...",
-      "detail": "BalaKanda_Sarga_01_Shloka_12.wav · BalaKanda_Sarga_01_Shloka_12.srt + Image from IMAGES/BalaKanda/Sarga 1/s12.png",
+      "message": "Slot 3:00 PM · Step 6/7 Rendering BalaKanda_Sarga_01_Shloka_12.mp4 via FFmpeg...",
+      "detail": "INCOMING/BalaKanda_Sarga_01_Shloka_12/ + IMAGES/BalaKanda/Sarga 1 → BalaKanda_Sarga_01_Shloka_12.mp4 → COMPLETED/",
       "validations": {
         "sourceVerified": true,
         "scriptVerified": true,
         "audioSynced": true,
         "imageGenerated": true,
-        "drivePushed": false,
+        "drivePushed": true,
         "videoRendered": false,
         "youtubePublished": false,
         "archivedTogether": false
@@ -89,7 +89,7 @@
       "youtubeUrl": null,
       "error": null,
       "startedAt": "2026-12-18T17:37:13.379Z",
-      "updatedAt": "2026-12-18T17:39:54.938Z"
+      "updatedAt": "2026-12-18T17:40:00.095Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
@@ -127,12 +127,12 @@
         "durationMinutes": 5
       },
       "istNowDate": "2026-12-18",
-      "istNowTime": "23:09",
+      "istNowTime": "23:10",
       "nextWakeSlot": {
         "slotDate": "2026-12-19",
         "slotTime": "15:00",
         "wakeTime": "14:00",
-        "minutesUntilWake": 891
+        "minutesUntilWake": 890
       },
       "todaySlots": [
         {
