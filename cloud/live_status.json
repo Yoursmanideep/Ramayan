@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-18T08:09:37.727Z",
+  "generatedAt": "2026-12-18T08:09:43.729Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
@@ -72,7 +72,7 @@
       "url": "https://heritage.iitk.ac.in/VRAM/1.1.10",
       "baseName": "BalaKanda_Sarga_01_Shloka_10",
       "message": "Slot 7:00 PM · Step 6/7 Rendering BalaKanda_Sarga_01_Shloka_10.mp4 via FFmpeg...",
-      "detail": "FFmpeg encoding progress: 92% (85%)",
+      "detail": "Uploading BalaKanda_Sarga_01_Shloka_10.mp4 to Google Drive COMPLETED/ (92%)",
       "validations": {
         "sourceVerified": true,
         "scriptVerified": true,
@@ -97,7 +97,7 @@
       "youtubeUrl": null,
       "error": null,
       "startedAt": "2026-12-18T07:57:31.719Z",
-      "updatedAt": "2026-12-18T08:09:37.724Z"
+      "updatedAt": "2026-12-18T08:09:43.726Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
@@ -1254,9 +1254,9 @@
       "projectFolderId": "1mIGShw7A6OQ-BbAHZAnW8BLgItU714A4",
       "projectFolderName": "BalaKanda_Sarga_01_Shloka_10",
       "inputFingerprint": "1-TnjrNfKYIQhwrirDEY22Pvjz1Tpgk9r::1H4vWoQGfYx5Ek4fwg27aI1QG941sMSWa::1q_UiqH550R-vkcSA5vY2ZQzJ_SteWQbb",
-      "status": "Rendering video",
-      "progress": 85,
-      "currentStage": "FFmpeg encoding progress: 92%",
+      "status": "Uploading outputs",
+      "progress": 92,
+      "currentStage": "Uploading BalaKanda_Sarga_01_Shloka_10.mp4 to Google Drive COMPLETED/",
       "startedAt": "2026-12-18T08:01:34.415Z",
       "completedAt": null,
       "createdAt": "2026-12-18T08:01:34.414Z",
@@ -1488,6 +1488,12 @@
           "stage": "Rendering video",
           "level": "info",
           "message": "FFmpeg encoding progress: 92%"
+        },
+        {
+          "timestamp": "2026-12-18T08:09:42.575Z",
+          "stage": "Uploading outputs",
+          "level": "info",
+          "message": "Rendered BalaKanda_Sarga_01_Shloka_10.mp4 (172312098 bytes). Uploading to Drive COMPLETED/."
         }
       ]
     }
