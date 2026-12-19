@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-19T16:53:37.804Z",
+  "generatedAt": "2026-12-19T16:53:46.401Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
@@ -29,8 +29,8 @@
         "scanning": false,
         "authMode": "oauth-refresh",
         "authDetail": "Unattended OAuth Refresh Token (Cloud Auto-Auth)",
-        "lastScanAt": "2026-12-19T16:53:11.569Z",
-        "nextScanAt": "2026-12-19T16:53:42.928Z",
+        "lastScanAt": "2026-12-19T16:53:42.928Z",
+        "nextScanAt": "2026-12-19T16:54:14.235Z",
         "lastError": null,
         "staticAssets": {
           "introName": "intro.mov",
@@ -64,7 +64,7 @@
       "url": "https://heritage.iitk.ac.in/VRAM/1.1.15",
       "baseName": "BalaKanda_Sarga_01_Shloka_15",
       "message": "Slot 3:00 PM · Step 3/7 Generating & validating speech chunks...",
-      "detail": "Synthesizing 6 segment(s) using gemini-3.8-flash-lite-tts (strict <= 3 RPM pace)",
+      "detail": "Verified segment 1 of 6 (58.0s, peak -1.63 dB)",
       "validations": {
         "sourceVerified": true,
         "scriptVerified": true,
@@ -89,7 +89,7 @@
       "youtubeUrl": null,
       "error": null,
       "startedAt": "2026-12-19T16:52:32.206Z",
-      "updatedAt": "2026-12-19T16:53:36.795Z"
+      "updatedAt": "2026-12-19T16:53:46.398Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
@@ -106,9 +106,9 @@
       "estimatedVideosRemaining": 7,
       "canRunOneVideo": true,
       "canRunThreeVideos": true,
-      "recommendedTextModel": "gemini-4-helium",
+      "recommendedTextModel": "gemini-4-hydrogen",
       "recommendedTtsModel": "gemini-3.8-flash-lite-tts",
-      "recommendedYoutubeModel": "gemini-4-helium",
+      "recommendedYoutubeModel": "gemini-4-hydrogen",
       "recommendedTextQuality": "excellent",
       "recommendedTtsQuality": "excellent",
       "summaryText": "Ready for ~7 more 5m video(s) today (39/40 TTS · 30768/30770 Text left)",
@@ -479,10 +479,10 @@
         "remainingToday": 19,
         "exhaustedToday": false,
         "lockedZero": false,
-        "cooldownRemainingSec": 1,
-        "qualityRating": "good",
-        "qualityLabel": "Good",
-        "statusLabel": "RPM cooldown (1s)",
+        "cooldownRemainingSec": 0,
+        "qualityRating": "excellent",
+        "qualityLabel": "Excellent",
+        "statusLabel": "19/20 left today",
         "lastError": "Google Gemini server is briefly busy or timed out. Trying backup model."
       },
       {
@@ -1220,9 +1220,9 @@
       "estimatedVideosRemaining": 7,
       "canRunOneVideo": true,
       "canRunThreeVideos": true,
-      "recommendedTextModel": "gemini-4-helium",
+      "recommendedTextModel": "gemini-4-hydrogen",
       "recommendedTtsModel": "gemini-3.8-flash-lite-tts",
-      "recommendedYoutubeModel": "gemini-4-helium",
+      "recommendedYoutubeModel": "gemini-4-hydrogen",
       "recommendedTextQuality": "excellent",
       "recommendedTtsQuality": "excellent",
       "summaryText": "Ready for ~7 more 5m video(s) today (39/40 TTS · 30768/30770 Text left)",
