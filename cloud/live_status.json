@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-19T16:57:56.390Z",
+  "generatedAt": "2026-12-19T16:58:02.395Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
@@ -29,8 +29,8 @@
         "scanning": false,
         "authMode": "oauth-refresh",
         "authDetail": "Unattended OAuth Refresh Token (Cloud Auto-Auth)",
-        "lastScanAt": "2026-12-19T16:57:26.216Z",
-        "nextScanAt": "2026-12-19T16:57:57.745Z",
+        "lastScanAt": "2026-12-19T16:57:57.749Z",
+        "nextScanAt": "2026-12-19T16:58:29.260Z",
         "lastError": null,
         "staticAssets": {
           "introName": "intro.mov",
@@ -97,7 +97,7 @@
       "youtubeUrl": null,
       "error": null,
       "startedAt": "2026-12-19T16:52:32.206Z",
-      "updatedAt": "2026-12-19T16:57:56.387Z"
+      "updatedAt": "2026-12-19T16:58:02.389Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
@@ -135,12 +135,12 @@
         "durationMinutes": 5
       },
       "istNowDate": "2026-12-19",
-      "istNowTime": "22:27",
+      "istNowTime": "22:28",
       "nextWakeSlot": {
         "slotDate": "2026-12-20",
         "slotTime": "15:00",
         "wakeTime": "14:00",
-        "minutesUntilWake": 933
+        "minutesUntilWake": 932
       },
       "todaySlots": [
         {
@@ -535,7 +535,7 @@
         "remainingToday": 0,
         "exhaustedToday": true,
         "lockedZero": false,
-        "cooldownRemainingSec": 1644,
+        "cooldownRemainingSec": 1638,
         "qualityRating": "bad",
         "qualityLabel": "Bad / Limit",
         "statusLabel": "Daily limit reached (10/10)",
