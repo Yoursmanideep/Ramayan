@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-19T07:42:55.764Z",
+  "generatedAt": "2026-12-19T07:42:58.217Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
@@ -55,16 +55,16 @@
     },
     "autopilot": {
       "running": true,
-      "phase": "audio_tts",
-      "stepNumber": 3,
+      "phase": "verifying_sync",
+      "stepNumber": 4,
       "totalSteps": 7,
       "kanda": 1,
       "sarga": 1,
       "shloka": 13,
       "url": "https://heritage.iitk.ac.in/VRAM/1.1.13",
       "baseName": "BalaKanda_Sarga_01_Shloka_13",
-      "message": "Slot 7:00 PM · Step 3/7 Building lossless Master Audio (WAV) first, then encoding MP3...",
-      "detail": "Assembling 5 validated 48 kHz segments into Master WAV (312.2s)",
+      "message": "Slot 7:00 PM · Step 4/7 Verifying WAV ↔ SRT sync...",
+      "detail": "312.2s audio · 66 cues",
       "validations": {
         "sourceVerified": true,
         "scriptVerified": true,
@@ -89,7 +89,7 @@
       "youtubeUrl": null,
       "error": null,
       "startedAt": "2026-12-19T07:40:37.617Z",
-      "updatedAt": "2026-12-19T07:42:55.761Z"
+      "updatedAt": "2026-12-19T07:42:58.215Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
@@ -527,7 +527,7 @@
         "remainingToday": 0,
         "exhaustedToday": true,
         "lockedZero": false,
-        "cooldownRemainingSec": 1733,
+        "cooldownRemainingSec": 1731,
         "qualityRating": "bad",
         "qualityLabel": "Bad / Limit",
         "statusLabel": "Daily limit reached (10/10)",
