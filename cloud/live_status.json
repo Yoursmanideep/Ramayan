@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-19T14:06:50.324Z",
+  "generatedAt": "2026-12-19T14:06:52.231Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
@@ -55,16 +55,16 @@
     },
     "autopilot": {
       "running": true,
-      "phase": "audio_tts",
-      "stepNumber": 3,
+      "phase": "verifying_sync",
+      "stepNumber": 4,
       "totalSteps": 7,
       "kanda": 1,
       "sarga": 1,
       "shloka": 14,
       "url": "https://heritage.iitk.ac.in/VRAM/1.1.14",
       "baseName": "BalaKanda_Sarga_01_Shloka_14",
-      "message": "Slot 9:00 AM · Step 3/7 Building lossless Master Audio (WAV) first, then encoding MP3...",
-      "detail": "Assembling 7 validated 48 kHz segments into Master WAV (368.9s)",
+      "message": "Slot 9:00 AM · Step 4/7 Verifying WAV ↔ SRT sync...",
+      "detail": "368.9s audio · 77 cues",
       "validations": {
         "sourceVerified": true,
         "scriptVerified": true,
@@ -89,7 +89,7 @@
       "youtubeUrl": null,
       "error": null,
       "startedAt": "2026-12-19T14:02:38.969Z",
-      "updatedAt": "2026-12-19T14:06:50.321Z"
+      "updatedAt": "2026-12-19T14:06:52.230Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
