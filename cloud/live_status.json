@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-19T16:55:29.505Z",
+  "generatedAt": "2026-12-19T16:55:33.238Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
@@ -26,7 +26,7 @@
       },
       "monitor": {
         "monitoringActive": true,
-        "scanning": false,
+        "scanning": true,
         "authMode": "oauth-refresh",
         "authDetail": "Unattended OAuth Refresh Token (Cloud Auto-Auth)",
         "lastScanAt": "2026-12-19T16:55:16.973Z",
@@ -55,22 +55,22 @@
     },
     "autopilot": {
       "running": true,
-      "phase": "pushing_drive",
-      "stepNumber": 5,
+      "phase": "video_editing",
+      "stepNumber": 6,
       "totalSteps": 7,
       "kanda": 1,
       "sarga": 1,
       "shloka": 15,
       "url": "https://heritage.iitk.ac.in/VRAM/1.1.15",
       "baseName": "BalaKanda_Sarga_01_Shloka_15",
-      "message": "Slot 3:00 PM · Step 5/7 Pushing WAV + SRT to INCOMING/BalaKanda_Sarga_01_Shloka_15/...",
-      "detail": "BalaKanda_Sarga_01_Shloka_15.wav · BalaKanda_Sarga_01_Shloka_15.srt + Image from IMAGES/BalaKanda/Sarga 1/s15.png",
+      "message": "Slot 3:00 PM · Step 6/7 Rendering BalaKanda_Sarga_01_Shloka_15.mp4 via FFmpeg...",
+      "detail": "INCOMING/BalaKanda_Sarga_01_Shloka_15/ + IMAGES/BalaKanda/Sarga 1 → BalaKanda_Sarga_01_Shloka_15.mp4 → COMPLETED/",
       "validations": {
         "sourceVerified": true,
         "scriptVerified": true,
         "audioSynced": true,
         "imageGenerated": true,
-        "drivePushed": false,
+        "drivePushed": true,
         "videoRendered": false,
         "youtubePublished": false,
         "archivedTogether": false
@@ -89,7 +89,7 @@
       "youtubeUrl": null,
       "error": null,
       "startedAt": "2026-12-19T16:52:32.206Z",
-      "updatedAt": "2026-12-19T16:55:28.165Z"
+      "updatedAt": "2026-12-19T16:55:33.235Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
@@ -527,7 +527,7 @@
         "remainingToday": 0,
         "exhaustedToday": true,
         "lockedZero": false,
-        "cooldownRemainingSec": 1791,
+        "cooldownRemainingSec": 1787,
         "qualityRating": "bad",
         "qualityLabel": "Bad / Limit",
         "statusLabel": "Daily limit reached (10/10)",
