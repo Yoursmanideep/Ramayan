@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-19T17:03:32.593Z",
+  "generatedAt": "2026-12-19T17:03:38.598Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
@@ -97,7 +97,7 @@
       "youtubeUrl": null,
       "error": null,
       "startedAt": "2026-12-19T16:52:32.206Z",
-      "updatedAt": "2026-12-19T17:03:32.591Z"
+      "updatedAt": "2026-12-19T17:03:38.594Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
@@ -535,7 +535,7 @@
         "remainingToday": 0,
         "exhaustedToday": true,
         "lockedZero": false,
-        "cooldownRemainingSec": 1308,
+        "cooldownRemainingSec": 1302,
         "qualityRating": "bad",
         "qualityLabel": "Bad / Limit",
         "statusLabel": "Daily limit reached (10/10)",
