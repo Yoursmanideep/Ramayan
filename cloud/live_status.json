@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-20T17:13:09.273Z",
+  "generatedAt": "2026-12-20T17:13:15.273Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
@@ -26,10 +26,10 @@
       },
       "monitor": {
         "monitoringActive": true,
-        "scanning": false,
+        "scanning": true,
         "authMode": "oauth-refresh",
         "authDetail": "Unattended OAuth Refresh Token (Cloud Auto-Auth)",
-        "lastScanAt": "2026-12-20T17:12:43.273Z",
+        "lastScanAt": "2026-12-20T17:13:14.591Z",
         "nextScanAt": "2026-12-20T17:13:14.590Z",
         "lastError": null,
         "staticAssets": {
@@ -72,7 +72,7 @@
       "url": "https://heritage.iitk.ac.in/VRAM/1.1.18",
       "baseName": "BalaKanda_Sarga_01_Shloka_18",
       "message": "Slot 3:00 PM · Step 6/7 Rendering BalaKanda_Sarga_01_Shloka_18.mp4 via FFmpeg...",
-      "detail": "FFmpeg encoding progress: 45% (65%)",
+      "detail": "FFmpeg encoding progress: 55% (69%)",
       "validations": {
         "sourceVerified": true,
         "scriptVerified": true,
@@ -97,7 +97,7 @@
       "youtubeUrl": null,
       "error": null,
       "startedAt": "2026-12-20T17:07:25.625Z",
-      "updatedAt": "2026-12-20T17:13:09.259Z"
+      "updatedAt": "2026-12-20T17:13:15.262Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
@@ -1315,8 +1315,8 @@
       "projectFolderName": "BalaKanda_Sarga_01_Shloka_18",
       "inputFingerprint": "10HPCBLe-I4rJ6F5umrqTdn6H3Rgt5V4M::1cD9JnY--CFUn0whuZe7vJsiRp8zB3fEp::1im7G5IPOGz2s-XxxCQLD36ozBjJDPyix",
       "status": "Rendering video",
-      "progress": 65,
-      "currentStage": "FFmpeg encoding progress: 45%",
+      "progress": 69,
+      "currentStage": "FFmpeg encoding progress: 55%",
       "startedAt": "2026-12-20T17:09:36.128Z",
       "completedAt": null,
       "createdAt": "2026-12-20T17:09:36.126Z",
@@ -1518,6 +1518,12 @@
           "stage": "Rendering video",
           "level": "info",
           "message": "FFmpeg encoding progress: 45%"
+        },
+        {
+          "timestamp": "2026-12-20T17:13:11.388Z",
+          "stage": "Rendering video",
+          "level": "info",
+          "message": "FFmpeg encoding progress: 55%"
         }
       ]
     }
