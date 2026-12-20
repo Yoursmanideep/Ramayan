@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-20T07:55:04.266Z",
+  "generatedAt": "2026-12-20T07:55:10.272Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
@@ -72,7 +72,7 @@
       "url": "https://heritage.iitk.ac.in/VRAM/1.1.16",
       "baseName": "BalaKanda_Sarga_01_Shloka_16",
       "message": "Slot 7:00 PM · Step 6/7 Rendering BalaKanda_Sarga_01_Shloka_16.mp4 via FFmpeg...",
-      "detail": "FFmpeg encoding progress: 27% (57%)",
+      "detail": "FFmpeg encoding progress: 36% (61%)",
       "validations": {
         "sourceVerified": true,
         "scriptVerified": true,
@@ -97,7 +97,7 @@
       "youtubeUrl": null,
       "error": null,
       "startedAt": "2026-12-20T07:50:14.632Z",
-      "updatedAt": "2026-12-20T07:55:04.260Z"
+      "updatedAt": "2026-12-20T07:55:10.267Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
@@ -535,7 +535,7 @@
         "remainingToday": 0,
         "exhaustedToday": true,
         "lockedZero": false,
-        "cooldownRemainingSec": 1608,
+        "cooldownRemainingSec": 1602,
         "qualityRating": "bad",
         "qualityLabel": "Bad / Limit",
         "statusLabel": "Daily limit reached (10/10)",
@@ -1315,8 +1315,8 @@
       "projectFolderName": "BalaKanda_Sarga_01_Shloka_16",
       "inputFingerprint": "17E2YInbTDSpr3_aR75P9K-PO5xntBAYm::1TSQ4rUxHguU4-_oXBpOPp3mPO0uubgQL::1fOEHQnvtu4x5LnNNWD3VJnBP-c8HlG4W",
       "status": "Rendering video",
-      "progress": 57,
-      "currentStage": "FFmpeg encoding progress: 27%",
+      "progress": 61,
+      "currentStage": "FFmpeg encoding progress: 36%",
       "startedAt": "2026-12-20T07:52:25.158Z",
       "completedAt": null,
       "createdAt": "2026-12-20T07:52:25.156Z",
@@ -1506,6 +1506,12 @@
           "stage": "Rendering video",
           "level": "info",
           "message": "FFmpeg encoding progress: 27%"
+        },
+        {
+          "timestamp": "2026-12-20T07:55:09.947Z",
+          "stage": "Rendering video",
+          "level": "info",
+          "message": "FFmpeg encoding progress: 36%"
         }
       ]
     }
