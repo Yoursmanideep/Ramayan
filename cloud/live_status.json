@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-20T14:27:28.921Z",
+  "generatedAt": "2026-12-20T14:27:50.246Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
@@ -64,7 +64,7 @@
       "url": "https://heritage.iitk.ac.in/VRAM/1.1.17",
       "baseName": "BalaKanda_Sarga_01_Shloka_17",
       "message": "Slot 9:00 AM · Step 3/7 Generating & validating speech chunks...",
-      "detail": "Synthesizing 3 segment(s) using gemini-3.8-flash-lite-tts (strict <= 3 RPM pace)",
+      "detail": "Verified segment 1 of 3 (96.4s, peak -2.67 dB)",
       "validations": {
         "sourceVerified": true,
         "scriptVerified": true,
@@ -89,7 +89,7 @@
       "youtubeUrl": null,
       "error": null,
       "startedAt": "2026-12-20T14:25:13.045Z",
-      "updatedAt": "2026-12-20T14:27:28.045Z"
+      "updatedAt": "2026-12-20T14:27:50.238Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
@@ -99,7 +99,7 @@
       "durationMinutes": 5,
       "textRemainingCalls": 30763,
       "textTotalLimit": 30770,
-      "ttsRemainingCalls": 38,
+      "ttsRemainingCalls": 37,
       "ttsTotalLimit": 40,
       "estimatedTtsPerVideo": 5,
       "estimatedTextPerVideo": 2,
@@ -107,11 +107,11 @@
       "canRunOneVideo": true,
       "canRunThreeVideos": true,
       "recommendedTextModel": "gemini-4-hydrogen",
-      "recommendedTtsModel": "gemini-3.8-flash-tts",
+      "recommendedTtsModel": "gemini-3.8-flash-lite-tts",
       "recommendedYoutubeModel": "gemini-4-hydrogen",
       "recommendedTextQuality": "excellent",
       "recommendedTtsQuality": "excellent",
-      "summaryText": "Ready for ~7 more 5m video(s) today (38/40 TTS · 30763/30770 Text left)",
+      "summaryText": "Ready for ~7 more 5m video(s) today (37/40 TTS · 30763/30770 Text left)",
       "blockReason": null
     },
     "scheduler": {
@@ -527,10 +527,10 @@
         "remainingToday": 9,
         "exhaustedToday": false,
         "lockedZero": false,
-        "cooldownRemainingSec": 8,
-        "qualityRating": "good",
-        "qualityLabel": "Good",
-        "statusLabel": "RPM cooldown (8s)",
+        "cooldownRemainingSec": 0,
+        "qualityRating": "excellent",
+        "qualityLabel": "Excellent",
+        "statusLabel": "9/10 left today",
         "lastError": "Google Gemini server is briefly busy or timed out. Trying backup model."
       },
       {
@@ -571,14 +571,14 @@
         "discoveredFromApi": true,
         "effectiveRpm": 3,
         "effectiveRpd": 10,
-        "usedToday": 1,
-        "remainingToday": 9,
+        "usedToday": 2,
+        "remainingToday": 8,
         "exhaustedToday": false,
         "lockedZero": false,
         "cooldownRemainingSec": 0,
         "qualityRating": "excellent",
         "qualityLabel": "Excellent",
-        "statusLabel": "9/10 left today",
+        "statusLabel": "8/10 left today",
         "lastError": null
       },
       {
@@ -647,10 +647,10 @@
         "remainingToday": 19,
         "exhaustedToday": false,
         "lockedZero": false,
-        "cooldownRemainingSec": 1,
+        "cooldownRemainingSec": 0,
         "qualityRating": "best",
         "qualityLabel": "Best",
-        "statusLabel": "RPM cooldown (1s)",
+        "statusLabel": "19/20 left today",
         "lastError": "Google Gemini server is briefly busy or timed out. Trying backup model."
       },
       {
@@ -1213,7 +1213,7 @@
       "durationMinutes": 5,
       "textRemainingCalls": 30763,
       "textTotalLimit": 30770,
-      "ttsRemainingCalls": 38,
+      "ttsRemainingCalls": 37,
       "ttsTotalLimit": 40,
       "estimatedTtsPerVideo": 5,
       "estimatedTextPerVideo": 2,
@@ -1221,11 +1221,11 @@
       "canRunOneVideo": true,
       "canRunThreeVideos": true,
       "recommendedTextModel": "gemini-4-hydrogen",
-      "recommendedTtsModel": "gemini-3.8-flash-tts",
+      "recommendedTtsModel": "gemini-3.8-flash-lite-tts",
       "recommendedYoutubeModel": "gemini-4-hydrogen",
       "recommendedTextQuality": "excellent",
       "recommendedTtsQuality": "excellent",
-      "summaryText": "Ready for ~7 more 5m video(s) today (38/40 TTS · 30763/30770 Text left)",
+      "summaryText": "Ready for ~7 more 5m video(s) today (37/40 TTS · 30763/30770 Text left)",
       "blockReason": null
     }
   },
