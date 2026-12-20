@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-20T08:00:31.500Z",
+  "generatedAt": "2026-12-20T08:00:33.781Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
@@ -871,10 +871,10 @@
         "remainingToday": 10,
         "exhaustedToday": false,
         "lockedZero": false,
-        "cooldownRemainingSec": 1280,
+        "cooldownRemainingSec": 1278,
         "qualityRating": "good",
         "qualityLabel": "Good",
-        "statusLabel": "RPM cooldown (1280s)",
+        "statusLabel": "RPM cooldown (1278s)",
         "lastError": null
       },
       {
