@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-20T17:14:57.340Z",
+  "generatedAt": "2026-12-20T17:15:03.350Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
@@ -72,7 +72,7 @@
       "url": "https://heritage.iitk.ac.in/VRAM/1.1.18",
       "baseName": "BalaKanda_Sarga_01_Shloka_18",
       "message": "Slot 3:00 PM · Step 6/7 Rendering BalaKanda_Sarga_01_Shloka_18.mp4 via FFmpeg...",
-      "detail": "FFmpeg encoding progress: 73% (77%)",
+      "detail": "FFmpeg encoding progress: 83% (81%)",
       "validations": {
         "sourceVerified": true,
         "scriptVerified": true,
@@ -97,7 +97,7 @@
       "youtubeUrl": null,
       "error": null,
       "startedAt": "2026-12-20T17:07:25.625Z",
-      "updatedAt": "2026-12-20T17:14:57.338Z"
+      "updatedAt": "2026-12-20T17:15:03.346Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
@@ -135,12 +135,12 @@
         "durationMinutes": 5
       },
       "istNowDate": "2026-12-20",
-      "istNowTime": "22:44",
+      "istNowTime": "22:45",
       "nextWakeSlot": {
         "slotDate": "2026-12-21",
         "slotTime": "15:00",
         "wakeTime": "14:00",
-        "minutesUntilWake": 916
+        "minutesUntilWake": 915
       },
       "todaySlots": [
         {
@@ -1315,8 +1315,8 @@
       "projectFolderName": "BalaKanda_Sarga_01_Shloka_18",
       "inputFingerprint": "10HPCBLe-I4rJ6F5umrqTdn6H3Rgt5V4M::1cD9JnY--CFUn0whuZe7vJsiRp8zB3fEp::1im7G5IPOGz2s-XxxCQLD36ozBjJDPyix",
       "status": "Rendering video",
-      "progress": 77,
-      "currentStage": "FFmpeg encoding progress: 73%",
+      "progress": 81,
+      "currentStage": "FFmpeg encoding progress: 83%",
       "startedAt": "2026-12-20T17:09:36.128Z",
       "completedAt": null,
       "createdAt": "2026-12-20T17:09:36.126Z",
@@ -1536,6 +1536,12 @@
           "stage": "Rendering video",
           "level": "info",
           "message": "FFmpeg encoding progress: 73%"
+        },
+        {
+          "timestamp": "2026-12-20T17:15:02.653Z",
+          "stage": "Rendering video",
+          "level": "info",
+          "message": "FFmpeg encoding progress: 83%"
         }
       ]
     }
