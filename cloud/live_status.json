@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-20T14:31:12.149Z",
+  "generatedAt": "2026-12-20T14:31:18.152Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
@@ -29,8 +29,8 @@
         "scanning": false,
         "authMode": "oauth-refresh",
         "authDetail": "Unattended OAuth Refresh Token (Cloud Auto-Auth)",
-        "lastScanAt": "2026-12-20T14:30:42.546Z",
-        "nextScanAt": "2026-12-20T14:31:13.891Z",
+        "lastScanAt": "2026-12-20T14:31:13.891Z",
+        "nextScanAt": "2026-12-20T14:31:44.995Z",
         "lastError": null,
         "staticAssets": {
           "introName": "intro.mov",
@@ -52,7 +52,7 @@
             "folderId": "1-oomX3IsewAM1ExJnHMyiFcD13fQ7cwY",
             "folderName": "BalaKanda_Sarga_01_Shloka_17",
             "state": "processing",
-            "detail": "Rendering video (69%)",
+            "detail": "Rendering video (77%)",
             "fileCount": 3,
             "jobId": "job_faf464de"
           }
@@ -97,7 +97,7 @@
       "youtubeUrl": null,
       "error": null,
       "startedAt": "2026-12-20T14:25:13.045Z",
-      "updatedAt": "2026-12-20T14:31:12.147Z"
+      "updatedAt": "2026-12-20T14:31:18.150Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
