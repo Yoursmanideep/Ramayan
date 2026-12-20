@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-20T07:50:16.931Z",
+  "generatedAt": "2026-12-20T07:50:48.886Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
@@ -25,41 +25,49 @@
         "workDir": "./data/workdir"
       },
       "monitor": {
-        "monitoringActive": false,
+        "monitoringActive": true,
         "scanning": false,
         "authMode": "oauth-refresh",
         "authDetail": "Unattended OAuth Refresh Token (Cloud Auto-Auth)",
-        "lastScanAt": null,
-        "nextScanAt": "2026-12-20T07:50:16.968Z",
+        "lastScanAt": "2026-12-20T07:50:16.968Z",
+        "nextScanAt": "2026-12-20T07:50:52.963Z",
         "lastError": null,
         "staticAssets": {
-          "introName": null,
-          "outroName": null,
-          "layerAudioName": null,
-          "layerVideoName": null,
-          "ready": false,
-          "error": "STATIC and LAYER folders not scanned yet."
+          "introName": "intro.mov",
+          "outroName": "sub.mp4",
+          "layerAudioName": "Sacred Serenity.mp3",
+          "layerVideoName": "336836_medium.mp4",
+          "ready": true,
+          "error": null
         },
-        "discoveredProjects": [],
+        "discoveredProjects": [
+          {
+            "folderId": "15G3L2-LeGKJ9drdxfLDlPuMzZILT8TJu",
+            "folderName": "BalaKanda",
+            "state": "waiting-upload",
+            "detail": "Missing main audio file: exactly 1 MP3 or WAV audio file is required.",
+            "fileCount": 0
+          }
+        ],
         "ffmpegAvailable": true,
         "ffmpegVersion": "ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers"
       }
     },
     "autopilot": {
       "running": true,
-      "phase": "scripting",
-      "stepNumber": 2,
+      "phase": "audio_tts",
+      "stepNumber": 3,
       "totalSteps": 7,
       "kanda": 1,
       "sarga": 1,
       "shloka": 16,
       "url": "https://heritage.iitk.ac.in/VRAM/1.1.16",
       "baseName": "BalaKanda_Sarga_01_Shloka_16",
-      "message": "Slot 7:00 PM · Step 2/7 Analyzing the verses...",
-      "detail": "1 Sanskrit shlokas",
+      "message": "Slot 7:00 PM · Step 3/7 Generating WAV & synced SRT...",
+      "detail": "Voice Kore · BalaKanda_Sarga_01_Shloka_16",
       "validations": {
         "sourceVerified": true,
-        "scriptVerified": false,
+        "scriptVerified": true,
         "audioSynced": false,
         "imageGenerated": false,
         "drivePushed": false,
@@ -81,7 +89,7 @@
       "youtubeUrl": null,
       "error": null,
       "startedAt": "2026-12-20T07:50:14.632Z",
-      "updatedAt": "2026-12-20T07:50:16.812Z"
+      "updatedAt": "2026-12-20T07:50:48.882Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
@@ -89,7 +97,7 @@
       "nextResetIst": "1:30 PM IST (Midnight PT)",
       "tierEffective": "free",
       "durationMinutes": 5,
-      "textRemainingCalls": 30769,
+      "textRemainingCalls": 30768,
       "textTotalLimit": 30770,
       "ttsRemainingCalls": 40,
       "ttsTotalLimit": 40,
@@ -98,12 +106,12 @@
       "estimatedVideosRemaining": 8,
       "canRunOneVideo": true,
       "canRunThreeVideos": true,
-      "recommendedTextModel": "gemini-4-hydrogen",
+      "recommendedTextModel": "gemini-4-helium",
       "recommendedTtsModel": "gemini-3.8-flash-lite-tts",
-      "recommendedYoutubeModel": "gemini-4-hydrogen",
+      "recommendedYoutubeModel": "gemini-4-helium",
       "recommendedTextQuality": "excellent",
       "recommendedTtsQuality": "excellent",
-      "summaryText": "Ready for ~8 more 5m video(s) today (40/40 TTS · 30769/30770 Text left)",
+      "summaryText": "Ready for ~8 more 5m video(s) today (40/40 TTS · 30768/30770 Text left)",
       "blockReason": null
     },
     "scheduler": {
@@ -471,11 +479,11 @@
         "remainingToday": 19,
         "exhaustedToday": false,
         "lockedZero": false,
-        "cooldownRemainingSec": 0,
-        "qualityRating": "excellent",
-        "qualityLabel": "Excellent",
-        "statusLabel": "19/20 left today",
-        "lastError": null
+        "cooldownRemainingSec": 3,
+        "qualityRating": "good",
+        "qualityLabel": "Good",
+        "statusLabel": "RPM cooldown (3s)",
+        "lastError": "Google Gemini server is briefly busy or timed out. Trying backup model."
       },
       {
         "id": "gemini-4-helium",
@@ -491,14 +499,14 @@
         "discoveredFromApi": true,
         "effectiveRpm": 5,
         "effectiveRpd": 20,
-        "usedToday": 0,
-        "remainingToday": 20,
+        "usedToday": 1,
+        "remainingToday": 19,
         "exhaustedToday": false,
         "lockedZero": false,
         "cooldownRemainingSec": 0,
         "qualityRating": "excellent",
         "qualityLabel": "Excellent",
-        "statusLabel": "20/20 left today",
+        "statusLabel": "19/20 left today",
         "lastError": null
       },
       {
@@ -1203,7 +1211,7 @@
       "nextResetIst": "1:30 PM IST (Midnight PT)",
       "tierEffective": "free",
       "durationMinutes": 5,
-      "textRemainingCalls": 30769,
+      "textRemainingCalls": 30768,
       "textTotalLimit": 30770,
       "ttsRemainingCalls": 40,
       "ttsTotalLimit": 40,
@@ -1212,12 +1220,12 @@
       "estimatedVideosRemaining": 8,
       "canRunOneVideo": true,
       "canRunThreeVideos": true,
-      "recommendedTextModel": "gemini-4-hydrogen",
+      "recommendedTextModel": "gemini-4-helium",
       "recommendedTtsModel": "gemini-3.8-flash-lite-tts",
-      "recommendedYoutubeModel": "gemini-4-hydrogen",
+      "recommendedYoutubeModel": "gemini-4-helium",
       "recommendedTextQuality": "excellent",
       "recommendedTtsQuality": "excellent",
-      "summaryText": "Ready for ~8 more 5m video(s) today (40/40 TTS · 30769/30770 Text left)",
+      "summaryText": "Ready for ~8 more 5m video(s) today (40/40 TTS · 30768/30770 Text left)",
       "blockReason": null
     }
   },
