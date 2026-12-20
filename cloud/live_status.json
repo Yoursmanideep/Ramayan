@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-20T17:11:03.176Z",
+  "generatedAt": "2026-12-20T17:11:09.181Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
@@ -26,10 +26,10 @@
       },
       "monitor": {
         "monitoringActive": true,
-        "scanning": false,
+        "scanning": true,
         "authMode": "oauth-refresh",
         "authDetail": "Unattended OAuth Refresh Token (Cloud Auto-Auth)",
-        "lastScanAt": "2026-12-20T17:10:37.442Z",
+        "lastScanAt": "2026-12-20T17:11:08.764Z",
         "nextScanAt": "2026-12-20T17:11:08.763Z",
         "lastError": null,
         "staticAssets": {
@@ -97,7 +97,7 @@
       "youtubeUrl": null,
       "error": null,
       "startedAt": "2026-12-20T17:07:25.625Z",
-      "updatedAt": "2026-12-20T17:11:03.174Z"
+      "updatedAt": "2026-12-20T17:11:09.175Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
