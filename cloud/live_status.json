@@ -1,270 +1,16 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-20T14:32:46.494Z",
+  "generatedAt": "2026-12-20T17:07:26.284Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
     "dashboard": {
-      "totalProcessed": 1,
-      "completedCount": 1,
+      "totalProcessed": 0,
+      "completedCount": 0,
       "processingCount": 0,
       "failedCount": 0,
       "queuedCount": 0,
-      "latestCompleted": {
-        "id": "job_faf464de",
-        "baseName": "BalaKanda_Sarga_01_Shloka_17",
-        "projectFolderId": "1-oomX3IsewAM1ExJnHMyiFcD13fQ7cwY",
-        "projectFolderName": "BalaKanda_Sarga_01_Shloka_17",
-        "inputFingerprint": "1SnCamsqP9i8-yuz0c2GU0aCfolOzRdVN::1W9R8WhSEvNmdUJpv3Uhy-_AdyD38X9Cv::1hbGVdxlnB1kINW_RVDkFZLCtwtNvzDMH",
-        "status": "Completed",
-        "progress": 100,
-        "currentStage": "Completed — BalaKanda_Sarga_01_Shloka_17.mp4 uploaded to COMPLETED/ & archived to ARCHIVED /",
-        "startedAt": "2026-12-20T14:28:39.055Z",
-        "completedAt": "2026-12-20T14:31:57.902Z",
-        "createdAt": "2026-12-20T14:28:39.054Z",
-        "errorDetails": null,
-        "imageFile": {
-          "id": "1hbGVdxlnB1kINW_RVDkFZLCtwtNvzDMH",
-          "name": "S17.png",
-          "mimeType": "image/png",
-          "size": 2773253,
-          "modifiedTime": "2026-12-18T05:29:44.327Z",
-          "role": "image",
-          "webViewLink": "https://drive.google.com/file/d/1hbGVdxlnB1kINW_RVDkFZLCtwtNvzDMH/view?usp=drivesdk"
-        },
-        "audioFile": {
-          "id": "1W9R8WhSEvNmdUJpv3Uhy-_AdyD38X9Cv",
-          "name": "BalaKanda_Sarga_01_Shloka_17.wav",
-          "mimeType": "audio/wav",
-          "size": 16461544,
-          "modifiedTime": "2026-12-20T14:28:18.861Z",
-          "role": "audio",
-          "webViewLink": "https://drive.google.com/file/d/1W9R8WhSEvNmdUJpv3Uhy-_AdyD38X9Cv/view?usp=drivesdk",
-          "durationSec": 171.473604
-        },
-        "srtFile": {
-          "id": "1SnCamsqP9i8-yuz0c2GU0aCfolOzRdVN",
-          "name": "BalaKanda_Sarga_01_Shloka_17.srt",
-          "mimeType": "text/plain",
-          "size": 6333,
-          "modifiedTime": "2026-12-20T14:28:20.316Z",
-          "role": "srt",
-          "webViewLink": "https://drive.google.com/file/d/1SnCamsqP9i8-yuz0c2GU0aCfolOzRdVN/view?usp=drivesdk"
-        },
-        "mainAudioDurationSec": 171.473604,
-        "timelineSummary": {
-          "valid": true,
-          "error": null,
-          "introStartSec": 0,
-          "introEndSec": 39.061333,
-          "introDurationSec": 39.061333,
-          "middleImageStartSec": 39.061333,
-          "middleImageEndSec": 171.473604,
-          "middleImageDurationSec": 132.412,
-          "conclusionStartSec": 171.473604,
-          "conclusionEndSec": 174.973,
-          "conclusionDurationSec": 3.499,
-          "mainAudioStartSec": 0,
-          "mainAudioEndSec": 171.473604,
-          "mainAudioDurationSec": 171.473604,
-          "finalVideoDurationSec": 174.973,
-          "segments": [
-            {
-              "id": "intro",
-              "label": "intro.mov",
-              "trackLabel": "V1",
-              "trackType": "video",
-              "startSec": 0,
-              "endSec": 39.061333,
-              "durationSec": 39.061333,
-              "protectedUnchanged": true,
-              "accent": "neutral"
-            },
-            {
-              "id": "middle-image",
-              "label": "S17.png",
-              "trackLabel": "V1",
-              "trackType": "video",
-              "startSec": 39.061333,
-              "endSec": 171.473604,
-              "durationSec": 132.412,
-              "protectedUnchanged": false,
-              "accent": "blue"
-            },
-            {
-              "id": "conclusion",
-              "label": "sub.mp4",
-              "trackLabel": "V1",
-              "trackType": "video",
-              "startSec": 171.473604,
-              "endSec": 174.973,
-              "durationSec": 3.499,
-              "protectedUnchanged": true,
-              "accent": "neutral"
-            },
-            {
-              "id": "overlay-layer-video",
-              "label": "LAYER/layer_video.mp4 (Looped & Trimmed)",
-              "trackLabel": "V2",
-              "trackType": "overlay",
-              "startSec": 39.061333,
-              "endSec": 171.473333,
-              "durationSec": 132.412,
-              "protectedUnchanged": false,
-              "accent": "purple"
-            },
-            {
-              "id": "main-audio",
-              "label": "BalaKanda_Sarga_01_Shloka_17.wav",
-              "trackLabel": "A1",
-              "trackType": "audio",
-              "startSec": 0,
-              "endSec": 171.473604,
-              "durationSec": 171.473604,
-              "protectedUnchanged": false,
-              "accent": "blue"
-            },
-            {
-              "id": "second-audio",
-              "label": "LAYER/layer_audio.mp3 (Pitch-Preserved Stretch)",
-              "trackLabel": "A2",
-              "trackType": "audio",
-              "startSec": 39.061333,
-              "endSec": 171.473333,
-              "durationSec": 132.412,
-              "protectedUnchanged": false,
-              "accent": "amber"
-            },
-            {
-              "id": "subtitles",
-              "label": "SRT Subtitle Track (00:00 to Main Audio End)",
-              "trackLabel": "ST1",
-              "trackType": "subtitle",
-              "startSec": 0,
-              "endSec": 171.473604,
-              "durationSec": 171.473604,
-              "protectedUnchanged": false,
-              "accent": "emerald"
-            }
-          ]
-        },
-        "outputDrpName": "",
-        "outputDrpDriveId": null,
-        "outputDrpUrl": null,
-        "outputMp4Name": "BalaKanda_Sarga_01_Shloka_17.mp4",
-        "outputMp4DriveId": "1MimMKW8bZPeBVoQwLrPW_tqqmo8qKHs7",
-        "outputMp4Url": "https://drive.google.com/file/d/1MimMKW8bZPeBVoQwLrPW_tqqmo8qKHs7/view?usp=drivesdk",
-        "logs": [
-          {
-            "timestamp": "2026-12-20T14:28:39.054Z",
-            "stage": "Validating inputs",
-            "level": "info",
-            "message": "Auto-discovered INCOMING/BalaKanda_Sarga_01_Shloka_17 (S17.png, BalaKanda_Sarga_01_Shloka_17.wav [171.47s], BalaKanda_Sarga_01_Shloka_17.srt)."
-          },
-          {
-            "timestamp": "2026-12-20T14:28:39.055Z",
-            "stage": "Downloading files",
-            "level": "info",
-            "message": "Local automation worker claimed job from SQLite queue."
-          },
-          {
-            "timestamp": "2026-12-20T14:28:39.846Z",
-            "stage": "Validating inputs",
-            "level": "info",
-            "message": "Probing media durations with ffprobe."
-          },
-          {
-            "timestamp": "2026-12-20T14:28:39.978Z",
-            "stage": "Importing subtitles",
-            "level": "info",
-            "message": "Validating SRT and building ASS subtitle track."
-          },
-          {
-            "timestamp": "2026-12-20T14:28:39.979Z",
-            "stage": "Adjusting timeline",
-            "level": "info",
-            "message": "Constructing FFmpeg timeline, layers, and audio mix."
-          },
-          {
-            "timestamp": "2026-12-20T14:28:40.003Z",
-            "stage": "Rendering video",
-            "level": "info",
-            "message": "Rendering BalaKanda_Sarga_01_Shloka_17.mp4 locally with FFmpeg (2048x1152 @ 24.0fps)."
-          },
-          {
-            "timestamp": "2026-12-20T14:28:54.743Z",
-            "stage": "Rendering video",
-            "level": "info",
-            "message": "FFmpeg encoding progress: 8%"
-          },
-          {
-            "timestamp": "2026-12-20T14:29:10.773Z",
-            "stage": "Rendering video",
-            "level": "info",
-            "message": "FFmpeg encoding progress: 18%"
-          },
-          {
-            "timestamp": "2026-12-20T14:29:30.315Z",
-            "stage": "Rendering video",
-            "level": "info",
-            "message": "FFmpeg encoding progress: 27%"
-          },
-          {
-            "timestamp": "2026-12-20T14:29:48.860Z",
-            "stage": "Rendering video",
-            "level": "info",
-            "message": "FFmpeg encoding progress: 36%"
-          },
-          {
-            "timestamp": "2026-12-20T14:30:07.895Z",
-            "stage": "Rendering video",
-            "level": "info",
-            "message": "FFmpeg encoding progress: 45%"
-          },
-          {
-            "timestamp": "2026-12-20T14:30:26.934Z",
-            "stage": "Rendering video",
-            "level": "info",
-            "message": "FFmpeg encoding progress: 55%"
-          },
-          {
-            "timestamp": "2026-12-20T14:30:46.471Z",
-            "stage": "Rendering video",
-            "level": "info",
-            "message": "FFmpeg encoding progress: 64%"
-          },
-          {
-            "timestamp": "2026-12-20T14:31:05.520Z",
-            "stage": "Rendering video",
-            "level": "info",
-            "message": "FFmpeg encoding progress: 73%"
-          },
-          {
-            "timestamp": "2026-12-20T14:31:24.574Z",
-            "stage": "Rendering video",
-            "level": "info",
-            "message": "FFmpeg encoding progress: 83%"
-          },
-          {
-            "timestamp": "2026-12-20T14:31:44.118Z",
-            "stage": "Rendering video",
-            "level": "info",
-            "message": "FFmpeg encoding progress: 92%"
-          },
-          {
-            "timestamp": "2026-12-20T14:31:55.945Z",
-            "stage": "Uploading outputs",
-            "level": "info",
-            "message": "Rendered BalaKanda_Sarga_01_Shloka_17.mp4 (99494064 bytes). Uploading to Drive COMPLETED/."
-          },
-          {
-            "timestamp": "2026-12-20T14:31:57.902Z",
-            "stage": "Completed",
-            "level": "info",
-            "message": "Uploaded BalaKanda_Sarga_01_Shloka_17.mp4 (99494064 bytes) to Google Drive COMPLETED/ (ID: 1MimMKW8bZPeBVoQwLrPW_tqqmo8qKHs7). Moved INCOMING/BalaKanda_Sarga_01_Shloka_17 to ARCHIVED/."
-          }
-        ]
-      },
+      "latestCompleted": null,
       "nextQueued": null,
       "worker": {
         "workerId": "local-ffmpeg-engine",
@@ -279,55 +25,47 @@
         "workDir": "./data/workdir"
       },
       "monitor": {
-        "monitoringActive": true,
+        "monitoringActive": false,
         "scanning": false,
         "authMode": "oauth-refresh",
         "authDetail": "Unattended OAuth Refresh Token (Cloud Auto-Auth)",
-        "lastScanAt": "2026-12-20T14:32:16.147Z",
-        "nextScanAt": "2026-12-20T14:32:47.178Z",
+        "lastScanAt": null,
+        "nextScanAt": "2026-12-20T17:07:27.949Z",
         "lastError": null,
         "staticAssets": {
-          "introName": "intro.mov",
-          "outroName": "sub.mp4",
-          "layerAudioName": "Sacred Serenity.mp3",
-          "layerVideoName": "336836_medium.mp4",
-          "ready": true,
-          "error": null
+          "introName": null,
+          "outroName": null,
+          "layerAudioName": null,
+          "layerVideoName": null,
+          "ready": false,
+          "error": "STATIC and LAYER folders not scanned yet."
         },
-        "discoveredProjects": [
-          {
-            "folderId": "15G3L2-LeGKJ9drdxfLDlPuMzZILT8TJu",
-            "folderName": "BalaKanda",
-            "state": "waiting-upload",
-            "detail": "Missing main audio file: exactly 1 MP3 or WAV audio file is required.",
-            "fileCount": 0
-          }
-        ],
+        "discoveredProjects": [],
         "ffmpegAvailable": true,
         "ffmpegVersion": "ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers"
       }
     },
     "autopilot": {
-      "running": false,
-      "phase": "completed",
-      "stepNumber": 7,
+      "running": true,
+      "phase": "extracting",
+      "stepNumber": 1,
       "totalSteps": 7,
       "kanda": 1,
       "sarga": 1,
       "shloka": 18,
       "url": "https://heritage.iitk.ac.in/VRAM/1.1.18",
-      "baseName": "BalaKanda_Sarga_01_Shloka_17",
-      "message": "Scheduled BalaKanda_Sarga_01_Shloka_17 for 2026-12-21 9:00 AM. Resting until next slot.",
-      "detail": "Next shloka ready: VRAM 1.1.18",
+      "baseName": "",
+      "message": "Slot 3:00 PM · Step 1/7 Extracting VRAM 1.1.18...",
+      "detail": "https://heritage.iitk.ac.in/VRAM/1.1.18",
       "validations": {
-        "sourceVerified": true,
-        "scriptVerified": true,
-        "audioSynced": true,
-        "imageGenerated": true,
-        "drivePushed": true,
-        "videoRendered": true,
-        "youtubePublished": true,
-        "archivedTogether": true
+        "sourceVerified": false,
+        "scriptVerified": false,
+        "audioSynced": false,
+        "imageGenerated": false,
+        "drivePushed": false,
+        "videoRendered": false,
+        "youtubePublished": false,
+        "archivedTogether": false
       },
       "batch": {
         "enabled": false,
@@ -336,14 +74,14 @@
         "completedItems": [],
         "stopReason": null
       },
-      "stage2JobId": "job_faf464de",
+      "stage2JobId": null,
       "manualImageFolderId": null,
       "manualImageFolderUrl": null,
-      "youtubeVideoId": "zmqSnSp2V4I",
-      "youtubeUrl": "https://www.youtube.com/watch?v=zmqSnSp2V4I",
+      "youtubeVideoId": null,
+      "youtubeUrl": null,
       "error": null,
-      "startedAt": "2026-12-20T14:25:13.045Z",
-      "updatedAt": "2026-12-20T14:32:42.948Z"
+      "startedAt": "2026-12-20T17:07:25.625Z",
+      "updatedAt": "2026-12-20T17:07:25.626Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
@@ -351,13 +89,13 @@
       "nextResetIst": "1:30 PM IST (Midnight PT)",
       "tierEffective": "free",
       "durationMinutes": 5,
-      "textRemainingCalls": 30760,
+      "textRemainingCalls": 30770,
       "textTotalLimit": 30770,
-      "ttsRemainingCalls": 36,
+      "ttsRemainingCalls": 40,
       "ttsTotalLimit": 40,
       "estimatedTtsPerVideo": 5,
       "estimatedTextPerVideo": 2,
-      "estimatedVideosRemaining": 7,
+      "estimatedVideosRemaining": 8,
       "canRunOneVideo": true,
       "canRunThreeVideos": true,
       "recommendedTextModel": "gemini-4-hydrogen",
@@ -365,7 +103,7 @@
       "recommendedYoutubeModel": "gemini-4-hydrogen",
       "recommendedTextQuality": "excellent",
       "recommendedTtsQuality": "excellent",
-      "summaryText": "Ready for ~7 more 5m video(s) today (36/40 TTS · 30760/30770 Text left)",
+      "summaryText": "Ready for ~8 more 5m video(s) today (40/40 TTS · 30770/30770 Text left)",
       "blockReason": null
     },
     "scheduler": {
@@ -381,12 +119,12 @@
         "durationMinutes": 5
       },
       "istNowDate": "2026-12-20",
-      "istNowTime": "20:02",
+      "istNowTime": "22:37",
       "nextWakeSlot": {
         "slotDate": "2026-12-21",
         "slotTime": "15:00",
         "wakeTime": "14:00",
-        "minutesUntilWake": 1078
+        "minutesUntilWake": 923
       },
       "todaySlots": [
         {
@@ -414,132 +152,48 @@
           "slotDate": "2026-12-20",
           "slotTime": "19:00",
           "wakeTime": "18:00",
-          "status": "scheduled",
-          "verseRef": "1.1.16",
-          "youtubeUrl": "https://www.youtube.com/watch?v=8S0uWK6j17c",
+          "status": "pending",
+          "verseRef": null,
+          "youtubeUrl": null,
           "errorMessage": null
         }
       ],
       "recentRuns": [
         {
-          "slotKey": "2026-12-21_09:00",
+          "slotKey": "2026-12-21_15:00",
           "slotDate": "2026-12-21",
-          "slotTime": "09:00",
-          "status": "scheduled",
-          "verseRef": "1.1.17",
-          "baseName": "BalaKanda_Sarga_01_Shloka_17",
-          "youtubeUrl": "https://www.youtube.com/watch?v=zmqSnSp2V4I",
+          "slotTime": "15:00",
+          "status": "running",
+          "verseRef": null,
+          "baseName": null,
+          "youtubeUrl": null,
           "errorMessage": null,
           "notifiedFailure": false,
-          "updatedAt": "2026-12-20T14:32:42.949Z"
+          "updatedAt": "2026-12-20T17:07:25.621Z"
         },
         {
-          "slotKey": "2026-12-19_09:00",
-          "slotDate": "2026-12-19",
-          "slotTime": "09:00",
-          "status": "scheduled",
-          "verseRef": "1.1.11",
-          "baseName": "BalaKanda_Sarga_01_Shloka_11",
-          "youtubeUrl": "https://www.youtube.com/watch?v=Kz-08Uu11JE",
-          "errorMessage": null,
-          "notifiedFailure": false,
-          "updatedAt": "2026-12-20T14:25:10.470Z"
-        },
-        {
-          "slotKey": "2026-12-18_09:00",
+          "slotKey": "2026-12-18_19:00",
           "slotDate": "2026-12-18",
-          "slotTime": "09:00",
-          "status": "scheduled",
-          "verseRef": "1.1.8",
-          "baseName": "BalaKanda_Sarga_01_Shloka_08",
-          "youtubeUrl": "https://www.youtube.com/watch?v=yVALF4fn8N0",
-          "errorMessage": null,
-          "notifiedFailure": false,
-          "updatedAt": "2026-12-20T14:25:10.470Z"
-        },
-        {
-          "slotKey": "2026-12-19_19:00",
-          "slotDate": "2026-12-19",
           "slotTime": "19:00",
           "status": "scheduled",
-          "verseRef": "1.1.13",
-          "baseName": "BalaKanda_Sarga_01_Shloka_13",
-          "youtubeUrl": "https://www.youtube.com/watch?v=2uC6HIW9MxU",
+          "verseRef": "1.1.10",
+          "baseName": "BalaKanda_Sarga_01_Shloka_10",
+          "youtubeUrl": "https://www.youtube.com/watch?v=3luM5vigw2M",
           "errorMessage": null,
           "notifiedFailure": false,
-          "updatedAt": "2026-12-20T14:25:10.470Z"
+          "updatedAt": "2026-12-20T17:07:22.834Z"
         },
         {
-          "slotKey": "2026-12-16_19:00",
-          "slotDate": "2026-12-16",
-          "slotTime": "19:00",
-          "status": "failed",
-          "verseRef": null,
-          "baseName": null,
-          "youtubeUrl": null,
-          "errorMessage": "Missing Shloka 4 image in IMAGES/BalaKanda/Sarga 1. Stopped before TTS so zero quota is wasted and no empty video is created.",
-          "notifiedFailure": true,
-          "updatedAt": "2026-12-20T14:25:10.470Z"
-        },
-        {
-          "slotKey": "2026-12-19_15:00",
-          "slotDate": "2026-12-19",
-          "slotTime": "15:00",
-          "status": "scheduled",
-          "verseRef": "1.1.12",
-          "baseName": "BalaKanda_Sarga_01_Shloka_12",
-          "youtubeUrl": "https://www.youtube.com/watch?v=mSEpQN-2giI",
-          "errorMessage": null,
-          "notifiedFailure": false,
-          "updatedAt": "2026-12-20T14:25:10.469Z"
-        },
-        {
-          "slotKey": "2026-12-12_09:00",
-          "slotDate": "2026-12-12",
+          "slotKey": "2026-12-11_09:00",
+          "slotDate": "2026-12-11",
           "slotTime": "09:00",
           "status": "failed",
           "verseRef": null,
           "baseName": null,
           "youtubeUrl": null,
-          "errorMessage": "Stage 3 YouTube upload failed: fetch failed",
+          "errorMessage": "The user has exceeded the number of videos they may upload.",
           "notifiedFailure": true,
-          "updatedAt": "2026-12-20T14:25:10.469Z"
-        },
-        {
-          "slotKey": "2026-12-17_09:00",
-          "slotDate": "2026-12-17",
-          "slotTime": "09:00",
-          "status": "scheduled",
-          "verseRef": "1.1.5",
-          "baseName": "BalaKanda_Sarga_01_Shloka_05",
-          "youtubeUrl": "https://www.youtube.com/watch?v=4OnSfY6UHZ4",
-          "errorMessage": null,
-          "notifiedFailure": false,
-          "updatedAt": "2026-12-20T14:25:10.469Z"
-        },
-        {
-          "slotKey": "2026-12-17_15:00",
-          "slotDate": "2026-12-17",
-          "slotTime": "15:00",
-          "status": "scheduled",
-          "verseRef": "1.1.6",
-          "baseName": "BalaKanda_Sarga_01_Shloka_06",
-          "youtubeUrl": "https://www.youtube.com/watch?v=LDw9wDZdSxY",
-          "errorMessage": null,
-          "notifiedFailure": false,
-          "updatedAt": "2026-12-20T14:25:10.469Z"
-        },
-        {
-          "slotKey": "2026-12-10_15:00",
-          "slotDate": "2026-12-10",
-          "slotTime": "15:00",
-          "status": "failed",
-          "verseRef": null,
-          "baseName": null,
-          "youtubeUrl": null,
-          "errorMessage": "All active TTS models reached limit or failed (Unexpected Gemini error occurred.)",
-          "notifiedFailure": true,
-          "updatedAt": "2026-12-20T14:25:10.469Z"
+          "updatedAt": "2026-12-20T17:07:22.834Z"
         },
         {
           "slotKey": "2026-12-16_15:00",
@@ -551,7 +205,7 @@
           "youtubeUrl": null,
           "errorMessage": "Missing Shloka 4 image in IMAGES/BalaKanda/Sarga 1. Stopped before TTS so zero quota is wasted and no empty video is created.",
           "notifiedFailure": true,
-          "updatedAt": "2026-12-20T14:25:10.468Z"
+          "updatedAt": "2026-12-20T17:07:22.833Z"
         },
         {
           "slotKey": "2026-12-20_09:00",
@@ -563,23 +217,96 @@
           "youtubeUrl": "https://www.youtube.com/watch?v=It699PJgqRo",
           "errorMessage": null,
           "notifiedFailure": false,
-          "updatedAt": "2026-12-20T14:25:10.468Z"
+          "updatedAt": "2026-12-20T17:07:22.833Z"
+        },
+        {
+          "slotKey": "2026-12-18_15:00",
+          "slotDate": "2026-12-18",
+          "slotTime": "15:00",
+          "status": "scheduled",
+          "verseRef": "1.1.9",
+          "baseName": "BalaKanda_Sarga_01_Shloka_09",
+          "youtubeUrl": "https://www.youtube.com/watch?v=k2vTusZCHNs",
+          "errorMessage": null,
+          "notifiedFailure": false,
+          "updatedAt": "2026-12-20T17:07:22.833Z"
+        },
+        {
+          "slotKey": "2026-12-17_15:00",
+          "slotDate": "2026-12-17",
+          "slotTime": "15:00",
+          "status": "scheduled",
+          "verseRef": "1.1.6",
+          "baseName": "BalaKanda_Sarga_01_Shloka_06",
+          "youtubeUrl": "https://www.youtube.com/watch?v=LDw9wDZdSxY",
+          "errorMessage": null,
+          "notifiedFailure": false,
+          "updatedAt": "2026-12-20T17:07:22.832Z"
+        },
+        {
+          "slotKey": "2026-12-10_15:00",
+          "slotDate": "2026-12-10",
+          "slotTime": "15:00",
+          "status": "failed",
+          "verseRef": null,
+          "baseName": null,
+          "youtubeUrl": null,
+          "errorMessage": "All active TTS models reached limit or failed (Unexpected Gemini error occurred.)",
+          "notifiedFailure": true,
+          "updatedAt": "2026-12-20T17:07:22.832Z"
+        },
+        {
+          "slotKey": "2026-12-12_09:00",
+          "slotDate": "2026-12-12",
+          "slotTime": "09:00",
+          "status": "failed",
+          "verseRef": null,
+          "baseName": null,
+          "youtubeUrl": null,
+          "errorMessage": "Stage 3 YouTube upload failed: fetch failed",
+          "notifiedFailure": true,
+          "updatedAt": "2026-12-20T17:07:22.831Z"
+        },
+        {
+          "slotKey": "2026-12-17_09:00",
+          "slotDate": "2026-12-17",
+          "slotTime": "09:00",
+          "status": "scheduled",
+          "verseRef": "1.1.5",
+          "baseName": "BalaKanda_Sarga_01_Shloka_05",
+          "youtubeUrl": "https://www.youtube.com/watch?v=4OnSfY6UHZ4",
+          "errorMessage": null,
+          "notifiedFailure": false,
+          "updatedAt": "2026-12-20T17:07:22.831Z"
+        },
+        {
+          "slotKey": "2026-12-19_19:00",
+          "slotDate": "2026-12-19",
+          "slotTime": "19:00",
+          "status": "scheduled",
+          "verseRef": "1.1.13",
+          "baseName": "BalaKanda_Sarga_01_Shloka_13",
+          "youtubeUrl": "https://www.youtube.com/watch?v=2uC6HIW9MxU",
+          "errorMessage": null,
+          "notifiedFailure": false,
+          "updatedAt": "2026-12-20T17:07:22.830Z"
+        },
+        {
+          "slotKey": "2026-12-16_19:00",
+          "slotDate": "2026-12-16",
+          "slotTime": "19:00",
+          "status": "failed",
+          "verseRef": null,
+          "baseName": null,
+          "youtubeUrl": null,
+          "errorMessage": "Missing Shloka 4 image in IMAGES/BalaKanda/Sarga 1. Stopped before TTS so zero quota is wasted and no empty video is created.",
+          "notifiedFailure": true,
+          "updatedAt": "2026-12-20T17:07:22.830Z"
         }
       ],
       "isSlotExecuting": false
     },
-    "notifications": [
-      {
-        "id": "notif_bd792d2e-3",
-        "level": "success",
-        "title": "Scheduled 1.1.17 (9:00 AM)",
-        "message": "BalaKanda_Sarga_01_Shloka_17 rendered, archived, and scheduled for 2026-12-21 9:00 AM.",
-        "actionLabel": null,
-        "actionType": null,
-        "read": false,
-        "createdAt": "2026-12-20T14:32:42.949Z"
-      }
-    ],
+    "notifications": [],
     "notifierSettings": {
       "enabled": true,
       "ntfyTopic": "",
@@ -628,91 +355,12 @@
       "kandaNumber": 1,
       "nextSarga": 1,
       "nextShloka": 18,
-      "totalQueued": 1,
+      "totalQueued": 0,
       "activeUpload": null,
-      "scheduledCount": 1,
+      "scheduledCount": 0,
       "publishedCount": 0,
       "failedCount": 0,
-      "recentVideos": [
-        {
-          "id": "480f8b93-519c-4b3d-8e6f-63c34e3ec459",
-          "filename": "BalaKanda_Sarga_01_Shloka_17.mp4",
-          "originalFilename": "BalaKanda_Sarga_01_Shloka_17.mp4",
-          "filePath": "",
-          "fileSize": 99494064,
-          "mimeType": "video/mp4",
-          "kanda": 1,
-          "sarga": 1,
-          "shloka": 17,
-          "sourceUrl": "https://heritage.iitk.ac.in/VRAM/1.1.17",
-          "sanskritShloka": "स च सर्वगुणोपेत: कौसल्यानन्दवर्धन: ।\n\nसमुद्र इव गाम्भीर्ये धैर्येण हिमवानिव ।।1.1.17।।",
-          "padaccheda": "कौसल्यानन्दवर्धन: | स: च | सर्वगुणोपेत: | गाम्भीर्ये | समुद्र: इव | धैर्येण | हिमवान् इव",
-          "wordMeanings": "कौसल्यानन्दवर्धन: he, who is enhancing the joys of Kausalya, स: च he also, सर्वगुणोपेत: endowed with all virtues, गाम्भीर्ये in depth of his thoughts, समुद्र: इव like a sea, धैर्येण in fortitude, हिमवान् इव like Himavat mountain.",
-          "englishMeaning": "Sri Rama, bestowed with all virtues, enhanced the joys of Kausalya, He is like the sea in deportment and like Himavant in fortitude.",
-          "verseContext": "Saca iti 1.1.17-18 ‘When nothing is seen equal to him or superior to him (SvetU.6.8), how could anything be superior to him?’ Rama is the source of delight to Kausalya, daughter of South Kosala. Or, the word kausalyananda refers to Dasaratha who is the source of pleasure to Kausalya, and vice versa or it refers to both Kausalya and pleasure-giver Dasaratha whom Rama delights by expanding their fam",
-          "chapterInfo": "Bala Kanda · Sarga 1 — Narada tells Valmiki of the virtues and life of Sri Rama",
-          "teluguMeaning": "సకల సుగుణాలతో కూడిన ఆ శ్రీరామచంద్రుడు, కౌసల్యాదేవికి ఆనందాన్ని పెంపొందించేవాడు. ఆయన తన ఆలోచనల గంభీరత్వంలో సముద్రం వలె, ధైర్యస్థైర్యాలలో హిమవత్పర్వతం వలె అచంచలంగా ఉంటాడు.",
-          "teluguExplanation": "ఈ శ్లోకంలో నారద మహర్షి వాల్మీకికి శ్రీరాముని దివ్య గుణాలను వివరిస్తూ, తల్లి కౌసల్యకు (అలాగే దశరథునికి) ఆయన ఎంతటి ఆనందదాయకుడో తెలియజేశారు. కష్టసుఖాలకు చలించని రాముని మనస్తత్వాన్ని అపారమైన సముద్రంతోనూ, ఆయన అచంచలమైన ధైర్యాన్ని ఉన్నతమైన హిమాలయ పర్వతంతోనూ పోల్చడం ద్వారా రాముని అసమానమైన వ్యక్తిత్వాన్ని, స్థితప్రజ్ఞతను ఈ శ్లోకం చాటిచెబుతుంది.",
-          "title": "Bala Kanda Sarga 1 Shloka 17 Valmiki Ramayanam in Telugu | Explanation #story #fyp #ramayan #trend",
-          "description": "🙏 శ్రీమద్వాల్మీకి రామాయణం | బాలకాండ | 1.17\n\n📖 మూల శ్లోకం:\n\nस च सर्वगुणोपेत: कौसल्यानन्दवर्धन: ।\n\nसमुद्र इव गाम्भीर्ये धैर्येण हिमवानिव ।।1.1.17।।\n\nతెలుగు భావం:\n\nసకల సుగుణాలతో కూడిన ఆ శ్రీరామచంద్రుడు, కౌసల్యాదేవికి ఆనందాన్ని పెంపొందించేవాడు. ఆయన తన ఆలోచనల గంభీరత్వంలో సముద్రం వలె, ధైర్యస్థైర్యాలలో హిమవత్పర్వతం వలె అచంచలంగా ఉంటాడు.\n\nఈ శ్లోకంలో నారద మహర్షి వాల్మీకికి శ్రీరాముని దివ్య గుణాలను వివరిస్తూ, తల్లి కౌసల్యకు (అలాగే దశరథునికి) ఆయన ఎంతటి ఆనందదాయకుడో తెలియజేశారు. కష్టసుఖాలకు చలించని రాముని మనస్తత్వాన్ని అపారమైన సముద్రంతోనూ, ఆయన అచంచలమైన ధైర్యాన్ని ఉన్నతమైన హిమాలయ పర్వతంతోనూ పోల్చడం ద్వారా రాముని అసమానమైన వ్యక్తిత్వాన్ని, స్థితప్రజ్ఞతను ఈ శ్లోకం చాటిచెబుతుంది.\n\n📚 మూలం: IIT Kanpur Heritage – Valmiki Ramayana https://heritage.iitk.ac.in/VRAM/1.1.17\n\n━━━━━━━━━━━━━━\n\nమన ఛానల్ గురించి\n\nశ్రీమద్వాల్మీకి రామాయణాన్ని మూల సంస్కృత శ్లోకాల ఆధారంగా తెలుగులో అధ్యయనం చేద్దాం.\n\nప్రతి శ్లోకానికి పదచ్ఛేదం, పదార్థం, తాత్పర్యం, అంతరార్థం తెలుసుకుందాం.\n\n🙏 జై శ్రీరామ్!\n\n#ValmikiRamayanam #BalaKanda #RamayanamTelugu #SanskritShlokas #SriRama",
-          "tags": [
-            "Valmiki Ramayana",
-            "Ramayanam Telugu",
-            "Ramayana Full Story",
-            "Original Ramayana",
-            "Real Ramayana Story",
-            "Sanatana Dharma",
-            "Sanatan Dharma",
-            "Hindu Dharma",
-            "Hindu Mythology",
-            "Indian Epics",
-            "Ramayana Stories",
-            "Telugu Stories",
-            "Mythological Stories",
-            "Spiritual Motivation",
-            "Life Lessons",
-            "Moral Stories",
-            "Dharma",
-            "Bhakti",
-            "Devotional",
-            "Sri Rama",
-            "Jai Shri Ram",
-            "Ramayana Facts",
-            "Ramayana Explained",
-            "Trending",
-            "Telugu Devotional",
-            "Sanskrit Shlokas",
-            "Ramayana History",
-            "story"
-          ],
-          "playlistId": "PLWcBP3-vVjZc",
-          "playlistTitle": "Bala Kanda Telugu",
-          "madeForKids": false,
-          "schedulingMode": "automatic",
-          "scheduledDate": "2026-12-21",
-          "scheduledTime": "09:00",
-          "timezone": "Asia/Kolkata",
-          "publishAtUtc": "2026-12-21T03:30:00.000Z",
-          "operatingMode": "full_automation",
-          "approvedForUpload": true,
-          "approvedForPublish": true,
-          "status": "SCHEDULED",
-          "uploadProgress": 100,
-          "youtubeVideoId": "zmqSnSp2V4I",
-          "youtubeUrl": "https://www.youtube.com/watch?v=zmqSnSp2V4I",
-          "playlistItemId": "UExXY0JQMy12VmpaYy41Mzk2QTAxMTkzNDk4MDhF",
-          "playlistVerified": false,
-          "retryCount": 0,
-          "nextRetryAt": null,
-          "lastError": null,
-          "idempotencyKey": "1.1.17-c4e49882-5ee4-4212-b066-92a59319c387",
-          "numberingCommitted": true,
-          "driveFileId": "1MimMKW8bZPeBVoQwLrPW_tqqmo8qKHs7",
-          "driveFileUrl": "https://drive.google.com/file/d/1MimMKW8bZPeBVoQwLrPW_tqqmo8qKHs7/view?usp=drivesdk",
-          "createdAt": "2026-12-20T14:32:00.535Z",
-          "updatedAt": "2026-12-20T14:32:42.788Z"
-        }
-      ]
+      "recentVideos": []
     }
   },
   "modelsStatus": {
@@ -819,15 +467,15 @@
         "discoveredFromApi": true,
         "effectiveRpm": 5,
         "effectiveRpd": 20,
-        "usedToday": 3,
-        "remainingToday": 17,
+        "usedToday": 0,
+        "remainingToday": 20,
         "exhaustedToday": false,
         "lockedZero": false,
         "cooldownRemainingSec": 0,
         "qualityRating": "excellent",
         "qualityLabel": "Excellent",
-        "statusLabel": "17/20 left today",
-        "lastError": "Google Gemini server is briefly busy or timed out. Trying backup model."
+        "statusLabel": "20/20 left today",
+        "lastError": null
       },
       {
         "id": "gemini-4-helium",
@@ -843,15 +491,15 @@
         "discoveredFromApi": true,
         "effectiveRpm": 5,
         "effectiveRpd": 20,
-        "usedToday": 2,
-        "remainingToday": 18,
+        "usedToday": 0,
+        "remainingToday": 20,
         "exhaustedToday": false,
         "lockedZero": false,
         "cooldownRemainingSec": 0,
         "qualityRating": "excellent",
         "qualityLabel": "Excellent",
-        "statusLabel": "18/20 left today",
-        "lastError": "Google Gemini server is briefly busy or timed out. Trying backup model."
+        "statusLabel": "20/20 left today",
+        "lastError": null
       },
       {
         "id": "gemini-3.8-flash-lite-tts",
@@ -867,15 +515,15 @@
         "discoveredFromApi": true,
         "effectiveRpm": 3,
         "effectiveRpd": 10,
-        "usedToday": 1,
-        "remainingToday": 9,
+        "usedToday": 0,
+        "remainingToday": 10,
         "exhaustedToday": false,
         "lockedZero": false,
         "cooldownRemainingSec": 0,
         "qualityRating": "excellent",
         "qualityLabel": "Excellent",
-        "statusLabel": "9/10 left today",
-        "lastError": "Google Gemini server is briefly busy or timed out. Trying backup model."
+        "statusLabel": "10/10 left today",
+        "lastError": null
       },
       {
         "id": "gemini-3.8-flash",
@@ -891,15 +539,15 @@
         "discoveredFromApi": true,
         "effectiveRpm": 5,
         "effectiveRpd": 20,
-        "usedToday": 1,
-        "remainingToday": 19,
+        "usedToday": 0,
+        "remainingToday": 20,
         "exhaustedToday": false,
         "lockedZero": false,
         "cooldownRemainingSec": 0,
         "qualityRating": "excellent",
         "qualityLabel": "Excellent",
-        "statusLabel": "19/20 left today",
-        "lastError": "Google Gemini server is briefly busy or timed out. Trying backup model."
+        "statusLabel": "20/20 left today",
+        "lastError": null
       },
       {
         "id": "gemini-3.8-flash-tts",
@@ -915,14 +563,14 @@
         "discoveredFromApi": true,
         "effectiveRpm": 3,
         "effectiveRpd": 10,
-        "usedToday": 3,
-        "remainingToday": 7,
+        "usedToday": 0,
+        "remainingToday": 10,
         "exhaustedToday": false,
         "lockedZero": false,
         "cooldownRemainingSec": 0,
         "qualityRating": "excellent",
         "qualityLabel": "Excellent",
-        "statusLabel": "7/10 left today",
+        "statusLabel": "10/10 left today",
         "lastError": null
       },
       {
@@ -939,15 +587,15 @@
         "discoveredFromApi": true,
         "effectiveRpm": 5,
         "effectiveRpd": 20,
-        "usedToday": 1,
-        "remainingToday": 19,
+        "usedToday": 0,
+        "remainingToday": 20,
         "exhaustedToday": false,
         "lockedZero": false,
         "cooldownRemainingSec": 0,
         "qualityRating": "best",
         "qualityLabel": "Best",
-        "statusLabel": "19/20 left today",
-        "lastError": "Google Gemini server is briefly busy or timed out. Trying backup model."
+        "statusLabel": "20/20 left today",
+        "lastError": null
       },
       {
         "id": "gemini-3.6-flash",
@@ -963,15 +611,15 @@
         "discoveredFromApi": true,
         "effectiveRpm": 5,
         "effectiveRpd": 20,
-        "usedToday": 1,
-        "remainingToday": 19,
+        "usedToday": 0,
+        "remainingToday": 20,
         "exhaustedToday": false,
         "lockedZero": false,
         "cooldownRemainingSec": 0,
         "qualityRating": "best",
         "qualityLabel": "Best",
-        "statusLabel": "19/20 left today",
-        "lastError": "Google Gemini server is briefly busy or timed out. Trying backup model."
+        "statusLabel": "20/20 left today",
+        "lastError": null
       },
       {
         "id": "gemini-3.5-flash",
@@ -987,15 +635,15 @@
         "discoveredFromApi": true,
         "effectiveRpm": 5,
         "effectiveRpd": 20,
-        "usedToday": 1,
-        "remainingToday": 19,
+        "usedToday": 0,
+        "remainingToday": 20,
         "exhaustedToday": false,
         "lockedZero": false,
         "cooldownRemainingSec": 0,
         "qualityRating": "best",
         "qualityLabel": "Best",
-        "statusLabel": "19/20 left today",
-        "lastError": "Google Gemini server is briefly busy or timed out. Trying backup model."
+        "statusLabel": "20/20 left today",
+        "lastError": null
       },
       {
         "id": "gemini-3.5-flash-lite",
@@ -1011,14 +659,14 @@
         "discoveredFromApi": true,
         "effectiveRpm": 15,
         "effectiveRpd": 500,
-        "usedToday": 1,
-        "remainingToday": 499,
+        "usedToday": 0,
+        "remainingToday": 500,
         "exhaustedToday": false,
         "lockedZero": false,
         "cooldownRemainingSec": 0,
         "qualityRating": "best",
         "qualityLabel": "Best",
-        "statusLabel": "499/500 left today",
+        "statusLabel": "500/500 left today",
         "lastError": null
       },
       {
@@ -1555,13 +1203,13 @@
       "nextResetIst": "1:30 PM IST (Midnight PT)",
       "tierEffective": "free",
       "durationMinutes": 5,
-      "textRemainingCalls": 30760,
+      "textRemainingCalls": 30770,
       "textTotalLimit": 30770,
-      "ttsRemainingCalls": 36,
+      "ttsRemainingCalls": 40,
       "ttsTotalLimit": 40,
       "estimatedTtsPerVideo": 5,
       "estimatedTextPerVideo": 2,
-      "estimatedVideosRemaining": 7,
+      "estimatedVideosRemaining": 8,
       "canRunOneVideo": true,
       "canRunThreeVideos": true,
       "recommendedTextModel": "gemini-4-hydrogen",
@@ -1569,7 +1217,7 @@
       "recommendedYoutubeModel": "gemini-4-hydrogen",
       "recommendedTextQuality": "excellent",
       "recommendedTtsQuality": "excellent",
-      "summaryText": "Ready for ~7 more 5m video(s) today (36/40 TTS · 30760/30770 Text left)",
+      "summaryText": "Ready for ~8 more 5m video(s) today (40/40 TTS · 30770/30770 Text left)",
       "blockReason": null
     }
   },
@@ -1628,357 +1276,22 @@
     "autoScanCompletedDrive": true,
     "publishedFolderId": "",
     "publishedFolderName": "",
-    "updatedAt": "2026-12-20T14:32:42.948Z",
+    "updatedAt": "2026-12-20T17:07:23.331Z",
     "playlists": [
       {
         "id": "PLWcBP3-vVjZc",
         "title": "Bala Kanda Telugu",
         "description": "",
-        "itemCount": 14,
+        "itemCount": 15,
         "privacyStatus": "public",
         "thumbnailUrl": "https://i.ytimg.com/vi/8S0uWK6j17c/mqdefault.jpg",
-        "syncedAt": "2026-12-20T14:25:12.915Z"
+        "syncedAt": "2026-12-20T17:07:25.450Z"
       }
     ]
   },
-  "youtubeVideos": [
-    {
-      "id": "480f8b93-519c-4b3d-8e6f-63c34e3ec459",
-      "filename": "BalaKanda_Sarga_01_Shloka_17.mp4",
-      "originalFilename": "BalaKanda_Sarga_01_Shloka_17.mp4",
-      "filePath": "",
-      "fileSize": 99494064,
-      "mimeType": "video/mp4",
-      "kanda": 1,
-      "sarga": 1,
-      "shloka": 17,
-      "sourceUrl": "https://heritage.iitk.ac.in/VRAM/1.1.17",
-      "sanskritShloka": "स च सर्वगुणोपेत: कौसल्यानन्दवर्धन: ।\n\nसमुद्र इव गाम्भीर्ये धैर्येण हिमवानिव ।।1.1.17।।",
-      "padaccheda": "कौसल्यानन्दवर्धन: | स: च | सर्वगुणोपेत: | गाम्भीर्ये | समुद्र: इव | धैर्येण | हिमवान् इव",
-      "wordMeanings": "कौसल्यानन्दवर्धन: he, who is enhancing the joys of Kausalya, स: च he also, सर्वगुणोपेत: endowed with all virtues, गाम्भीर्ये in depth of his thoughts, समुद्र: इव like a sea, धैर्येण in fortitude, हिमवान् इव like Himavat mountain.",
-      "englishMeaning": "Sri Rama, bestowed with all virtues, enhanced the joys of Kausalya, He is like the sea in deportment and like Himavant in fortitude.",
-      "verseContext": "Saca iti 1.1.17-18 ‘When nothing is seen equal to him or superior to him (SvetU.6.8), how could anything be superior to him?’ Rama is the source of delight to Kausalya, daughter of South Kosala. Or, the word kausalyananda refers to Dasaratha who is the source of pleasure to Kausalya, and vice versa or it refers to both Kausalya and pleasure-giver Dasaratha whom Rama delights by expanding their fam",
-      "chapterInfo": "Bala Kanda · Sarga 1 — Narada tells Valmiki of the virtues and life of Sri Rama",
-      "teluguMeaning": "సకల సుగుణాలతో కూడిన ఆ శ్రీరామచంద్రుడు, కౌసల్యాదేవికి ఆనందాన్ని పెంపొందించేవాడు. ఆయన తన ఆలోచనల గంభీరత్వంలో సముద్రం వలె, ధైర్యస్థైర్యాలలో హిమవత్పర్వతం వలె అచంచలంగా ఉంటాడు.",
-      "teluguExplanation": "ఈ శ్లోకంలో నారద మహర్షి వాల్మీకికి శ్రీరాముని దివ్య గుణాలను వివరిస్తూ, తల్లి కౌసల్యకు (అలాగే దశరథునికి) ఆయన ఎంతటి ఆనందదాయకుడో తెలియజేశారు. కష్టసుఖాలకు చలించని రాముని మనస్తత్వాన్ని అపారమైన సముద్రంతోనూ, ఆయన అచంచలమైన ధైర్యాన్ని ఉన్నతమైన హిమాలయ పర్వతంతోనూ పోల్చడం ద్వారా రాముని అసమానమైన వ్యక్తిత్వాన్ని, స్థితప్రజ్ఞతను ఈ శ్లోకం చాటిచెబుతుంది.",
-      "title": "Bala Kanda Sarga 1 Shloka 17 Valmiki Ramayanam in Telugu | Explanation #story #fyp #ramayan #trend",
-      "description": "🙏 శ్రీమద్వాల్మీకి రామాయణం | బాలకాండ | 1.17\n\n📖 మూల శ్లోకం:\n\nस च सर्वगुणोपेत: कौसल्यानन्दवर्धन: ।\n\nसमुद्र इव गाम्भीर्ये धैर्येण हिमवानिव ।।1.1.17।।\n\nతెలుగు భావం:\n\nసకల సుగుణాలతో కూడిన ఆ శ్రీరామచంద్రుడు, కౌసల్యాదేవికి ఆనందాన్ని పెంపొందించేవాడు. ఆయన తన ఆలోచనల గంభీరత్వంలో సముద్రం వలె, ధైర్యస్థైర్యాలలో హిమవత్పర్వతం వలె అచంచలంగా ఉంటాడు.\n\nఈ శ్లోకంలో నారద మహర్షి వాల్మీకికి శ్రీరాముని దివ్య గుణాలను వివరిస్తూ, తల్లి కౌసల్యకు (అలాగే దశరథునికి) ఆయన ఎంతటి ఆనందదాయకుడో తెలియజేశారు. కష్టసుఖాలకు చలించని రాముని మనస్తత్వాన్ని అపారమైన సముద్రంతోనూ, ఆయన అచంచలమైన ధైర్యాన్ని ఉన్నతమైన హిమాలయ పర్వతంతోనూ పోల్చడం ద్వారా రాముని అసమానమైన వ్యక్తిత్వాన్ని, స్థితప్రజ్ఞతను ఈ శ్లోకం చాటిచెబుతుంది.\n\n📚 మూలం: IIT Kanpur Heritage – Valmiki Ramayana https://heritage.iitk.ac.in/VRAM/1.1.17\n\n━━━━━━━━━━━━━━\n\nమన ఛానల్ గురించి\n\nశ్రీమద్వాల్మీకి రామాయణాన్ని మూల సంస్కృత శ్లోకాల ఆధారంగా తెలుగులో అధ్యయనం చేద్దాం.\n\nప్రతి శ్లోకానికి పదచ్ఛేదం, పదార్థం, తాత్పర్యం, అంతరార్థం తెలుసుకుందాం.\n\n🙏 జై శ్రీరామ్!\n\n#ValmikiRamayanam #BalaKanda #RamayanamTelugu #SanskritShlokas #SriRama",
-      "tags": [
-        "Valmiki Ramayana",
-        "Ramayanam Telugu",
-        "Ramayana Full Story",
-        "Original Ramayana",
-        "Real Ramayana Story",
-        "Sanatana Dharma",
-        "Sanatan Dharma",
-        "Hindu Dharma",
-        "Hindu Mythology",
-        "Indian Epics",
-        "Ramayana Stories",
-        "Telugu Stories",
-        "Mythological Stories",
-        "Spiritual Motivation",
-        "Life Lessons",
-        "Moral Stories",
-        "Dharma",
-        "Bhakti",
-        "Devotional",
-        "Sri Rama",
-        "Jai Shri Ram",
-        "Ramayana Facts",
-        "Ramayana Explained",
-        "Trending",
-        "Telugu Devotional",
-        "Sanskrit Shlokas",
-        "Ramayana History",
-        "story"
-      ],
-      "playlistId": "PLWcBP3-vVjZc",
-      "playlistTitle": "Bala Kanda Telugu",
-      "madeForKids": false,
-      "schedulingMode": "automatic",
-      "scheduledDate": "2026-12-21",
-      "scheduledTime": "09:00",
-      "timezone": "Asia/Kolkata",
-      "publishAtUtc": "2026-12-21T03:30:00.000Z",
-      "operatingMode": "full_automation",
-      "approvedForUpload": true,
-      "approvedForPublish": true,
-      "status": "SCHEDULED",
-      "uploadProgress": 100,
-      "youtubeVideoId": "zmqSnSp2V4I",
-      "youtubeUrl": "https://www.youtube.com/watch?v=zmqSnSp2V4I",
-      "playlistItemId": "UExXY0JQMy12VmpaYy41Mzk2QTAxMTkzNDk4MDhF",
-      "playlistVerified": false,
-      "retryCount": 0,
-      "nextRetryAt": null,
-      "lastError": null,
-      "idempotencyKey": "1.1.17-c4e49882-5ee4-4212-b066-92a59319c387",
-      "numberingCommitted": true,
-      "driveFileId": "1MimMKW8bZPeBVoQwLrPW_tqqmo8qKHs7",
-      "driveFileUrl": "https://drive.google.com/file/d/1MimMKW8bZPeBVoQwLrPW_tqqmo8qKHs7/view?usp=drivesdk",
-      "createdAt": "2026-12-20T14:32:00.535Z",
-      "updatedAt": "2026-12-20T14:32:42.788Z"
-    }
-  ],
+  "youtubeVideos": [],
   "youtubeLogs": [],
-  "jobs": [
-    {
-      "id": "job_faf464de",
-      "baseName": "BalaKanda_Sarga_01_Shloka_17",
-      "projectFolderId": "1-oomX3IsewAM1ExJnHMyiFcD13fQ7cwY",
-      "projectFolderName": "BalaKanda_Sarga_01_Shloka_17",
-      "inputFingerprint": "1SnCamsqP9i8-yuz0c2GU0aCfolOzRdVN::1W9R8WhSEvNmdUJpv3Uhy-_AdyD38X9Cv::1hbGVdxlnB1kINW_RVDkFZLCtwtNvzDMH",
-      "status": "Completed",
-      "progress": 100,
-      "currentStage": "Completed — BalaKanda_Sarga_01_Shloka_17.mp4 uploaded to COMPLETED/ & archived to ARCHIVED /",
-      "startedAt": "2026-12-20T14:28:39.055Z",
-      "completedAt": "2026-12-20T14:31:57.902Z",
-      "createdAt": "2026-12-20T14:28:39.054Z",
-      "errorDetails": null,
-      "imageFile": {
-        "id": "1hbGVdxlnB1kINW_RVDkFZLCtwtNvzDMH",
-        "name": "S17.png",
-        "mimeType": "image/png",
-        "size": 2773253,
-        "modifiedTime": "2026-12-18T05:29:44.327Z",
-        "role": "image",
-        "webViewLink": "https://drive.google.com/file/d/1hbGVdxlnB1kINW_RVDkFZLCtwtNvzDMH/view?usp=drivesdk"
-      },
-      "audioFile": {
-        "id": "1W9R8WhSEvNmdUJpv3Uhy-_AdyD38X9Cv",
-        "name": "BalaKanda_Sarga_01_Shloka_17.wav",
-        "mimeType": "audio/wav",
-        "size": 16461544,
-        "modifiedTime": "2026-12-20T14:28:18.861Z",
-        "role": "audio",
-        "webViewLink": "https://drive.google.com/file/d/1W9R8WhSEvNmdUJpv3Uhy-_AdyD38X9Cv/view?usp=drivesdk",
-        "durationSec": 171.473604
-      },
-      "srtFile": {
-        "id": "1SnCamsqP9i8-yuz0c2GU0aCfolOzRdVN",
-        "name": "BalaKanda_Sarga_01_Shloka_17.srt",
-        "mimeType": "text/plain",
-        "size": 6333,
-        "modifiedTime": "2026-12-20T14:28:20.316Z",
-        "role": "srt",
-        "webViewLink": "https://drive.google.com/file/d/1SnCamsqP9i8-yuz0c2GU0aCfolOzRdVN/view?usp=drivesdk"
-      },
-      "mainAudioDurationSec": 171.473604,
-      "timelineSummary": {
-        "valid": true,
-        "error": null,
-        "introStartSec": 0,
-        "introEndSec": 39.061333,
-        "introDurationSec": 39.061333,
-        "middleImageStartSec": 39.061333,
-        "middleImageEndSec": 171.473604,
-        "middleImageDurationSec": 132.412,
-        "conclusionStartSec": 171.473604,
-        "conclusionEndSec": 174.973,
-        "conclusionDurationSec": 3.499,
-        "mainAudioStartSec": 0,
-        "mainAudioEndSec": 171.473604,
-        "mainAudioDurationSec": 171.473604,
-        "finalVideoDurationSec": 174.973,
-        "segments": [
-          {
-            "id": "intro",
-            "label": "intro.mov",
-            "trackLabel": "V1",
-            "trackType": "video",
-            "startSec": 0,
-            "endSec": 39.061333,
-            "durationSec": 39.061333,
-            "protectedUnchanged": true,
-            "accent": "neutral"
-          },
-          {
-            "id": "middle-image",
-            "label": "S17.png",
-            "trackLabel": "V1",
-            "trackType": "video",
-            "startSec": 39.061333,
-            "endSec": 171.473604,
-            "durationSec": 132.412,
-            "protectedUnchanged": false,
-            "accent": "blue"
-          },
-          {
-            "id": "conclusion",
-            "label": "sub.mp4",
-            "trackLabel": "V1",
-            "trackType": "video",
-            "startSec": 171.473604,
-            "endSec": 174.973,
-            "durationSec": 3.499,
-            "protectedUnchanged": true,
-            "accent": "neutral"
-          },
-          {
-            "id": "overlay-layer-video",
-            "label": "LAYER/layer_video.mp4 (Looped & Trimmed)",
-            "trackLabel": "V2",
-            "trackType": "overlay",
-            "startSec": 39.061333,
-            "endSec": 171.473333,
-            "durationSec": 132.412,
-            "protectedUnchanged": false,
-            "accent": "purple"
-          },
-          {
-            "id": "main-audio",
-            "label": "BalaKanda_Sarga_01_Shloka_17.wav",
-            "trackLabel": "A1",
-            "trackType": "audio",
-            "startSec": 0,
-            "endSec": 171.473604,
-            "durationSec": 171.473604,
-            "protectedUnchanged": false,
-            "accent": "blue"
-          },
-          {
-            "id": "second-audio",
-            "label": "LAYER/layer_audio.mp3 (Pitch-Preserved Stretch)",
-            "trackLabel": "A2",
-            "trackType": "audio",
-            "startSec": 39.061333,
-            "endSec": 171.473333,
-            "durationSec": 132.412,
-            "protectedUnchanged": false,
-            "accent": "amber"
-          },
-          {
-            "id": "subtitles",
-            "label": "SRT Subtitle Track (00:00 to Main Audio End)",
-            "trackLabel": "ST1",
-            "trackType": "subtitle",
-            "startSec": 0,
-            "endSec": 171.473604,
-            "durationSec": 171.473604,
-            "protectedUnchanged": false,
-            "accent": "emerald"
-          }
-        ]
-      },
-      "outputDrpName": "",
-      "outputDrpDriveId": null,
-      "outputDrpUrl": null,
-      "outputMp4Name": "BalaKanda_Sarga_01_Shloka_17.mp4",
-      "outputMp4DriveId": "1MimMKW8bZPeBVoQwLrPW_tqqmo8qKHs7",
-      "outputMp4Url": "https://drive.google.com/file/d/1MimMKW8bZPeBVoQwLrPW_tqqmo8qKHs7/view?usp=drivesdk",
-      "logs": [
-        {
-          "timestamp": "2026-12-20T14:28:39.054Z",
-          "stage": "Validating inputs",
-          "level": "info",
-          "message": "Auto-discovered INCOMING/BalaKanda_Sarga_01_Shloka_17 (S17.png, BalaKanda_Sarga_01_Shloka_17.wav [171.47s], BalaKanda_Sarga_01_Shloka_17.srt)."
-        },
-        {
-          "timestamp": "2026-12-20T14:28:39.055Z",
-          "stage": "Downloading files",
-          "level": "info",
-          "message": "Local automation worker claimed job from SQLite queue."
-        },
-        {
-          "timestamp": "2026-12-20T14:28:39.846Z",
-          "stage": "Validating inputs",
-          "level": "info",
-          "message": "Probing media durations with ffprobe."
-        },
-        {
-          "timestamp": "2026-12-20T14:28:39.978Z",
-          "stage": "Importing subtitles",
-          "level": "info",
-          "message": "Validating SRT and building ASS subtitle track."
-        },
-        {
-          "timestamp": "2026-12-20T14:28:39.979Z",
-          "stage": "Adjusting timeline",
-          "level": "info",
-          "message": "Constructing FFmpeg timeline, layers, and audio mix."
-        },
-        {
-          "timestamp": "2026-12-20T14:28:40.003Z",
-          "stage": "Rendering video",
-          "level": "info",
-          "message": "Rendering BalaKanda_Sarga_01_Shloka_17.mp4 locally with FFmpeg (2048x1152 @ 24.0fps)."
-        },
-        {
-          "timestamp": "2026-12-20T14:28:54.743Z",
-          "stage": "Rendering video",
-          "level": "info",
-          "message": "FFmpeg encoding progress: 8%"
-        },
-        {
-          "timestamp": "2026-12-20T14:29:10.773Z",
-          "stage": "Rendering video",
-          "level": "info",
-          "message": "FFmpeg encoding progress: 18%"
-        },
-        {
-          "timestamp": "2026-12-20T14:29:30.315Z",
-          "stage": "Rendering video",
-          "level": "info",
-          "message": "FFmpeg encoding progress: 27%"
-        },
-        {
-          "timestamp": "2026-12-20T14:29:48.860Z",
-          "stage": "Rendering video",
-          "level": "info",
-          "message": "FFmpeg encoding progress: 36%"
-        },
-        {
-          "timestamp": "2026-12-20T14:30:07.895Z",
-          "stage": "Rendering video",
-          "level": "info",
-          "message": "FFmpeg encoding progress: 45%"
-        },
-        {
-          "timestamp": "2026-12-20T14:30:26.934Z",
-          "stage": "Rendering video",
-          "level": "info",
-          "message": "FFmpeg encoding progress: 55%"
-        },
-        {
-          "timestamp": "2026-12-20T14:30:46.471Z",
-          "stage": "Rendering video",
-          "level": "info",
-          "message": "FFmpeg encoding progress: 64%"
-        },
-        {
-          "timestamp": "2026-12-20T14:31:05.520Z",
-          "stage": "Rendering video",
-          "level": "info",
-          "message": "FFmpeg encoding progress: 73%"
-        },
-        {
-          "timestamp": "2026-12-20T14:31:24.574Z",
-          "stage": "Rendering video",
-          "level": "info",
-          "message": "FFmpeg encoding progress: 83%"
-        },
-        {
-          "timestamp": "2026-12-20T14:31:44.118Z",
-          "stage": "Rendering video",
-          "level": "info",
-          "message": "FFmpeg encoding progress: 92%"
-        },
-        {
-          "timestamp": "2026-12-20T14:31:55.945Z",
-          "stage": "Uploading outputs",
-          "level": "info",
-          "message": "Rendered BalaKanda_Sarga_01_Shloka_17.mp4 (99494064 bytes). Uploading to Drive COMPLETED/."
-        },
-        {
-          "timestamp": "2026-12-20T14:31:57.902Z",
-          "stage": "Completed",
-          "level": "info",
-          "message": "Uploaded BalaKanda_Sarga_01_Shloka_17.mp4 (99494064 bytes) to Google Drive COMPLETED/ (ID: 1MimMKW8bZPeBVoQwLrPW_tqqmo8qKHs7). Moved INCOMING/BalaKanda_Sarga_01_Shloka_17 to ARCHIVED/."
-        }
-      ]
-    }
-  ],
+  "jobs": [],
   "studioConfig": {
     "driveFolders": {
       "mainFolder": {
@@ -2136,6 +1449,6 @@
       "outputNamingConvention": "{srtName}.mp4",
       "autoPollIntervalSec": 30
     },
-    "lastSavedAt": "2026-12-20T14:25:10.471Z"
+    "lastSavedAt": "2026-12-20T17:07:22.836Z"
   }
 }
