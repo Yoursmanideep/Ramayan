@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-20T07:56:28.314Z",
+  "generatedAt": "2026-12-20T07:56:34.330Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
@@ -29,8 +29,8 @@
         "scanning": false,
         "authMode": "oauth-refresh",
         "authDetail": "Unattended OAuth Refresh Token (Cloud Auto-Auth)",
-        "lastScanAt": "2026-12-20T07:56:00.624Z",
-        "nextScanAt": "2026-12-20T07:56:31.509Z",
+        "lastScanAt": "2026-12-20T07:56:31.511Z",
+        "nextScanAt": "2026-12-20T07:57:02.431Z",
         "lastError": null,
         "staticAssets": {
           "introName": "intro.mov",
@@ -97,7 +97,7 @@
       "youtubeUrl": null,
       "error": null,
       "startedAt": "2026-12-20T07:50:14.632Z",
-      "updatedAt": "2026-12-20T07:56:28.312Z"
+      "updatedAt": "2026-12-20T07:56:34.319Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
@@ -535,7 +535,7 @@
         "remainingToday": 0,
         "exhaustedToday": true,
         "lockedZero": false,
-        "cooldownRemainingSec": 1524,
+        "cooldownRemainingSec": 1518,
         "qualityRating": "bad",
         "qualityLabel": "Bad / Limit",
         "statusLabel": "Daily limit reached (10/10)",
