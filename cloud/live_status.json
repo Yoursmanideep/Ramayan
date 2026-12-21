@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-21T17:57:32.280Z",
+  "generatedAt": "2026-12-21T17:57:33.285Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
@@ -55,21 +55,21 @@
     },
     "autopilot": {
       "running": true,
-      "phase": "verifying_sync",
-      "stepNumber": 4,
+      "phase": "pushing_drive",
+      "stepNumber": 5,
       "totalSteps": 7,
       "kanda": 1,
       "sarga": 1,
       "shloka": 20,
       "url": "https://heritage.iitk.ac.in/VRAM/1.1.20",
       "baseName": "BalaKanda_Sarga_01_Shloka_20",
-      "message": "Slot 9:00 AM · Step 4/7 Verifying WAV ↔ SRT sync...",
-      "detail": "263.8s audio · 53 cues",
+      "message": "Slot 9:00 AM · Step 5/7 Pushing WAV + SRT to INCOMING/BalaKanda_Sarga_01_Shloka_20/...",
+      "detail": "BalaKanda_Sarga_01_Shloka_20.wav · BalaKanda_Sarga_01_Shloka_20.srt + Image from IMAGES/BalaKanda/Sarga 1/S20.png",
       "validations": {
         "sourceVerified": true,
         "scriptVerified": true,
-        "audioSynced": false,
-        "imageGenerated": false,
+        "audioSynced": true,
+        "imageGenerated": true,
         "drivePushed": false,
         "videoRendered": false,
         "youtubePublished": false,
@@ -89,7 +89,7 @@
       "youtubeUrl": null,
       "error": null,
       "startedAt": "2026-12-21T17:51:14.307Z",
-      "updatedAt": "2026-12-21T17:57:32.277Z"
+      "updatedAt": "2026-12-21T17:57:32.774Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
