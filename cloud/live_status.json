@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-21T08:52:43.025Z",
+  "generatedAt": "2026-12-21T08:52:49.028Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
@@ -29,8 +29,8 @@
         "scanning": false,
         "authMode": "oauth-refresh",
         "authDetail": "Unattended OAuth Refresh Token (Cloud Auto-Auth)",
-        "lastScanAt": "2026-12-21T08:52:12.959Z",
-        "nextScanAt": "2026-12-21T08:52:44.562Z",
+        "lastScanAt": "2026-12-21T08:52:44.564Z",
+        "nextScanAt": "2026-12-21T08:53:16.144Z",
         "lastError": null,
         "staticAssets": {
           "introName": "intro.mov",
@@ -97,7 +97,7 @@
       "youtubeUrl": null,
       "error": null,
       "startedAt": "2026-12-21T08:41:56.232Z",
-      "updatedAt": "2026-12-21T08:52:43.020Z"
+      "updatedAt": "2026-12-21T08:52:49.025Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
