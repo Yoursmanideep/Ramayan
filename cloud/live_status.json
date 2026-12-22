@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-22T15:52:55.497Z",
+  "generatedAt": "2026-12-22T15:53:08.175Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
@@ -29,8 +29,8 @@
         "scanning": false,
         "authMode": "oauth-refresh",
         "authDetail": "Unattended OAuth Refresh Token (Cloud Auto-Auth)",
-        "lastScanAt": "2026-12-22T15:52:29.226Z",
-        "nextScanAt": "2026-12-22T15:53:00.290Z",
+        "lastScanAt": "2026-12-22T15:53:00.291Z",
+        "nextScanAt": "2026-12-22T15:53:31.270Z",
         "lastError": null,
         "staticAssets": {
           "introName": "intro.mov",
@@ -64,7 +64,7 @@
       "url": "https://heritage.iitk.ac.in/VRAM/1.1.22",
       "baseName": "BalaKanda_Sarga_01_Shloka_22",
       "message": "Slot 9:00 AM · Step 3/7 Generating & validating speech chunks...",
-      "detail": "Synthesizing 3 segment(s) using gemini-3.8-flash-lite-tts (strict <= 3 RPM pace)",
+      "detail": "Verified segment 1 of 3 (97.4s, peak -1.1 dB)",
       "validations": {
         "sourceVerified": true,
         "scriptVerified": true,
@@ -89,7 +89,7 @@
       "youtubeUrl": null,
       "error": null,
       "startedAt": "2026-12-22T15:49:15.245Z",
-      "updatedAt": "2026-12-22T15:52:54.556Z"
+      "updatedAt": "2026-12-22T15:53:08.172Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
@@ -127,12 +127,12 @@
         "durationMinutes": 5
       },
       "istNowDate": "2026-12-22",
-      "istNowTime": "21:22",
+      "istNowTime": "21:23",
       "nextWakeSlot": {
         "slotDate": "2026-12-23",
         "slotTime": "09:00",
         "wakeTime": "08:00",
-        "minutesUntilWake": 638
+        "minutesUntilWake": 637
       },
       "todaySlots": [
         {
@@ -671,10 +671,10 @@
         "remainingToday": 499,
         "exhaustedToday": false,
         "lockedZero": false,
-        "cooldownRemainingSec": 5,
+        "cooldownRemainingSec": 0,
         "qualityRating": "best",
         "qualityLabel": "Best",
-        "statusLabel": "RPM cooldown (5s)",
+        "statusLabel": "499/500 left today",
         "lastError": "Google Gemini server is briefly busy or timed out. Trying backup model."
       },
       {
