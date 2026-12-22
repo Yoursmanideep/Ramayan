@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-22T15:58:12.135Z",
+  "generatedAt": "2026-12-22T15:58:15.177Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
@@ -283,8 +283,8 @@
         "scanning": false,
         "authMode": "oauth-refresh",
         "authDetail": "Unattended OAuth Refresh Token (Cloud Auto-Auth)",
-        "lastScanAt": "2026-12-22T15:57:41.033Z",
-        "nextScanAt": "2026-12-22T15:58:12.204Z",
+        "lastScanAt": "2026-12-22T15:58:12.204Z",
+        "nextScanAt": "2026-12-22T15:58:43.165Z",
         "lastError": null,
         "staticAssets": {
           "introName": "intro.mov",
@@ -301,14 +301,6 @@
             "state": "waiting-upload",
             "detail": "Missing main audio file: exactly 1 MP3 or WAV audio file is required.",
             "fileCount": 0
-          },
-          {
-            "folderId": "1udIikMnSWYWEOkzpt2ggqRSFLgrll8nK",
-            "folderName": "BalaKanda_Sarga_01_Shloka_22",
-            "state": "processing",
-            "detail": "Rendering video (85%)",
-            "fileCount": 3,
-            "jobId": "job_a8f169bf"
           }
         ],
         "ffmpegAvailable": true,
