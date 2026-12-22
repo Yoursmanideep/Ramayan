@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-22T08:50:23.011Z",
+  "generatedAt": "2026-12-22T08:50:24.409Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
@@ -308,17 +308,17 @@
       }
     },
     "autopilot": {
-      "running": true,
-      "phase": "youtube_publishing",
+      "running": false,
+      "phase": "completed",
       "stepNumber": 7,
       "totalSteps": 7,
       "kanda": 1,
       "sarga": 1,
-      "shloka": 21,
-      "url": "https://heritage.iitk.ac.in/VRAM/1.1.21",
+      "shloka": 22,
+      "url": "https://heritage.iitk.ac.in/VRAM/1.1.22",
       "baseName": "BalaKanda_Sarga_01_Shloka_21",
-      "message": "Slot 3:00 PM · Step 7/7 Scheduling YouTube upload & archiving BalaKanda_Sarga_01_Shloka_21...",
-      "detail": "YouTube: SCHEDULED (100%) · Slot 2026-12-22 3:00 PM",
+      "message": "Scheduled BalaKanda_Sarga_01_Shloka_21 for 2026-12-22 3:00 PM. Resting until next slot.",
+      "detail": "Next shloka ready: VRAM 1.1.22",
       "validations": {
         "sourceVerified": true,
         "scriptVerified": true,
@@ -326,8 +326,8 @@
         "imageGenerated": true,
         "drivePushed": true,
         "videoRendered": true,
-        "youtubePublished": false,
-        "archivedTogether": false
+        "youtubePublished": true,
+        "archivedTogether": true
       },
       "batch": {
         "enabled": false,
@@ -339,11 +339,11 @@
       "stage2JobId": "job_f9dd2efb",
       "manualImageFolderId": null,
       "manualImageFolderUrl": null,
-      "youtubeVideoId": null,
-      "youtubeUrl": null,
+      "youtubeVideoId": "MMJKKZJigMQ",
+      "youtubeUrl": "https://www.youtube.com/watch?v=MMJKKZJigMQ",
       "error": null,
       "startedAt": "2026-12-22T08:41:36.866Z",
-      "updatedAt": "2026-12-22T08:50:23.009Z"
+      "updatedAt": "2026-12-22T08:50:23.246Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
@@ -404,9 +404,9 @@
           "slotDate": "2026-12-22",
           "slotTime": "15:00",
           "wakeTime": "14:00",
-          "status": "running",
-          "verseRef": null,
-          "youtubeUrl": null,
+          "status": "scheduled",
+          "verseRef": "1.1.21",
+          "youtubeUrl": "https://www.youtube.com/watch?v=MMJKKZJigMQ",
           "errorMessage": null
         },
         {
@@ -425,13 +425,13 @@
           "slotKey": "2026-12-22_15:00",
           "slotDate": "2026-12-22",
           "slotTime": "15:00",
-          "status": "running",
-          "verseRef": null,
-          "baseName": null,
-          "youtubeUrl": null,
+          "status": "scheduled",
+          "verseRef": "1.1.21",
+          "baseName": "BalaKanda_Sarga_01_Shloka_21",
+          "youtubeUrl": "https://www.youtube.com/watch?v=MMJKKZJigMQ",
           "errorMessage": null,
           "notifiedFailure": false,
-          "updatedAt": "2026-12-22T08:41:36.861Z"
+          "updatedAt": "2026-12-22T08:50:23.247Z"
         },
         {
           "slotKey": "2026-12-18_19:00",
@@ -568,7 +568,18 @@
       ],
       "isSlotExecuting": false
     },
-    "notifications": [],
+    "notifications": [
+      {
+        "id": "notif_d68be33a-9",
+        "level": "success",
+        "title": "Scheduled 1.1.21 (3:00 PM)",
+        "message": "BalaKanda_Sarga_01_Shloka_21 rendered, archived, and scheduled for 2026-12-22 3:00 PM.",
+        "actionLabel": null,
+        "actionType": null,
+        "read": false,
+        "createdAt": "2026-12-22T08:50:23.247Z"
+      }
+    ],
     "notifierSettings": {
       "enabled": true,
       "ntfyTopic": "",
@@ -1575,7 +1586,7 @@
     "language": "Telugu",
     "contentSeries": "Valmiki Ramayanam",
     "madeForKids": false,
-    "sourceBaseUrl": "https://heritage.iitk.ac.in/VRAM/1.1.21",
+    "sourceBaseUrl": "https://heritage.iitk.ac.in/VRAM/1.1.22",
     "kandaNumber": 1,
     "titleTemplate": "Bala Kanda {Sarga X Shloka Y} Valmiki Ramayanam in Telugu | Explanation #story #fyp #ramayan #trend",
     "descriptionTemplate": "🙏 శ్రీమద్వాల్మీకి రామాయణం | బాలకాండ | {Sarga}.{Shloka}\n\n📖 మూల శ్లోకం:\n\n{SanskritShloka}\n\nతెలుగు భావం:\n\n{TeluguMeaning}\n\n{TeluguExplanation}\n\n📚 మూలం: IIT Kanpur Heritage – Valmiki Ramayana {SourceUrl}\n\n━━━━━━━━━━━━━━\n\nమన ఛానల్ గురించి\n\nశ్రీమద్వాల్మీకి రామాయణాన్ని మూల సంస్కృత శ్లోకాల ఆధారంగా తెలుగులో అధ్యయనం చేద్దాం.\n\nప్రతి శ్లోకానికి పదచ్ఛేదం, పదార్థం, తాత్పర్యం, అంతరార్థం తెలుసుకుందాం.\n\n🙏 జై శ్రీరామ్!\n\n#ValmikiRamayanam #BalaKanda #RamayanamTelugu #SanskritShlokas #SriRama",
@@ -1617,7 +1628,7 @@
     "autoScanCompletedDrive": true,
     "publishedFolderId": "",
     "publishedFolderName": "",
-    "updatedAt": "2026-12-22T08:50:19.730Z",
+    "updatedAt": "2026-12-22T08:50:23.245Z",
     "playlists": [
       {
         "id": "PLWcBP3-vVjZc",
