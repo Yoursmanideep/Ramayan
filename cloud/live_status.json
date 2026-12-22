@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-22T15:55:01.546Z",
+  "generatedAt": "2026-12-22T15:55:07.551Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
@@ -29,8 +29,8 @@
         "scanning": false,
         "authMode": "oauth-refresh",
         "authDetail": "Unattended OAuth Refresh Token (Cloud Auto-Auth)",
-        "lastScanAt": "2026-12-22T15:54:34.504Z",
-        "nextScanAt": "2026-12-22T15:55:05.538Z",
+        "lastScanAt": "2026-12-22T15:55:05.540Z",
+        "nextScanAt": "2026-12-22T15:55:36.569Z",
         "lastError": null,
         "staticAssets": {
           "introName": "intro.mov",
@@ -52,7 +52,7 @@
             "folderId": "1udIikMnSWYWEOkzpt2ggqRSFLgrll8nK",
             "folderName": "BalaKanda_Sarga_01_Shloka_22",
             "state": "processing",
-            "detail": "Rendering video (49%)",
+            "detail": "Rendering video (57%)",
             "fileCount": 3,
             "jobId": "job_a8f169bf"
           }
@@ -72,7 +72,7 @@
       "url": "https://heritage.iitk.ac.in/VRAM/1.1.22",
       "baseName": "BalaKanda_Sarga_01_Shloka_22",
       "message": "Slot 9:00 AM · Step 6/7 Rendering BalaKanda_Sarga_01_Shloka_22.mp4 via FFmpeg...",
-      "detail": "FFmpeg encoding progress: 18% (53%)",
+      "detail": "FFmpeg encoding progress: 27% (57%)",
       "validations": {
         "sourceVerified": true,
         "scriptVerified": true,
@@ -97,7 +97,7 @@
       "youtubeUrl": null,
       "error": null,
       "startedAt": "2026-12-22T15:49:15.245Z",
-      "updatedAt": "2026-12-22T15:55:01.545Z"
+      "updatedAt": "2026-12-22T15:55:07.546Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
@@ -1315,8 +1315,8 @@
       "projectFolderName": "BalaKanda_Sarga_01_Shloka_22",
       "inputFingerprint": "14gwnGDh0WA-V__1iQuH-Sv8OwVZyU4i-::1DRmh3LyZPTnJ1zfX1o4uHvm76Cq9jht3::1iNVBHZ_hrgZ2pLfmOeouDD4YWcUSvfGX",
       "status": "Rendering video",
-      "progress": 53,
-      "currentStage": "FFmpeg encoding progress: 18%",
+      "progress": 57,
+      "currentStage": "FFmpeg encoding progress: 27%",
       "startedAt": "2026-12-22T15:54:04.503Z",
       "completedAt": null,
       "createdAt": "2026-12-22T15:54:04.502Z",
@@ -1500,6 +1500,12 @@
           "stage": "Rendering video",
           "level": "info",
           "message": "FFmpeg encoding progress: 18%"
+        },
+        {
+          "timestamp": "2026-12-22T15:55:03.888Z",
+          "stage": "Rendering video",
+          "level": "info",
+          "message": "FFmpeg encoding progress: 27%"
         }
       ]
     }
