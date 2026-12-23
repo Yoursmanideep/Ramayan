@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-23T15:46:48.357Z",
+  "generatedAt": "2026-12-23T15:46:49.421Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
@@ -26,10 +26,10 @@
       },
       "monitor": {
         "monitoringActive": true,
-        "scanning": false,
+        "scanning": true,
         "authMode": "oauth-refresh",
         "authDetail": "Unattended OAuth Refresh Token (Cloud Auto-Auth)",
-        "lastScanAt": "2026-12-23T15:46:17.813Z",
+        "lastScanAt": "2026-12-23T15:46:49.235Z",
         "nextScanAt": "2026-12-23T15:46:49.235Z",
         "lastError": null,
         "staticAssets": {
