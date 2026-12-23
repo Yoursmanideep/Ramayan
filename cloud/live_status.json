@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-23T15:46:00.331Z",
+  "generatedAt": "2026-12-23T15:46:13.881Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
@@ -64,7 +64,7 @@
       "url": "https://heritage.iitk.ac.in/VRAM/1.1.25",
       "baseName": "BalaKanda_Sarga_01_Shloka_25",
       "message": "Slot 9:00 AM · Step 3/7 Generating & validating speech chunks...",
-      "detail": "Verified segment 1 of 4 (101.5s, peak -3.66 dB)",
+      "detail": "Verified segment 2 of 4 (73.6s, peak -2.7 dB)",
       "validations": {
         "sourceVerified": true,
         "scriptVerified": true,
@@ -89,7 +89,7 @@
       "youtubeUrl": null,
       "error": null,
       "startedAt": "2026-12-23T15:44:03.220Z",
-      "updatedAt": "2026-12-23T15:46:00.324Z"
+      "updatedAt": "2026-12-23T15:46:13.877Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
