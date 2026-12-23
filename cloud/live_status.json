@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-23T15:46:49.421Z",
+  "generatedAt": "2026-12-23T15:46:52.955Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
@@ -30,7 +30,7 @@
         "authMode": "oauth-refresh",
         "authDetail": "Unattended OAuth Refresh Token (Cloud Auto-Auth)",
         "lastScanAt": "2026-12-23T15:46:49.235Z",
-        "nextScanAt": "2026-12-23T15:46:49.235Z",
+        "nextScanAt": "2026-12-23T15:47:20.890Z",
         "lastError": null,
         "staticAssets": {
           "introName": "intro.mov",
@@ -47,6 +47,13 @@
             "state": "waiting-upload",
             "detail": "Missing main audio file: exactly 1 MP3 or WAV audio file is required.",
             "fileCount": 0
+          },
+          {
+            "folderId": "1QqRQQ7qZUOj81VkSVwWaKt3vf7ZTj66n",
+            "folderName": "BalaKanda_Sarga_01_Shloka_25",
+            "state": "waiting-upload",
+            "detail": "Missing main audio file: exactly 1 MP3 or WAV audio file is required.",
+            "fileCount": 0
           }
         ],
         "ffmpegAvailable": true,
@@ -55,22 +62,22 @@
     },
     "autopilot": {
       "running": true,
-      "phase": "pushing_drive",
-      "stepNumber": 5,
+      "phase": "video_editing",
+      "stepNumber": 6,
       "totalSteps": 7,
       "kanda": 1,
       "sarga": 1,
       "shloka": 25,
       "url": "https://heritage.iitk.ac.in/VRAM/1.1.25",
       "baseName": "BalaKanda_Sarga_01_Shloka_25",
-      "message": "Slot 9:00 AM · Step 5/7 Pushing WAV + SRT to INCOMING/BalaKanda_Sarga_01_Shloka_25/...",
-      "detail": "BalaKanda_Sarga_01_Shloka_25.wav · BalaKanda_Sarga_01_Shloka_25.srt + Image from IMAGES/BalaKanda/Sarga 1/S25.png",
+      "message": "Slot 9:00 AM · Step 6/7 Rendering BalaKanda_Sarga_01_Shloka_25.mp4 via FFmpeg...",
+      "detail": "INCOMING/BalaKanda_Sarga_01_Shloka_25/ + IMAGES/BalaKanda/Sarga 1 → BalaKanda_Sarga_01_Shloka_25.mp4 → COMPLETED/",
       "validations": {
         "sourceVerified": true,
         "scriptVerified": true,
         "audioSynced": true,
         "imageGenerated": true,
-        "drivePushed": false,
+        "drivePushed": true,
         "videoRendered": false,
         "youtubePublished": false,
         "archivedTogether": false
@@ -89,7 +96,7 @@
       "youtubeUrl": null,
       "error": null,
       "startedAt": "2026-12-23T15:44:03.220Z",
-      "updatedAt": "2026-12-23T15:46:47.953Z"
+      "updatedAt": "2026-12-23T15:46:52.952Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
