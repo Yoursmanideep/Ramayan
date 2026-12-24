@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-24T15:45:14.286Z",
+  "generatedAt": "2026-12-24T15:45:20.287Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
@@ -97,7 +97,7 @@
       "youtubeUrl": null,
       "error": null,
       "startedAt": "2026-12-24T15:39:43.789Z",
-      "updatedAt": "2026-12-24T15:45:14.283Z"
+      "updatedAt": "2026-12-24T15:45:20.285Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
