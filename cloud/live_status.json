@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-25T08:50:21.234Z",
+  "generatedAt": "2026-12-25T08:50:22.620Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
@@ -47,23 +47,23 @@
     },
     "autopilot": {
       "running": true,
-      "phase": "extracting",
-      "stepNumber": 1,
+      "phase": "youtube_publishing",
+      "stepNumber": 7,
       "totalSteps": 7,
       "kanda": 1,
       "sarga": 1,
       "shloka": 28,
       "url": "https://heritage.iitk.ac.in/VRAM/1.1.28",
-      "baseName": "",
-      "message": "Slot 3:00 PM · Step 1/7 Extracting VRAM 1.1.28...",
-      "detail": "https://heritage.iitk.ac.in/VRAM/1.1.28",
+      "baseName": "BalaKanda_Sarga_01_Shloka_28",
+      "message": "Slot 3:00 PM · Step 7/7 Scheduling YouTube upload & archiving BalaKanda_Sarga_01_Shloka_28...",
+      "detail": "COMPLETED/BalaKanda_Sarga_01_Shloka_28.mp4 → YouTube → ARCHIVED/BalaKanda_Sarga_01_Shloka_28/",
       "validations": {
-        "sourceVerified": false,
-        "scriptVerified": false,
-        "audioSynced": false,
-        "imageGenerated": false,
-        "drivePushed": false,
-        "videoRendered": false,
+        "sourceVerified": true,
+        "scriptVerified": true,
+        "audioSynced": true,
+        "imageGenerated": true,
+        "drivePushed": true,
+        "videoRendered": true,
         "youtubePublished": false,
         "archivedTogether": false
       },
@@ -81,7 +81,7 @@
       "youtubeUrl": null,
       "error": null,
       "startedAt": "2026-12-25T08:50:20.621Z",
-      "updatedAt": "2026-12-25T08:50:20.622Z"
+      "updatedAt": "2026-12-25T08:50:22.617Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
@@ -1276,7 +1276,7 @@
     "autoScanCompletedDrive": true,
     "publishedFolderId": "",
     "publishedFolderName": "",
-    "updatedAt": "2026-12-25T08:50:18.324Z",
+    "updatedAt": "2026-12-25T08:50:22.617Z",
     "playlists": [
       {
         "id": "PLWcBP3-vVjZc",
