@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-25T15:41:10.856Z",
+  "generatedAt": "2026-12-25T15:41:13.745Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
@@ -26,7 +26,7 @@
       },
       "monitor": {
         "monitoringActive": true,
-        "scanning": false,
+        "scanning": true,
         "authMode": "oauth-refresh",
         "authDetail": "Unattended OAuth Refresh Token (Cloud Auto-Auth)",
         "lastScanAt": "2026-12-25T15:40:58.770Z",
@@ -55,22 +55,22 @@
     },
     "autopilot": {
       "running": true,
-      "phase": "pushing_drive",
-      "stepNumber": 5,
+      "phase": "video_editing",
+      "stepNumber": 6,
       "totalSteps": 7,
       "kanda": 1,
       "sarga": 1,
       "shloka": 29,
       "url": "https://heritage.iitk.ac.in/VRAM/1.1.29",
       "baseName": "BalaKanda_Sarga_01_Shloka_29",
-      "message": "Slot 9:00 AM · Step 5/7 Pushing WAV + SRT to INCOMING/BalaKanda_Sarga_01_Shloka_29/...",
-      "detail": "BalaKanda_Sarga_01_Shloka_29.wav · BalaKanda_Sarga_01_Shloka_29.srt + Image from IMAGES/BalaKanda/Sarga 1/S29.png",
+      "message": "Slot 9:00 AM · Step 6/7 Rendering BalaKanda_Sarga_01_Shloka_29.mp4 via FFmpeg...",
+      "detail": "INCOMING/BalaKanda_Sarga_01_Shloka_29/ + IMAGES/BalaKanda/Sarga 1 → BalaKanda_Sarga_01_Shloka_29.mp4 → COMPLETED/",
       "validations": {
         "sourceVerified": true,
         "scriptVerified": true,
         "audioSynced": true,
         "imageGenerated": true,
-        "drivePushed": false,
+        "drivePushed": true,
         "videoRendered": false,
         "youtubePublished": false,
         "archivedTogether": false
@@ -89,7 +89,7 @@
       "youtubeUrl": null,
       "error": null,
       "startedAt": "2026-12-25T15:39:49.083Z",
-      "updatedAt": "2026-12-25T15:41:09.249Z"
+      "updatedAt": "2026-12-25T15:41:13.743Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
