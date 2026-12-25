@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-25T15:47:12.295Z",
+  "generatedAt": "2026-12-25T15:47:18.298Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
@@ -29,8 +29,8 @@
         "scanning": false,
         "authMode": "oauth-refresh",
         "authDetail": "Unattended OAuth Refresh Token (Cloud Auto-Auth)",
-        "lastScanAt": "2026-12-25T15:46:45.665Z",
-        "nextScanAt": "2026-12-25T15:47:17.026Z",
+        "lastScanAt": "2026-12-25T15:47:17.027Z",
+        "nextScanAt": "2026-12-25T15:47:48.255Z",
         "lastError": null,
         "staticAssets": {
           "introName": "intro.mov",
@@ -52,7 +52,7 @@
             "folderId": "1YhEr7lHgSlZE3NZZYBklkTsTC7UE8t1u",
             "folderName": "BalaKanda_Sarga_01_Shloka_29",
             "state": "processing",
-            "detail": "Rendering video (81%)",
+            "detail": "Uploading outputs (92%)",
             "fileCount": 3,
             "jobId": "job_a42ded53"
           }
@@ -72,7 +72,7 @@
       "url": "https://heritage.iitk.ac.in/VRAM/1.1.29",
       "baseName": "BalaKanda_Sarga_01_Shloka_29",
       "message": "Slot 9:00 AM · Step 6/7 Rendering BalaKanda_Sarga_01_Shloka_29.mp4 via FFmpeg...",
-      "detail": "FFmpeg encoding progress: 92% (85%)",
+      "detail": "Uploading BalaKanda_Sarga_01_Shloka_29.mp4 to Google Drive COMPLETED/ (92%)",
       "validations": {
         "sourceVerified": true,
         "scriptVerified": true,
@@ -97,7 +97,7 @@
       "youtubeUrl": null,
       "error": null,
       "startedAt": "2026-12-25T15:39:49.083Z",
-      "updatedAt": "2026-12-25T15:47:12.293Z"
+      "updatedAt": "2026-12-25T15:47:18.296Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
@@ -1314,9 +1314,9 @@
       "projectFolderId": "1YhEr7lHgSlZE3NZZYBklkTsTC7UE8t1u",
       "projectFolderName": "BalaKanda_Sarga_01_Shloka_29",
       "inputFingerprint": "1bTsnv2m9Khjvoox6UUI8mF4cPNZ2e3zY::1xRLxYs8xsNg9G8YJCk6seM6KMCNBBrEK::1yjsQFsxh4zAVbtGsF4WklakYR9nggbPM",
-      "status": "Rendering video",
-      "progress": 85,
-      "currentStage": "FFmpeg encoding progress: 92%",
+      "status": "Uploading outputs",
+      "progress": 92,
+      "currentStage": "Uploading BalaKanda_Sarga_01_Shloka_29.mp4 to Google Drive COMPLETED/",
       "startedAt": "2026-12-25T15:41:33.053Z",
       "completedAt": null,
       "createdAt": "2026-12-25T15:41:33.051Z",
@@ -1548,6 +1548,12 @@
           "stage": "Rendering video",
           "level": "info",
           "message": "FFmpeg encoding progress: 92%"
+        },
+        {
+          "timestamp": "2026-12-25T15:47:16.635Z",
+          "stage": "Uploading outputs",
+          "level": "info",
+          "message": "Rendered BalaKanda_Sarga_01_Shloka_29.mp4 (157965768 bytes). Uploading to Drive COMPLETED/."
         }
       ]
     }
