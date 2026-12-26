@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-26T15:09:04.449Z",
+  "generatedAt": "2026-12-26T15:09:07.400Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
@@ -280,11 +280,11 @@
       },
       "monitor": {
         "monitoringActive": true,
-        "scanning": true,
+        "scanning": false,
         "authMode": "oauth-refresh",
         "authDetail": "Unattended OAuth Refresh Token (Cloud Auto-Auth)",
         "lastScanAt": "2026-12-26T15:09:03.240Z",
-        "nextScanAt": "2026-12-26T15:09:03.239Z",
+        "nextScanAt": "2026-12-26T15:09:35.408Z",
         "lastError": null,
         "staticAssets": {
           "introName": "intro.mov",
