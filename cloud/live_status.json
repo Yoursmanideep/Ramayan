@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-26T17:43:56.110Z",
+  "generatedAt": "2026-12-26T17:44:02.109Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
@@ -97,7 +97,7 @@
       "youtubeUrl": null,
       "error": null,
       "startedAt": "2026-12-26T17:36:05.160Z",
-      "updatedAt": "2026-12-26T17:43:56.102Z"
+      "updatedAt": "2026-12-26T17:44:02.106Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
@@ -135,12 +135,12 @@
         "durationMinutes": 5
       },
       "istNowDate": "2026-12-26",
-      "istNowTime": "23:13",
+      "istNowTime": "23:14",
       "nextWakeSlot": {
         "slotDate": "2026-12-27",
         "slotTime": "15:00",
         "wakeTime": "14:00",
-        "minutesUntilWake": 887
+        "minutesUntilWake": 886
       },
       "todaySlots": [
         {
@@ -535,7 +535,7 @@
         "remainingToday": 0,
         "exhaustedToday": true,
         "lockedZero": false,
-        "cooldownRemainingSec": 1552,
+        "cooldownRemainingSec": 1546,
         "qualityRating": "bad",
         "qualityLabel": "Bad / Limit",
         "statusLabel": "Daily limit reached (10/10)",
