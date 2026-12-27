@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-27T08:43:31.335Z",
+  "generatedAt": "2026-12-27T08:43:37.333Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
@@ -72,7 +72,7 @@
       "url": "https://heritage.iitk.ac.in/VRAM/1.1.34",
       "baseName": "BalaKanda_Sarga_01_Shloka_34",
       "message": "Slot 7:00 PM · Step 6/7 Rendering BalaKanda_Sarga_01_Shloka_34.mp4 via FFmpeg...",
-      "detail": "FFmpeg encoding progress: 36% (61%)",
+      "detail": "FFmpeg encoding progress: 45% (65%)",
       "validations": {
         "sourceVerified": true,
         "scriptVerified": true,
@@ -97,7 +97,7 @@
       "youtubeUrl": null,
       "error": null,
       "startedAt": "2026-12-27T08:33:44.516Z",
-      "updatedAt": "2026-12-27T08:43:31.328Z"
+      "updatedAt": "2026-12-27T08:43:37.330Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
@@ -1315,8 +1315,8 @@
       "projectFolderName": "BalaKanda_Sarga_01_Shloka_34",
       "inputFingerprint": "1ZzJJ6Fsnsq72LCcT-cDzLy8XhJ6tAXdG::1x-2-J8nd2K-2Sj5wutTWG489ZNriJhky::1xwm56D_u-ee5AP8KyALp20uWtCejmM_2",
       "status": "Rendering video",
-      "progress": 61,
-      "currentStage": "FFmpeg encoding progress: 36%",
+      "progress": 65,
+      "currentStage": "FFmpeg encoding progress: 45%",
       "startedAt": "2026-12-27T08:41:22.251Z",
       "completedAt": null,
       "createdAt": "2026-12-27T08:41:22.250Z",
@@ -1512,6 +1512,12 @@
           "stage": "Rendering video",
           "level": "info",
           "message": "FFmpeg encoding progress: 36%"
+        },
+        {
+          "timestamp": "2026-12-27T08:43:34.221Z",
+          "stage": "Rendering video",
+          "level": "info",
+          "message": "FFmpeg encoding progress: 45%"
         }
       ]
     }
