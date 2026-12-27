@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-27T08:41:55.282Z",
+  "generatedAt": "2026-12-27T08:42:01.281Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
@@ -97,7 +97,7 @@
       "youtubeUrl": null,
       "error": null,
       "startedAt": "2026-12-27T08:33:44.516Z",
-      "updatedAt": "2026-12-27T08:41:55.274Z"
+      "updatedAt": "2026-12-27T08:42:01.279Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
@@ -135,12 +135,12 @@
         "durationMinutes": 5
       },
       "istNowDate": "2026-12-27",
-      "istNowTime": "14:11",
+      "istNowTime": "14:12",
       "nextWakeSlot": {
         "slotDate": "2026-12-27",
         "slotTime": "19:00",
         "wakeTime": "18:00",
-        "minutesUntilWake": 229
+        "minutesUntilWake": 228
       },
       "todaySlots": [
         {
