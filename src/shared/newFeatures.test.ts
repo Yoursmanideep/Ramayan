@@ -5,7 +5,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { validateInputFileSet } from './inputValidator';
 import { applyCloudControlOverrides, buildCloudLiveStatusSnapshot } from '../../server/cloudStateSync';
-import { buildYouTubeUploadResource } from '../lib/ramayanam';
+import {
+  buildYouTubeUploadResource,
+  isTransientNetworkError,
+  pickScheduledTargetSlot,
+} from '../lib/ramayanam';
 import { getAppSecret, getStudioConfig, saveStudioConfig, setAppSecret } from '../../server/db';
 import { getSettings as getYouTubeSettings, updateSettings as updateYouTubeSettings } from '../../server/youtubeStudio/db';
 import { matchShlokaImageFile, parseKandaSargaShlokaFromNames } from '../../server/imageLibraryManager';
@@ -188,4 +192,100 @@ test('buildYouTubeUploadResource publishes immediately as public when IMMEDIATE_
   });
   assert.equal(schedRes.status.privacyStatus, 'private');
   assert.ok(schedRes.status.publishAt);
+});
+
+test('isTransientNetworkError distinguishes transient network glitches from permanent quota/missing-asset errors', () => {
+  assert.equal(isTransientNetworkError('Stage 3 YouTube upload failed: fetch failed'), true);
+  assert.equal(isTransientNetworkError(new Error('HTTP 503 Service Unavailable')), true);
+  assert.equal(
+    isTransientNetworkError('Missing Shloka 37 image in IMAGES/BalaKanda/Sarga 1'),
+    false
+  );
+  assert.equal(
+    isTransientNetworkError('YouTube Data API v3 upload quota exceeded'),
+    false
+  );
+});
+
+test('pickScheduledTargetSlot enforces same-day prep windows on cron and lets manual triggers run immediately', () => {
+  const slots = ['09:00', '15:00', '19:00'];
+  const nowMs = Date.parse('2026-12-28T06:00:00.000Z');
+
+  // At 10:00 AM IST with 09:00 already scheduled, 15:00 is 300m away (>225m prep window) -> cron waits cleanly
+  const morningWait = pickScheduledTargetSlot({
+    slotsIst: slots,
+    istDateStr: '2026-12-28',
+    minutesOfDay: 10 * 60,
+    isScheduledCron: true,
+    prepWindowMinutes: 225,
+    nowMs,
+    getSlotRow: (k) => (k === '2026-12-28_09:00' ? { status: 'scheduled' } : null),
+  });
+  assert.equal(morningWait.action, 'wait');
+  assert.equal(morningWait.slotTime, '15:00');
+
+  // Same time if manually triggered -> runs 15:00 immediately
+  const manualRun = pickScheduledTargetSlot({
+    slotsIst: slots,
+    istDateStr: '2026-12-28',
+    minutesOfDay: 10 * 60,
+    isScheduledCron: false,
+    nowMs,
+    getSlotRow: (k) => (k === '2026-12-28_09:00' ? { status: 'scheduled' } : null),
+  });
+  assert.equal(manualRun.action, 'run');
+  assert.equal(manualRun.slotDate, '2026-12-28');
+  assert.equal(manualRun.slotTime, '15:00');
+
+  // At 3:23 PM IST (923m) with 09:00 & 15:00 scheduled, 19:00 (1140m) is 217m away -> opens cleanly
+  const eveningOpen = pickScheduledTargetSlot({
+    slotsIst: slots,
+    istDateStr: '2026-12-28',
+    minutesOfDay: 15 * 60 + 23,
+    isScheduledCron: true,
+    prepWindowMinutes: 225,
+    nowMs,
+    getSlotRow: (k) =>
+      k === '2026-12-28_09:00' || k === '2026-12-28_15:00' ? { status: 'scheduled' } : null,
+  });
+  assert.equal(eveningOpen.action, 'run');
+  assert.equal(eveningOpen.slotDate, '2026-12-28');
+  assert.equal(eveningOpen.slotTime, '19:00');
+
+  // Transient failure >= 12 min ago retries automatically on backup cron; missing image within 50m cools down
+  const transientRetry = pickScheduledTargetSlot({
+    slotsIst: slots,
+    istDateStr: '2026-12-28',
+    minutesOfDay: 16 * 60,
+    isScheduledCron: true,
+    prepWindowMinutes: 225,
+    nowMs,
+    getSlotRow: (k) => {
+      if (k === '2026-12-28_09:00' || k === '2026-12-28_15:00') return { status: 'scheduled' };
+      return {
+        status: 'failed',
+        errorMessage: 'Stage 3 YouTube upload failed: fetch failed',
+        updatedAt: new Date(nowMs - 15 * 60_000).toISOString(),
+      };
+    },
+  });
+  assert.equal(transientRetry.action, 'run');
+
+  const missingCooldown = pickScheduledTargetSlot({
+    slotsIst: slots,
+    istDateStr: '2026-12-28',
+    minutesOfDay: 16 * 60,
+    isScheduledCron: true,
+    prepWindowMinutes: 225,
+    nowMs,
+    getSlotRow: (k) => {
+      if (k === '2026-12-28_09:00' || k === '2026-12-28_15:00') return { status: 'scheduled' };
+      return {
+        status: 'failed',
+        errorMessage: 'Missing Shloka 37 image',
+        updatedAt: new Date(nowMs - 15 * 60_000).toISOString(),
+      };
+    },
+  });
+  assert.equal(missingCooldown.action, 'skip');
 });
