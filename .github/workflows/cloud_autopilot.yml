@@ -1,16 +1,22 @@
 name: Ramayana Cloud 24-7 Serverless Autopilot
 
 # Runs 100% on GitHub's cloud servers at $0 cost even when your laptop is OFF (no Hugging Face required).
-# Triggers at two off-peak minutes (:07 and :37) ~1 hour before 9:00 AM, 3:00 PM, and 7:00 PM IST daily
-# so if GitHub drops one cron tick during peak load, the backup tick runs; already-handled slots exit in ~3s.
+# Triggers at 3 staggered off-peak UTC minutes inside each slot's 3h45m prep window (9 AM, 3 PM, 7 PM IST)
+# so even multi-hour GitHub cron delays still complete before upload time; outside-window ticks exit quickly.
 on:
   schedule:
-    # 7:37 AM & 8:07 AM IST = 02:07 & 02:37 UTC (for 9:00 AM IST slot)
-    - cron: '7,37 2 * * *'
-    # 1:37 PM & 2:07 PM IST = 08:07 & 08:37 UTC (for 3:00 PM IST slot)
-    - cron: '7,37 8 * * *'
-    # 5:37 PM & 6:07 PM IST = 12:07 & 12:37 UTC (for 7:00 PM IST slot)
-    - cron: '7,37 12 * * *'
+    # For 9:00 AM IST (03:30 UTC): 5:43 AM, 6:53 AM, 7:41 AM IST
+    - cron: '13 0 * * *'
+    - cron: '23 1 * * *'
+    - cron: '11 2 * * *'
+    # For 3:00 PM IST (09:30 UTC): 11:19 AM, 12:47 PM, 1:49 PM IST
+    - cron: '49 5 * * *'
+    - cron: '17 7 * * *'
+    - cron: '19 8 * * *'
+    # For 7:00 PM IST (13:30 UTC): 3:23 PM, 4:47 PM, 5:41 PM IST
+    - cron: '53 9 * * *'
+    - cron: '17 11 * * *'
+    - cron: '11 12 * * *'
   workflow_dispatch:
     inputs:
       slot:
