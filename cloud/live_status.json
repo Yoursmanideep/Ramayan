@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-28T20:25:04.978Z",
+  "generatedAt": "2026-12-28T21:29:10.390Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
@@ -30,7 +30,7 @@
         "authMode": "oauth-refresh",
         "authDetail": "Unattended OAuth Refresh Token (Cloud Auto-Auth)",
         "lastScanAt": null,
-        "nextScanAt": "2026-12-28T20:25:05.450Z",
+        "nextScanAt": "2026-12-28T21:29:11.163Z",
         "lastError": null,
         "staticAssets": {
           "introName": null,
@@ -81,7 +81,7 @@
       "youtubeUrl": null,
       "error": null,
       "startedAt": null,
-      "updatedAt": "2026-12-28T20:24:58.703Z"
+      "updatedAt": "2026-12-28T21:29:02.854Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
@@ -119,12 +119,12 @@
         "durationMinutes": 5
       },
       "istNowDate": "2026-12-29",
-      "istNowTime": "01:55",
+      "istNowTime": "02:59",
       "nextWakeSlot": {
         "slotDate": "2026-12-29",
         "slotTime": "09:00",
         "wakeTime": "08:00",
-        "minutesUntilWake": 365
+        "minutesUntilWake": 301
       },
       "todaySlots": [
         {
@@ -1276,7 +1276,7 @@
     "autoScanCompletedDrive": true,
     "publishedFolderId": "",
     "publishedFolderName": "",
-    "updatedAt": "2026-12-28T20:25:00.606Z",
+    "updatedAt": "2026-12-28T21:29:06.008Z",
     "playlists": [
       {
         "id": "PLWcBP3-vVjZc",
@@ -1285,7 +1285,7 @@
         "itemCount": 34,
         "privacyStatus": "public",
         "thumbnailUrl": "https://i.ytimg.com/vi/DakSspP9Cos/mqdefault.jpg",
-        "syncedAt": "2026-12-28T20:25:02.951Z"
+        "syncedAt": "2026-12-28T21:29:08.664Z"
       }
     ]
   },
@@ -1449,6 +1449,6 @@
       "outputNamingConvention": "{srtName}.mp4",
       "autoPollIntervalSec": 30
     },
-    "lastSavedAt": "2026-12-28T20:25:00.123Z"
+    "lastSavedAt": "2026-12-28T21:29:05.502Z"
   }
 }
