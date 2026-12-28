@@ -889,9 +889,9 @@ export function getDailySlotRun(slotKey: string): DailySlotRunRow | null {
   };
 }
 
-export function listRecentDailySlotRuns(limit = 15): DailySlotRunRow[] {
+export function listRecentDailySlotRuns(limit = 30): DailySlotRunRow[] {
   const rows = db
-    .prepare('SELECT * FROM daily_slot_runs ORDER BY updated_at DESC LIMIT ?')
+    .prepare('SELECT * FROM daily_slot_runs ORDER BY slot_date DESC, slot_time DESC, updated_at DESC LIMIT ?')
     .all(limit) as Array<{
     slot_key: string;
     slot_date: string;
@@ -918,8 +918,12 @@ export function listRecentDailySlotRuns(limit = 15): DailySlotRunRow[] {
   }));
 }
 
-export function upsertDailySlotRun(run: Omit<DailySlotRunRow, 'updatedAt'>): DailySlotRunRow {
-  const now = new Date().toISOString();
+export function upsertDailySlotRun(
+  run: Omit<DailySlotRunRow, 'updatedAt'> & { updatedAt?: string }
+): DailySlotRunRow {
+  const now = run.updatedAt && !Number.isNaN(Date.parse(run.updatedAt))
+    ? run.updatedAt
+    : new Date().toISOString();
   db.prepare(
     `INSERT INTO daily_slot_runs (
       slot_key, slot_date, slot_time, status, verse_ref, base_name, youtube_url, error_message, notified_failure, updated_at

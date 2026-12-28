@@ -16,18 +16,23 @@ export interface DriveFileItem {
 
 const DRIVE_FOLDER_MIME = 'application/vnd.google-apps.folder';
 
-async function fetchWithRetry(
+export async function fetchWithRetry(
   url: string,
-  init: RequestInit,
-  attempts = 3
+  init: RequestInit = {},
+  attempts = 3,
+  timeoutMs = 25_000
 ): Promise<Response> {
   let lastErr: unknown = null;
   for (let i = 0; i < attempts; i++) {
+    const reqInit: RequestInit = init.signal
+      ? init
+      : { ...init, signal: AbortSignal.timeout(timeoutMs) };
     try {
-      const res = await fetch(url, init);
+      const res = await fetch(url, reqInit);
       if (res.status === 429 || (res.status >= 500 && res.status <= 504)) {
         if (i < attempts - 1) {
-          await new Promise((r) => setTimeout(r, 800 * (i + 1)));
+          const jitter = Math.floor(Math.random() * 350);
+          await new Promise((r) => setTimeout(r, 900 * 2 ** i + jitter));
           continue;
         }
       }
@@ -35,11 +40,12 @@ async function fetchWithRetry(
     } catch (err) {
       lastErr = err;
       if (i < attempts - 1) {
-        await new Promise((r) => setTimeout(r, 800 * (i + 1)));
+        const jitter = Math.floor(Math.random() * 350);
+        await new Promise((r) => setTimeout(r, 900 * 2 ** i + jitter));
       }
     }
   }
-  throw lastErr instanceof Error ? lastErr : new Error('Google Drive network request failed.');
+  throw lastErr instanceof Error ? lastErr : new Error('Google network request failed.');
 }
 
 export function isDriveUnauthorizedError(err: unknown): boolean {
@@ -547,55 +553,77 @@ export async function uploadFileToDriveResumable(
     throw new Error(`Cannot upload missing or empty file: ${filePath}`);
   }
 
-  // 1. Initiate resumable upload session
-  const initRes = await fetch(
-    'https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,size,webViewLink&supportsAllDrives=true',
-    {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        'Content-Type': 'application/json; charset=UTF-8',
-        'X-Upload-Content-Type': mimeType,
-        'X-Upload-Content-Length': String(stat.size),
-      },
-      body: JSON.stringify({ name: fileName, parents: [folderId] }),
+  let lastErr: unknown = null;
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      // 1. Initiate resumable upload session
+      const initRes = await fetchWithRetry(
+        'https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,size,webViewLink&supportsAllDrives=true',
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            'Content-Type': 'application/json; charset=UTF-8',
+            'X-Upload-Content-Type': mimeType,
+            'X-Upload-Content-Length': String(stat.size),
+          },
+          body: JSON.stringify({ name: fileName, parents: [folderId] }),
+        },
+        3,
+        30_000
+      );
+      if (!initRes.ok) {
+        const errText = await initRes.text();
+        throw new Error(`Failed to initiate Drive upload (${initRes.status}): ${errText.slice(0, 200)}`);
+      }
+
+      const uploadUrl = initRes.headers.get('location');
+      if (!uploadUrl) {
+        throw new Error('Google Drive resumable upload did not return a Location header.');
+      }
+
+      // 2. Stream file bytes to resumable session URL with socket timeout
+      const stream = fs.createReadStream(filePath);
+      const uploadRes = await fetch(uploadUrl, {
+        method: 'PUT',
+        headers: {
+          'Content-Length': String(stat.size),
+          'Content-Type': mimeType,
+        },
+        // @ts-expect-error Node fetch supports duplex streams
+        duplex: 'half',
+        body: stream as unknown as BodyInit,
+        signal: AbortSignal.timeout(300_000),
+      });
+
+      if (!uploadRes.ok) {
+        const errText = await uploadRes.text();
+        const err = new Error(`Google Drive upload failed (${uploadRes.status}): ${errText.slice(0, 200)}`);
+        if ((uploadRes.status >= 500 || uploadRes.status === 429) && attempt < 2) {
+          lastErr = err;
+          await new Promise((r) => setTimeout(r, 2500));
+          continue;
+        }
+        throw err;
+      }
+
+      const uploaded = (await uploadRes.json()) as {
+        id: string;
+        name: string;
+        size?: string;
+        webViewLink?: string;
+      };
+      return uploaded;
+    } catch (err) {
+      lastErr = err;
+      if (attempt < 2) {
+        await new Promise((r) => setTimeout(r, 2500));
+        continue;
+      }
+      throw err;
     }
-  );
-  if (!initRes.ok) {
-    const errText = await initRes.text();
-    throw new Error(`Failed to initiate Drive upload (${initRes.status}): ${errText.slice(0, 200)}`);
   }
-
-  const uploadUrl = initRes.headers.get('location');
-  if (!uploadUrl) {
-    throw new Error('Google Drive resumable upload did not return a Location header.');
-  }
-
-  // 2. Stream file bytes to resumable session URL
-  const stream = fs.createReadStream(filePath);
-  const uploadRes = await fetch(uploadUrl, {
-    method: 'PUT',
-    headers: {
-      'Content-Length': String(stat.size),
-      'Content-Type': mimeType,
-    },
-    // @ts-expect-error Node fetch supports duplex streams
-    duplex: 'half',
-    body: stream as unknown as BodyInit,
-  });
-
-  if (!uploadRes.ok) {
-    const errText = await uploadRes.text();
-    throw new Error(`Google Drive upload failed (${uploadRes.status}): ${errText.slice(0, 200)}`);
-  }
-
-  const uploaded = (await uploadRes.json()) as {
-    id: string;
-    name: string;
-    size?: string;
-    webViewLink?: string;
-  };
-  return uploaded;
+  throw lastErr instanceof Error ? lastErr : new Error('Google Drive upload failed.');
 }
 
 export async function updateDriveFileContent(
@@ -621,6 +649,7 @@ export async function updateDriveFileContent(
       // @ts-expect-error Node fetch supports duplex streams
       duplex: 'half',
       body: stream as unknown as BodyInit,
+      signal: AbortSignal.timeout(60_000),
     }
   );
   if (!res.ok) {

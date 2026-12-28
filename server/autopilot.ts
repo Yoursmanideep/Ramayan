@@ -54,7 +54,12 @@ import {
   findExistingYouTubeEpisodeMatch,
   listChannelUploadedVideos,
 } from './youtubeStudio/youtube';
-import { buildIitkSourceUrl, parseIitkSourceUrl, zonedDateTimeToUtcIso } from '../src/lib/ramayanam';
+import {
+  buildIitkSourceUrl,
+  isTransientNetworkError,
+  parseIitkSourceUrl,
+  zonedDateTimeToUtcIso,
+} from '../src/lib/ramayanam';
 import { buildContextualBaseFilename } from '../src/utils/drivePathUtils';
 import { markSourceVerifiedByUser, verifyGeneratedScript } from '../src/utils/ramayanaVerification';
 import type { ScriptDurationMinutes, VoiceNameOption } from '../src/types/ramayana';
@@ -979,7 +984,16 @@ async function runSingleShlokaIteration(params: {
       });
     }
     if (videoRecord && videoRecord.status === 'FAILED') {
-      throw new Error(`Stage 3 YouTube upload failed: ${videoRecord.lastError || 'Unknown error'}`);
+      if (isTransientNetworkError(videoRecord.lastError)) {
+        updateVideoRecord(videoRecord.id, {
+          status: 'READY TO UPLOAD',
+          lastError: null,
+          nextRetryAt: null,
+        });
+        videoRecord = getVideoById(videoRecord.id) || videoRecord;
+      } else {
+        throw new Error(`Stage 3 YouTube upload failed: ${videoRecord.lastError || 'Unknown error'}`);
+      }
     }
     if (videoRecord && !videoRecord.youtubeVideoId && videoRecord.status !== 'UPLOADING') {
       const targetDate = params.targetScheduledDate || videoRecord.scheduledDate;
@@ -1002,6 +1016,24 @@ async function runSingleShlokaIteration(params: {
     if (videoRecord && !videoRecord.youtubeVideoId) {
       if (process.env.CI === 'true') {
         await executeUploadJob(videoRecord.id);
+        const afterFirst = getVideoById(videoRecord.id);
+        if (
+          afterFirst &&
+          afterFirst.status === 'FAILED' &&
+          !afterFirst.youtubeVideoId &&
+          isTransientNetworkError(afterFirst.lastError)
+        ) {
+          console.warn(
+            `[Autopilot] Transient Stage 3 error (${afterFirst.lastError}); waiting 6s and retrying once...`
+          );
+          await sleep(6000);
+          updateVideoRecord(afterFirst.id, {
+            status: 'READY TO UPLOAD',
+            lastError: null,
+            nextRetryAt: null,
+          });
+          await executeUploadJob(afterFirst.id);
+        }
       } else {
         triggerYouTubeWorker();
       }

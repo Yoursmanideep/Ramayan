@@ -209,7 +209,7 @@ export async function backupCloudStateToDrive(accessToken: string, force = false
       operatingMode: yt.operatingMode,
       schedulingMode: yt.schedulingMode,
     },
-    recentSlotRuns: listRecentDailySlotRuns(15),
+    recentSlotRuns: listRecentDailySlotRuns(45),
   };
 
   const stateFolder = await findOrCreateDriveSubfolder(accessToken, mainFolderId, CLOUD_STATE_FOLDER_NAME);
@@ -294,6 +294,7 @@ export async function restoreCloudStateFromDrive(accessToken: string): Promise<b
         youtubeUrl: run.youtubeUrl,
         errorMessage: run.errorMessage,
         notifiedFailure: run.notifiedFailure,
+        updatedAt: run.updatedAt,
       });
     }
   }
