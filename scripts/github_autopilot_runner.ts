@@ -1,4 +1,7 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
 import { AutomationRunner } from '../server/automationRunner';
+import { pickScheduledTargetSlot } from '../src/lib/ramayanam';
 import {
   runScheduledSlotVideo,
   startAutopilotPipeline,
@@ -51,47 +54,27 @@ function getIstClock(now = new Date()): {
   };
 }
 
-function addDaysToYmd(ymd: string, deltaDays: number): string {
-  const [y, m, d] = ymd.split('-').map(Number);
-  const dt = new Date(Date.UTC(y, m - 1, d + deltaDays));
-  return dt.toISOString().slice(0, 10);
-}
-
-function toMinutes(time24: string): number {
-  const [h, m] = time24.split(':').map(Number);
-  return (h || 0) * 60 + (m || 0);
-}
-
-function pickTargetSlot(slotsIst: string[], overrideRaw: string): {
-  slotDate: string;
-  slotTime: string;
-} {
+function resolveSlotDecision(slotsIst: string[], overrideRaw: string, isScheduledCron: boolean) {
   const clock = getIstClock();
-  const normalizedSlots = slotsIst.length > 0 ? slotsIst : ['09:00', '15:00', '19:00'];
+  return pickScheduledTargetSlot({
+    slotsIst,
+    istDateStr: clock.dateStr,
+    minutesOfDay: clock.minutesOfDay,
+    overrideRaw,
+    isScheduledCron,
+    prepWindowMinutes: 225,
+    getSlotRow: (slotKey) => getDailySlotRun(slotKey),
+  });
+}
 
-  if (/^\d{2}:\d{2}$/.test(overrideRaw)) {
-    const todayKey = `${clock.dateStr}_${overrideRaw}`;
-    const existing = getDailySlotRun(todayKey);
-    if (!existing || existing.status === 'failed') {
-      return { slotDate: clock.dateStr, slotTime: overrideRaw };
-    }
-    return { slotDate: addDaysToYmd(clock.dateStr, 1), slotTime: overrideRaw };
+async function shouldRefreshMainSnapshotOnSkip(currentIstDate: string): Promise<boolean> {
+  try {
+    const raw = await fs.readFile(path.resolve(process.cwd(), 'cloud', 'live_status.json'), 'utf8');
+    const parsed = JSON.parse(raw) as { overview?: { scheduler?: { istNowDate?: string } } };
+    return parsed?.overview?.scheduler?.istNowDate !== currentIstDate;
+  } catch {
+    return true;
   }
-
-  for (let dayOffset = 0; dayOffset <= 7; dayOffset++) {
-    const d = addDaysToYmd(clock.dateStr, dayOffset);
-    for (const st of normalizedSlots) {
-      if (dayOffset === 0 && toMinutes(st) <= clock.minutesOfDay + 5) {
-        continue;
-      }
-      const existing = getDailySlotRun(`${d}_${st}`);
-      if (!existing || existing.status === 'failed') {
-        return { slotDate: d, slotTime: st };
-      }
-    }
-  }
-
-  return { slotDate: addDaysToYmd(clock.dateStr, 1), slotTime: normalizedSlots[0] };
 }
 
 async function main() {
@@ -163,7 +146,7 @@ async function main() {
     await pushSnapshotToTelemetryBranch(runner.getStatus()).catch(() => {});
     await writeCloudLiveStatusSnapshot(undefined, runner.getStatus()).catch(() => {});
     const scheduler = getDailySchedulerSettings();
-    const target = pickTargetSlot(scheduler.slotsIst, slotOverride);
+    const target = resolveSlotDecision(scheduler.slotsIst, slotOverride, false);
     console.log(
       `[GitHub Autopilot] ${action === 'sync-only' ? 'Cloud control sync' : 'Health check'} passed cleanly (Drive + YouTube tokens verified). Next open IST slot: ${target.slotDate} ${target.slotTime} IST`
     );
@@ -272,32 +255,20 @@ async function main() {
     process.exit(0);
   }
 
-  const { slotDate, slotTime } = pickTargetSlot(scheduler.slotsIst, slotOverride);
+  const isScheduledEvent = process.env.GITHUB_EVENT_NAME === 'schedule';
+  const decision = resolveSlotDecision(scheduler.slotsIst, slotOverride, isScheduledEvent);
+  if (decision.action !== 'run') {
+    await pushSnapshotToTelemetryBranch(runner.getStatus()).catch(() => {});
+    if (ctrlOverride.applied || (await shouldRefreshMainSnapshotOnSkip(getIstClock().dateStr))) {
+      await writeCloudLiveStatusSnapshot(undefined, runner.getStatus()).catch(() => {});
+    }
+    console.log(`[GitHub Autopilot] ${decision.reason}`);
+    runner.stop();
+    process.exit(0);
+  }
+
+  const { slotDate, slotTime } = decision;
   const slotKey = `${slotDate}_${slotTime}`;
-
-  const existing = getDailySlotRun(slotKey);
-  if (existing && existing.status === 'scheduled') {
-    await writeCloudLiveStatusSnapshot(undefined, runner.getStatus()).catch(() => {});
-    console.log(`[GitHub Autopilot] Slot ${slotKey} is already scheduled cleanly. Skipping.`);
-    runner.stop();
-    process.exit(0);
-  }
-
-  // On automatic scheduled cron retries (:07 / :37 redundancy), skip if this slot already failed recently
-  // with a channel/asset limit so we don't repeat failed YouTube upload calls twice in the same window.
-  if (
-    process.env.GITHUB_EVENT_NAME === 'schedule' &&
-    existing?.status === 'failed' &&
-    existing.updatedAt &&
-    Date.now() - Date.parse(existing.updatedAt) < 90 * 60_000
-  ) {
-    await writeCloudLiveStatusSnapshot(undefined, runner.getStatus()).catch(() => {});
-    console.log(
-      `[GitHub Autopilot] Slot ${slotKey} already attempted recently (${existing.errorMessage || 'failed'}). Skipping redundant cron tick.`
-    );
-    runner.stop();
-    process.exit(0);
-  }
 
   // Enforce strict anti-spam daily limit: max 3 scheduled videos per IST day
   const scheduledCountForDate = scheduler.slotsIst.filter((st) => {
@@ -305,7 +276,7 @@ async function main() {
     return row?.status === 'scheduled';
   }).length;
   if (scheduledCountForDate >= 3) {
-    await writeCloudLiveStatusSnapshot(undefined, runner.getStatus()).catch(() => {});
+    await pushSnapshotToTelemetryBranch(runner.getStatus()).catch(() => {});
     console.log(`[GitHub Autopilot] Daily max limit (3/day) already scheduled for ${slotDate}. Skipping.`);
     runner.stop();
     process.exit(0);
