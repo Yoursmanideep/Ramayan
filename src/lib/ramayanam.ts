@@ -512,6 +512,155 @@ export function addDaysToDateStr(dateStr: string, days: number): string {
   return `${yy}-${mm}-${dd}`;
 }
 
+export function isTransientNetworkError(errOrMsg: unknown): boolean {
+  const msg = errOrMsg instanceof Error ? `${errOrMsg.message} ${(errOrMsg as any).cause?.code || ''}` : String(errOrMsg ?? '');
+  if (!msg) return false;
+  if (/missing shloka|already uploaded|daily max limit|quotaexceeded|uploadlimitexceeded|invalid_grant|revoked/i.test(msg)) {
+    return false;
+  }
+  return /fetch failed|econnreset|etimedout|eai_again|econnrefused|epipe|enotfound|und_err|socket|timeout|aborted|aborterror|timeouterror|network|unexpected gemini error|http\s*(?:429|500|502|503|504)|temporarily unavailable/i.test(
+    msg
+  );
+}
+
+export interface ScheduledSlotCandidateRow {
+  status: string;
+  updatedAt?: string | null;
+  errorMessage?: string | null;
+}
+
+export type ScheduledSlotDecision =
+  | { action: 'run'; slotDate: string; slotTime: string }
+  | { action: 'wait'; reason: string; slotDate: string; slotTime: string }
+  | { action: 'skip'; reason: string; slotDate: string; slotTime: string };
+
+function toMinutes24(time24: string): number {
+  const [h, m] = time24.split(':').map(Number);
+  return (h || 0) * 60 + (m || 0);
+}
+
+/**
+ * Picks the next 9 AM / 3 PM / 7 PM IST slot cleanly:
+ * - Automatic cron (`isScheduledCron=true`): stays on today's IST date (`dayOffset = 0`), enforces the
+ *   prep window (`prepWindowMinutes`, default 225 min = 3h45m) so backup cron ticks never steal later
+ *   slots prematurely, and retries transient errors without spamming permanent ones.
+ * - Manual trigger (`isScheduledCron=false`): immediately selects the next open/failed slot across days.
+ */
+export function pickScheduledTargetSlot(params: {
+  slotsIst: readonly string[];
+  istDateStr: string;
+  minutesOfDay: number;
+  overrideRaw?: string;
+  isScheduledCron: boolean;
+  prepWindowMinutes?: number;
+  nowMs?: number;
+  getSlotRow: (slotKey: string) => ScheduledSlotCandidateRow | null | undefined;
+}): ScheduledSlotDecision {
+  const normalizedSlots =
+    params.slotsIst.filter((s) => /^\d{2}:\d{2}$/.test(s)).sort() || [];
+  const effectiveSlots =
+    normalizedSlots.length > 0 ? normalizedSlots : [...FIXED_DAILY_PUBLISH_SLOTS];
+  const prepWindow = Math.max(60, params.prepWindowMinutes ?? 225);
+  const nowMs = params.nowMs ?? Date.now();
+  const overrideRaw = (params.overrideRaw || 'auto').trim();
+
+  if (/^\d{2}:\d{2}$/.test(overrideRaw)) {
+    const todayKey = `${params.istDateStr}_${overrideRaw}`;
+    const existing = params.getSlotRow(todayKey);
+    if (!existing || existing.status === 'failed') {
+      return { action: 'run', slotDate: params.istDateStr, slotTime: overrideRaw };
+    }
+    return {
+      action: 'run',
+      slotDate: addDaysToDateStr(params.istDateStr, 1),
+      slotTime: overrideRaw,
+    };
+  }
+
+  if (params.isScheduledCron) {
+    const scheduledToday = effectiveSlots.filter(
+      (st) => params.getSlotRow(`${params.istDateStr}_${st}`)?.status === 'scheduled'
+    ).length;
+    if (scheduledToday >= effectiveSlots.length) {
+      return {
+        action: 'skip',
+        reason: `Daily max limit (${effectiveSlots.length}/day) already scheduled for ${params.istDateStr}.`,
+        slotDate: params.istDateStr,
+        slotTime: effectiveSlots[0],
+      };
+    }
+
+    for (const st of effectiveSlots) {
+      if (toMinutes24(st) <= params.minutesOfDay + 5) {
+        continue;
+      }
+      const slotKey = `${params.istDateStr}_${st}`;
+      const existing = params.getSlotRow(slotKey);
+      if (existing?.status === 'scheduled') {
+        continue;
+      }
+
+      const minutesUntil = toMinutes24(st) - params.minutesOfDay;
+      if (minutesUntil > prepWindow) {
+        return {
+          action: 'wait',
+          reason: `Next open slot ${st} IST is ${minutesUntil}m away (opens within ${prepWindow}m window). Resting cleanly.`,
+          slotDate: params.istDateStr,
+          slotTime: st,
+        };
+      }
+
+      if (existing?.status === 'failed' && existing.updatedAt) {
+        const ageMs = nowMs - Date.parse(existing.updatedAt);
+        const transient = isTransientNetworkError(existing.errorMessage);
+        const cooldownMs = transient ? 10 * 60_000 : 50 * 60_000;
+        if (Number.isFinite(ageMs) && ageMs < cooldownMs) {
+          return {
+            action: 'skip',
+            reason: `Slot ${slotKey} failed recently (${existing.errorMessage || 'failed'}). Cooling down before retry.`,
+            slotDate: params.istDateStr,
+            slotTime: st,
+          };
+        }
+      }
+
+      return { action: 'run', slotDate: params.istDateStr, slotTime: st };
+    }
+
+    return {
+      action: 'skip',
+      reason: `No open future slots left today (${params.istDateStr}). Waiting for tomorrow's morning prep window.`,
+      slotDate: addDaysToDateStr(params.istDateStr, 1),
+      slotTime: effectiveSlots[0],
+    };
+  }
+
+  for (let dayOffset = 0; dayOffset <= 7; dayOffset++) {
+    const d = addDaysToDateStr(params.istDateStr, dayOffset);
+    const scheduledCount = effectiveSlots.filter(
+      (st) => params.getSlotRow(`${d}_${st}`)?.status === 'scheduled'
+    ).length;
+    if (scheduledCount >= effectiveSlots.length) {
+      continue;
+    }
+    for (const st of effectiveSlots) {
+      if (dayOffset === 0 && toMinutes24(st) <= params.minutesOfDay + 5) {
+        continue;
+      }
+      const existing = params.getSlotRow(`${d}_${st}`);
+      if (!existing || existing.status !== 'scheduled') {
+        return { action: 'run', slotDate: d, slotTime: st };
+      }
+    }
+  }
+
+  return {
+    action: 'run',
+    slotDate: addDaysToDateStr(params.istDateStr, 1),
+    slotTime: effectiveSlots[0],
+  };
+}
+
 // Fixed 3 daily publishing windows: Morning 9:00 AM, Afternoon 3:00 PM, Evening 7:00 PM (max 3/day)
 export const FIXED_DAILY_PUBLISH_SLOTS = ['09:00', '15:00', '19:00'] as const;
 
