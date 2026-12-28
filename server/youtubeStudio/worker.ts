@@ -587,6 +587,13 @@ export async function executeUploadJob(videoId: string): Promise<void> {
       driveAuthManager ?? undefined
     );
 
+    // Persist video ID immediately so post-upload verification/playlist glitches never lose or re-upload the video
+    updateVideoRecord(item.id, {
+      youtubeVideoId,
+      youtubeUrl,
+      uploadProgress: 95,
+    });
+
     addJobLog(item.id, 'upload_complete', 'success', `Uploaded to YouTube (${youtubeVideoId}). Verifying status...`);
 
     const verification = await verifyYouTubeVideo(youtubeVideoId);
@@ -597,17 +604,26 @@ export async function executeUploadJob(videoId: string): Promise<void> {
     let playlistItemId = item.playlistItemId;
     let playlistVerified = item.playlistVerified;
     if (targetPlaylistId) {
-      const playlistRes = await addVideoToYouTubePlaylistAndVerify(youtubeVideoId, targetPlaylistId);
-      playlistItemId = playlistRes.playlistItemId;
-      playlistVerified = playlistRes.verified;
-      addJobLog(
-        item.id,
-        'playlist_insert',
-        playlistVerified ? 'success' : 'info',
-        playlistVerified
-          ? `Added and verified in playlist "${targetPlaylistTitle}".`
-          : `Inserted into playlist "${targetPlaylistTitle}" (verification pending).`
-      );
+      try {
+        const playlistRes = await addVideoToYouTubePlaylistAndVerify(youtubeVideoId, targetPlaylistId);
+        playlistItemId = playlistRes.playlistItemId;
+        playlistVerified = playlistRes.verified;
+        addJobLog(
+          item.id,
+          'playlist_insert',
+          playlistVerified ? 'success' : 'info',
+          playlistVerified
+            ? `Added and verified in playlist "${targetPlaylistTitle}".`
+            : `Inserted into playlist "${targetPlaylistTitle}" (verification pending).`
+        );
+      } catch (plErr) {
+        addJobLog(
+          item.id,
+          'playlist_insert',
+          'info',
+          `Playlist insert skipped after upload verification (${plErr instanceof Error ? plErr.message : String(plErr)}). Video ${youtubeVideoId} is live/scheduled.`
+        );
+      }
     }
 
     invalidateChannelUploadsCache();

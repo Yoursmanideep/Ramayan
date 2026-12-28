@@ -3,6 +3,7 @@ import {
   buildIitkSourceUrl,
   parseIitkHtml,
 } from '../../src/lib/ramayanam';
+import { fetchWithRetry } from '../driveClient';
 
 export function assertSafePublicHttpUrl(rawUrl: string): URL {
   let parsed: URL;
@@ -44,18 +45,19 @@ export async function fetchIitkVerse(
   const sourceUrl = buildIitkSourceUrl(kanda, sarga, shloka, sourceBaseUrl);
   assertSafePublicHttpUrl(sourceUrl);
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 15_000);
-
   try {
-    const response = await fetch(sourceUrl, {
-      method: 'GET',
-      headers: {
-        'User-Agent': 'ValmikiRamayanamTeluguStudio/1.0 (+https://heritage.iitk.ac.in)',
-        Accept: 'text/html,application/xhtml+xml',
+    const response = await fetchWithRetry(
+      sourceUrl,
+      {
+        method: 'GET',
+        headers: {
+          'User-Agent': 'ValmikiRamayanamTeluguStudio/1.0 (+https://heritage.iitk.ac.in)',
+          Accept: 'text/html,application/xhtml+xml',
+        },
       },
-      signal: controller.signal,
-    });
+      3,
+      15_000
+    );
 
     if (response.status === 404) {
       throw new Error(
@@ -76,11 +78,9 @@ export async function fetchIitkVerse(
       sourceUrl,
     };
   } catch (err) {
-    if (err instanceof Error && err.name === 'AbortError') {
+    if (err instanceof Error && (err.name === 'AbortError' || err.name === 'TimeoutError')) {
       throw new Error(`Timed out connecting to IIT Kanpur Heritage (${sourceUrl}). Please retry.`);
     }
     throw err;
-  } finally {
-    clearTimeout(timeout);
   }
 }

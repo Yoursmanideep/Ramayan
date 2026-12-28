@@ -10,7 +10,7 @@ import {
   saveOAuthTokens,
   updateSettings,
 } from './db';
-import { DriveAuthManager, downloadDriveFileToDisk } from '../driveClient';
+import { DriveAuthManager, downloadDriveFileToDisk, fetchWithRetry } from '../driveClient';
 import { getAppSecret, saveDriveCredentials, setAppSecret } from '../db';
 import { VideoQueueItem, buildYouTubeUploadResource } from '../../src/lib/ramayanam';
 
@@ -129,7 +129,7 @@ export async function handleOAuthCallback(
 
   const redirectUri = stateEntry.redirectUri || `${getAppBaseUrl(fallbackOrigin)}/auth/youtube/callback`;
 
-  const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+  const tokenRes = await fetchWithRetry('https://oauth2.googleapis.com/token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
@@ -139,7 +139,7 @@ export async function handleOAuthCallback(
       redirect_uri: redirectUri,
       grant_type: 'authorization_code',
     }),
-  });
+  }, 3, 25_000);
 
   const tokenData = (await tokenRes.json()) as {
     access_token?: string;
@@ -159,9 +159,11 @@ export async function handleOAuthCallback(
   if (purpose === 'drive') {
     let email = 'Permanent Drive OAuth';
     try {
-      const aboutRes = await fetch(
+      const aboutRes = await fetchWithRetry(
         'https://www.googleapis.com/drive/v3/about?fields=user(emailAddress,displayName)',
-        { headers: { Authorization: `Bearer ${tokenData.access_token}` } }
+        { headers: { Authorization: `Bearer ${tokenData.access_token}` } },
+        3,
+        20_000
       );
       if (aboutRes.ok) {
         const about = (await aboutRes.json()) as {
@@ -264,7 +266,7 @@ export async function connectWithPermanentRefreshToken(params: {
     throw new Error('Client ID, Client Secret, and Refresh Token are all required.');
   }
 
-  const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+  const tokenRes = await fetchWithRetry('https://oauth2.googleapis.com/token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
@@ -273,7 +275,7 @@ export async function connectWithPermanentRefreshToken(params: {
       refresh_token: refreshToken,
       grant_type: 'refresh_token',
     }),
-  });
+  }, 3, 25_000);
   const tokenData = (await tokenRes.json()) as {
     access_token?: string;
     expires_in?: number;
@@ -380,11 +382,13 @@ async function fetchConnectedChannel(accessToken: string): Promise<{
   thumbnail: string;
   subscriberCount: string;
 }> {
-  const res = await fetch(
+  const res = await fetchWithRetry(
     'https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&mine=true',
     {
       headers: { Authorization: `Bearer ${accessToken}` },
-    }
+    },
+    4,
+    25_000
   );
   const data = (await res.json()) as {
     items?: Array<{
@@ -437,16 +441,21 @@ export async function getValidYouTubeAccessToken(): Promise<string> {
     throw new Error('Missing GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET to refresh YouTube token.');
   }
 
-  const res = await fetch('https://oauth2.googleapis.com/token', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({
-      client_id: clientId,
-      client_secret: clientSecret,
-      refresh_token: tokens.refreshToken,
-      grant_type: 'refresh_token',
-    }),
-  });
+  const res = await fetchWithRetry(
+    'https://oauth2.googleapis.com/token',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        client_id: clientId,
+        client_secret: clientSecret,
+        refresh_token: tokens.refreshToken,
+        grant_type: 'refresh_token',
+      }),
+    },
+    4,
+    25_000
+  );
 
   const data = (await res.json()) as {
     access_token?: string;
@@ -511,9 +520,14 @@ export async function syncYouTubePlaylists(): Promise<CachedPlaylist[]> {
     url.searchParams.set('maxResults', '50');
     if (pageToken) url.searchParams.set('pageToken', pageToken);
 
-    const res = await fetch(url.toString(), {
-      headers: { Authorization: `Bearer ${accessToken}` },
-    });
+    const res = await fetchWithRetry(
+      url.toString(),
+      {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      },
+      4,
+      25_000
+    );
     const data = (await res.json()) as {
       items?: Array<{
         id: string;
@@ -874,42 +888,53 @@ export async function verifyYouTubeVideo(youtubeVideoId: string): Promise<{
   processingStatus: string;
   title: string;
 }> {
-  const accessToken = await getValidYouTubeAccessToken();
   const url = `https://www.googleapis.com/youtube/v3/videos?part=snippet,status,processingDetails&id=${encodeURIComponent(youtubeVideoId)}`;
-  const res = await fetch(url, {
-    headers: { Authorization: `Bearer ${accessToken}` },
-  });
-  const data = (await res.json()) as {
-    items?: Array<{
-      id: string;
-      snippet?: { title?: string };
-      status?: { privacyStatus?: string; publishAt?: string };
-      processingDetails?: { processingStatus?: string };
-    }>;
-    error?: { message?: string };
-  };
-
-  if (!res.ok) {
-    throw new Error(data.error?.message || `YouTube videos.list failed (${res.status})`);
-  }
-
-  const vid = data.items?.[0];
-  if (!vid) {
-    return {
-      exists: false,
-      privacyStatus: '',
-      publishAt: null,
-      processingStatus: '',
-      title: '',
+  for (let checkAttempt = 1; checkAttempt <= 3; checkAttempt++) {
+    const accessToken = await getValidYouTubeAccessToken();
+    const res = await fetchWithRetry(
+      url,
+      {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      },
+      4,
+      25_000
+    );
+    const data = (await res.json()) as {
+      items?: Array<{
+        id: string;
+        snippet?: { title?: string };
+        status?: { privacyStatus?: string; publishAt?: string };
+        processingDetails?: { processingStatus?: string };
+      }>;
+      error?: { message?: string };
     };
+
+    if (!res.ok) {
+      throw new Error(data.error?.message || `YouTube videos.list failed (${res.status})`);
+    }
+
+    const vid = data.items?.[0];
+    if (vid) {
+      return {
+        exists: true,
+        privacyStatus: vid.status?.privacyStatus || 'private',
+        publishAt: vid.status?.publishAt || null,
+        processingStatus: vid.processingDetails?.processingStatus || 'processing',
+        title: vid.snippet?.title || '',
+      };
+    }
+
+    if (checkAttempt < 3) {
+      await new Promise((r) => setTimeout(r, 2500));
+    }
   }
 
   return {
-    exists: true,
-    privacyStatus: vid.status?.privacyStatus || 'private',
-    publishAt: vid.status?.publishAt || null,
-    processingStatus: vid.processingDetails?.processingStatus || 'processing',
-    title: vid.snippet?.title || '',
+    exists: false,
+    privacyStatus: '',
+    publishAt: null,
+    processingStatus: '',
+    title: '',
   };
 }
 
@@ -923,7 +948,7 @@ export async function updateYouTubeVideo(params: {
   publishAtUtc?: string;
 }): Promise<void> {
   const accessToken = await getValidYouTubeAccessToken();
-  const res = await fetch(
+  const res = await fetchWithRetry(
     'https://www.googleapis.com/youtube/v3/videos?part=snippet,status',
     {
       method: 'PUT',
@@ -949,7 +974,9 @@ export async function updateYouTubeVideo(params: {
             : {}),
         },
       }),
-    }
+    },
+    4,
+    25_000
   );
 
   if (!res.ok) {
@@ -973,9 +1000,14 @@ export async function addVideoToYouTubePlaylistAndVerify(
     playlistId
   )}&videoId=${encodeURIComponent(youtubeVideoId)}&maxResults=5`;
 
-  const existingCheck = await fetch(checkUrl, {
-    headers: { Authorization: `Bearer ${accessToken}` },
-  });
+  const existingCheck = await fetchWithRetry(
+    checkUrl,
+    {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    },
+    4,
+    25_000
+  );
   if (existingCheck.ok) {
     const existingData = (await existingCheck.json()) as {
       items?: Array<{ id: string }>;
@@ -985,7 +1017,7 @@ export async function addVideoToYouTubePlaylistAndVerify(
     }
   }
 
-  const insertRes = await fetch(
+  const insertRes = await fetchWithRetry(
     'https://www.googleapis.com/youtube/v3/playlistItems?part=snippet',
     {
       method: 'POST',
@@ -1002,7 +1034,9 @@ export async function addVideoToYouTubePlaylistAndVerify(
           },
         },
       }),
-    }
+    },
+    4,
+    25_000
   );
 
   const insertData = (await insertRes.json()) as {
@@ -1017,9 +1051,14 @@ export async function addVideoToYouTubePlaylistAndVerify(
   }
 
   // Verify playlist membership via playlistItems.list
-  const verifyRes = await fetch(checkUrl, {
-    headers: { Authorization: `Bearer ${accessToken}` },
-  });
+  const verifyRes = await fetchWithRetry(
+    checkUrl,
+    {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    },
+    3,
+    20_000
+  );
   const verifyData = (await verifyRes.json().catch(() => ({}))) as {
     items?: Array<{ id: string }>;
   };
@@ -1053,9 +1092,11 @@ export async function listChannelUploadedVideos(
   }
 
   const accessToken = await getValidYouTubeAccessToken();
-  const chRes = await fetch(
+  const chRes = await fetchWithRetry(
     'https://www.googleapis.com/youtube/v3/channels?part=contentDetails&mine=true',
-    { headers: { Authorization: `Bearer ${accessToken}` } }
+    { headers: { Authorization: `Bearer ${accessToken}` } },
+    4,
+    25_000
   );
   if (!chRes.ok) return [];
   const chData = (await chRes.json()) as {
@@ -1064,12 +1105,14 @@ export async function listChannelUploadedVideos(
   const uploadsPlaylistId = chData.items?.[0]?.contentDetails?.relatedPlaylists?.uploads;
   if (!uploadsPlaylistId) return [];
 
-  const plRes = await fetch(
+  const plRes = await fetchWithRetry(
     `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet,status&maxResults=${Math.min(
       50,
       Math.max(5, maxResults)
     )}&playlistId=${encodeURIComponent(uploadsPlaylistId)}`,
-    { headers: { Authorization: `Bearer ${accessToken}` } }
+    { headers: { Authorization: `Bearer ${accessToken}` } },
+    4,
+    25_000
   );
   if (!plRes.ok) return [];
   const plData = (await plRes.json()) as {
