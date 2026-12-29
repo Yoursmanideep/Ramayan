@@ -1,16 +1,270 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-29T07:12:36.786Z",
+  "generatedAt": "2026-12-29T07:12:39.788Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
     "dashboard": {
-      "totalProcessed": 0,
-      "completedCount": 0,
-      "processingCount": 1,
+      "totalProcessed": 1,
+      "completedCount": 1,
+      "processingCount": 0,
       "failedCount": 0,
       "queuedCount": 0,
-      "latestCompleted": null,
+      "latestCompleted": {
+        "id": "job_0da76ea3",
+        "baseName": "BalaKanda_Sarga_01_Shloka_37",
+        "projectFolderId": "1dXzBo2phdjSfhWmA9dmqX0e62ZNYiuJv",
+        "projectFolderName": "BalaKanda_Sarga_01_Shloka_37",
+        "inputFingerprint": "1QfQlGjuKPAQ7gIFEb5UmjfikgfvXDwD7::1wGMiRxA6Zy2CCxIWQGK2DdEmTCUBI_ye::1yNQGM3LVVaMWbdSgB5HDfNxTo55BK-6U",
+        "status": "Completed",
+        "progress": 100,
+        "currentStage": "Completed — BalaKanda_Sarga_01_Shloka_37.mp4 uploaded to COMPLETED/ & archived to ARCHIVED /",
+        "startedAt": "2026-12-29T07:05:15.531Z",
+        "completedAt": "2026-12-29T07:12:37.711Z",
+        "createdAt": "2026-12-29T07:05:15.530Z",
+        "errorDetails": null,
+        "imageFile": {
+          "id": "1yNQGM3LVVaMWbdSgB5HDfNxTo55BK-6U",
+          "name": "S37.png",
+          "mimeType": "image/png",
+          "size": 2732094,
+          "modifiedTime": "2026-12-24T07:12:29.203Z",
+          "role": "image",
+          "webViewLink": "https://drive.google.com/file/d/1yNQGM3LVVaMWbdSgB5HDfNxTo55BK-6U/view?usp=drivesdk"
+        },
+        "audioFile": {
+          "id": "1wGMiRxA6Zy2CCxIWQGK2DdEmTCUBI_ye",
+          "name": "BalaKanda_Sarga_01_Shloka_37.wav",
+          "mimeType": "audio/wav",
+          "size": 25399594,
+          "modifiedTime": "2026-12-29T07:04:52.739Z",
+          "role": "audio",
+          "webViewLink": "https://drive.google.com/file/d/1wGMiRxA6Zy2CCxIWQGK2DdEmTCUBI_ye/view?usp=drivesdk",
+          "durationSec": 264.578292
+        },
+        "srtFile": {
+          "id": "1QfQlGjuKPAQ7gIFEb5UmjfikgfvXDwD7",
+          "name": "BalaKanda_Sarga_01_Shloka_37.srt",
+          "mimeType": "text/plain",
+          "size": 9082,
+          "modifiedTime": "2026-12-29T07:04:54.147Z",
+          "role": "srt",
+          "webViewLink": "https://drive.google.com/file/d/1QfQlGjuKPAQ7gIFEb5UmjfikgfvXDwD7/view?usp=drivesdk"
+        },
+        "mainAudioDurationSec": 264.578292,
+        "timelineSummary": {
+          "valid": true,
+          "error": null,
+          "introStartSec": 0,
+          "introEndSec": 39.061333,
+          "introDurationSec": 39.061333,
+          "middleImageStartSec": 39.061333,
+          "middleImageEndSec": 264.578292,
+          "middleImageDurationSec": 225.517,
+          "conclusionStartSec": 264.578292,
+          "conclusionEndSec": 268.077,
+          "conclusionDurationSec": 3.499,
+          "mainAudioStartSec": 0,
+          "mainAudioEndSec": 264.578292,
+          "mainAudioDurationSec": 264.578292,
+          "finalVideoDurationSec": 268.077,
+          "segments": [
+            {
+              "id": "intro",
+              "label": "intro.mov",
+              "trackLabel": "V1",
+              "trackType": "video",
+              "startSec": 0,
+              "endSec": 39.061333,
+              "durationSec": 39.061333,
+              "protectedUnchanged": true,
+              "accent": "neutral"
+            },
+            {
+              "id": "middle-image",
+              "label": "S37.png",
+              "trackLabel": "V1",
+              "trackType": "video",
+              "startSec": 39.061333,
+              "endSec": 264.578292,
+              "durationSec": 225.517,
+              "protectedUnchanged": false,
+              "accent": "blue"
+            },
+            {
+              "id": "conclusion",
+              "label": "sub.mp4",
+              "trackLabel": "V1",
+              "trackType": "video",
+              "startSec": 264.578292,
+              "endSec": 268.077,
+              "durationSec": 3.499,
+              "protectedUnchanged": true,
+              "accent": "neutral"
+            },
+            {
+              "id": "overlay-layer-video",
+              "label": "LAYER/layer_video.mp4 (Looped & Trimmed)",
+              "trackLabel": "V2",
+              "trackType": "overlay",
+              "startSec": 39.061333,
+              "endSec": 264.578333,
+              "durationSec": 225.517,
+              "protectedUnchanged": false,
+              "accent": "purple"
+            },
+            {
+              "id": "main-audio",
+              "label": "BalaKanda_Sarga_01_Shloka_37.wav",
+              "trackLabel": "A1",
+              "trackType": "audio",
+              "startSec": 0,
+              "endSec": 264.578292,
+              "durationSec": 264.578292,
+              "protectedUnchanged": false,
+              "accent": "blue"
+            },
+            {
+              "id": "second-audio",
+              "label": "LAYER/layer_audio.mp3 (Pitch-Preserved Stretch)",
+              "trackLabel": "A2",
+              "trackType": "audio",
+              "startSec": 39.061333,
+              "endSec": 264.578333,
+              "durationSec": 225.517,
+              "protectedUnchanged": false,
+              "accent": "amber"
+            },
+            {
+              "id": "subtitles",
+              "label": "SRT Subtitle Track (00:00 to Main Audio End)",
+              "trackLabel": "ST1",
+              "trackType": "subtitle",
+              "startSec": 0,
+              "endSec": 264.578292,
+              "durationSec": 264.578292,
+              "protectedUnchanged": false,
+              "accent": "emerald"
+            }
+          ]
+        },
+        "outputDrpName": "",
+        "outputDrpDriveId": null,
+        "outputDrpUrl": null,
+        "outputMp4Name": "BalaKanda_Sarga_01_Shloka_37.mp4",
+        "outputMp4DriveId": "1upp_2oHCohQeC7exoOX5WJVHD4zyLcFB",
+        "outputMp4Url": "https://drive.google.com/file/d/1upp_2oHCohQeC7exoOX5WJVHD4zyLcFB/view?usp=drivesdk",
+        "logs": [
+          {
+            "timestamp": "2026-12-29T07:05:15.530Z",
+            "stage": "Validating inputs",
+            "level": "info",
+            "message": "Auto-discovered INCOMING/BalaKanda_Sarga_01_Shloka_37 (S37.png, BalaKanda_Sarga_01_Shloka_37.wav [264.58s], BalaKanda_Sarga_01_Shloka_37.srt)."
+          },
+          {
+            "timestamp": "2026-12-29T07:05:15.531Z",
+            "stage": "Downloading files",
+            "level": "info",
+            "message": "Local automation worker claimed job from SQLite queue."
+          },
+          {
+            "timestamp": "2026-12-29T07:05:16.216Z",
+            "stage": "Validating inputs",
+            "level": "info",
+            "message": "Probing media durations with ffprobe."
+          },
+          {
+            "timestamp": "2026-12-29T07:05:16.441Z",
+            "stage": "Importing subtitles",
+            "level": "info",
+            "message": "Validating SRT and building ASS subtitle track."
+          },
+          {
+            "timestamp": "2026-12-29T07:05:16.443Z",
+            "stage": "Adjusting timeline",
+            "level": "info",
+            "message": "Constructing FFmpeg timeline, layers, and audio mix."
+          },
+          {
+            "timestamp": "2026-12-29T07:05:16.489Z",
+            "stage": "Rendering video",
+            "level": "info",
+            "message": "Rendering BalaKanda_Sarga_01_Shloka_37.mp4 locally with FFmpeg (2048x1152 @ 24.0fps)."
+          },
+          {
+            "timestamp": "2026-12-29T07:05:50.266Z",
+            "stage": "Rendering video",
+            "level": "info",
+            "message": "FFmpeg encoding progress: 8%"
+          },
+          {
+            "timestamp": "2026-12-29T07:06:30.855Z",
+            "stage": "Rendering video",
+            "level": "info",
+            "message": "FFmpeg encoding progress: 17%"
+          },
+          {
+            "timestamp": "2026-12-29T07:07:13.457Z",
+            "stage": "Rendering video",
+            "level": "info",
+            "message": "FFmpeg encoding progress: 27%"
+          },
+          {
+            "timestamp": "2026-12-29T07:07:56.061Z",
+            "stage": "Rendering video",
+            "level": "info",
+            "message": "FFmpeg encoding progress: 36%"
+          },
+          {
+            "timestamp": "2026-12-29T07:08:37.162Z",
+            "stage": "Rendering video",
+            "level": "info",
+            "message": "FFmpeg encoding progress: 45%"
+          },
+          {
+            "timestamp": "2026-12-29T07:09:17.751Z",
+            "stage": "Rendering video",
+            "level": "info",
+            "message": "FFmpeg encoding progress: 55%"
+          },
+          {
+            "timestamp": "2026-12-29T07:09:59.853Z",
+            "stage": "Rendering video",
+            "level": "info",
+            "message": "FFmpeg encoding progress: 64%"
+          },
+          {
+            "timestamp": "2026-12-29T07:10:41.468Z",
+            "stage": "Rendering video",
+            "level": "info",
+            "message": "FFmpeg encoding progress: 73%"
+          },
+          {
+            "timestamp": "2026-12-29T07:11:23.064Z",
+            "stage": "Rendering video",
+            "level": "info",
+            "message": "FFmpeg encoding progress: 83%"
+          },
+          {
+            "timestamp": "2026-12-29T07:12:03.685Z",
+            "stage": "Rendering video",
+            "level": "info",
+            "message": "FFmpeg encoding progress: 92%"
+          },
+          {
+            "timestamp": "2026-12-29T07:12:33.303Z",
+            "stage": "Uploading outputs",
+            "level": "info",
+            "message": "Rendered BalaKanda_Sarga_01_Shloka_37.mp4 (142310277 bytes). Uploading to Drive COMPLETED/."
+          },
+          {
+            "timestamp": "2026-12-29T07:12:37.711Z",
+            "stage": "Completed",
+            "level": "info",
+            "message": "Uploaded BalaKanda_Sarga_01_Shloka_37.mp4 (142310277 bytes) to Google Drive COMPLETED/ (ID: 1upp_2oHCohQeC7exoOX5WJVHD4zyLcFB). Moved INCOMING/BalaKanda_Sarga_01_Shloka_37 to ARCHIVED/."
+          }
+        ]
+      },
       "nextQueued": null,
       "worker": {
         "workerId": "local-ffmpeg-engine",
@@ -56,23 +310,23 @@
     },
     "autopilot": {
       "running": true,
-      "phase": "video_editing",
-      "stepNumber": 6,
+      "phase": "youtube_publishing",
+      "stepNumber": 7,
       "totalSteps": 7,
       "kanda": 1,
       "sarga": 1,
       "shloka": 37,
       "url": "https://heritage.iitk.ac.in/VRAM/1.1.37",
       "baseName": "BalaKanda_Sarga_01_Shloka_37",
-      "message": "Slot 3:00 PM · Step 6/7 Rendering BalaKanda_Sarga_01_Shloka_37.mp4 via FFmpeg...",
-      "detail": "Uploading BalaKanda_Sarga_01_Shloka_37.mp4 to Google Drive COMPLETED/ (92%)",
+      "message": "Slot 3:00 PM · Step 7/7 Scheduling YouTube upload & archiving BalaKanda_Sarga_01_Shloka_37...",
+      "detail": "COMPLETED/BalaKanda_Sarga_01_Shloka_37.mp4 → YouTube → ARCHIVED/BalaKanda_Sarga_01_Shloka_37/",
       "validations": {
         "sourceVerified": true,
         "scriptVerified": true,
         "audioSynced": true,
         "imageGenerated": true,
         "drivePushed": true,
-        "videoRendered": false,
+        "videoRendered": true,
         "youtubePublished": false,
         "archivedTogether": false
       },
@@ -90,7 +344,7 @@
       "youtubeUrl": null,
       "error": null,
       "startedAt": "2026-12-29T07:01:32.301Z",
-      "updatedAt": "2026-12-29T07:12:36.783Z"
+      "updatedAt": "2026-12-29T07:12:39.783Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
@@ -1285,7 +1539,7 @@
     "autoScanCompletedDrive": true,
     "publishedFolderId": "",
     "publishedFolderName": "",
-    "updatedAt": "2026-12-29T07:01:29.212Z",
+    "updatedAt": "2026-12-29T07:12:39.783Z",
     "playlists": [
       {
         "id": "PLWcBP3-vVjZc",
@@ -1307,11 +1561,11 @@
       "projectFolderId": "1dXzBo2phdjSfhWmA9dmqX0e62ZNYiuJv",
       "projectFolderName": "BalaKanda_Sarga_01_Shloka_37",
       "inputFingerprint": "1QfQlGjuKPAQ7gIFEb5UmjfikgfvXDwD7::1wGMiRxA6Zy2CCxIWQGK2DdEmTCUBI_ye::1yNQGM3LVVaMWbdSgB5HDfNxTo55BK-6U",
-      "status": "Uploading outputs",
-      "progress": 92,
-      "currentStage": "Uploading BalaKanda_Sarga_01_Shloka_37.mp4 to Google Drive COMPLETED/",
+      "status": "Completed",
+      "progress": 100,
+      "currentStage": "Completed — BalaKanda_Sarga_01_Shloka_37.mp4 uploaded to COMPLETED/ & archived to ARCHIVED /",
       "startedAt": "2026-12-29T07:05:15.531Z",
-      "completedAt": null,
+      "completedAt": "2026-12-29T07:12:37.711Z",
       "createdAt": "2026-12-29T07:05:15.530Z",
       "errorDetails": null,
       "imageFile": {
@@ -1443,8 +1697,8 @@
       "outputDrpDriveId": null,
       "outputDrpUrl": null,
       "outputMp4Name": "BalaKanda_Sarga_01_Shloka_37.mp4",
-      "outputMp4DriveId": null,
-      "outputMp4Url": null,
+      "outputMp4DriveId": "1upp_2oHCohQeC7exoOX5WJVHD4zyLcFB",
+      "outputMp4Url": "https://drive.google.com/file/d/1upp_2oHCohQeC7exoOX5WJVHD4zyLcFB/view?usp=drivesdk",
       "logs": [
         {
           "timestamp": "2026-12-29T07:05:15.530Z",
@@ -1547,6 +1801,12 @@
           "stage": "Uploading outputs",
           "level": "info",
           "message": "Rendered BalaKanda_Sarga_01_Shloka_37.mp4 (142310277 bytes). Uploading to Drive COMPLETED/."
+        },
+        {
+          "timestamp": "2026-12-29T07:12:37.711Z",
+          "stage": "Completed",
+          "level": "info",
+          "message": "Uploaded BalaKanda_Sarga_01_Shloka_37.mp4 (142310277 bytes) to Google Drive COMPLETED/ (ID: 1upp_2oHCohQeC7exoOX5WJVHD4zyLcFB). Moved INCOMING/BalaKanda_Sarga_01_Shloka_37 to ARCHIVED/."
         }
       ]
     }
