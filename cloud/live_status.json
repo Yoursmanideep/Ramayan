@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-30T14:59:57.815Z",
+  "generatedAt": "2026-12-30T14:59:58.994Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
@@ -26,10 +26,10 @@
       },
       "monitor": {
         "monitoringActive": true,
-        "scanning": false,
+        "scanning": true,
         "authMode": "oauth-refresh",
         "authDetail": "Unattended OAuth Refresh Token (Cloud Auto-Auth)",
-        "lastScanAt": "2026-12-30T14:59:39.720Z",
+        "lastScanAt": "2026-12-30T14:59:58.965Z",
         "nextScanAt": "2026-12-30T15:00:10.546Z",
         "lastError": null,
         "staticAssets": {
@@ -47,22 +47,22 @@
     },
     "autopilot": {
       "running": true,
-      "phase": "pushing_drive",
-      "stepNumber": 5,
+      "phase": "video_editing",
+      "stepNumber": 6,
       "totalSteps": 7,
       "kanda": 1,
       "sarga": 1,
       "shloka": 39,
       "url": "https://heritage.iitk.ac.in/VRAM/1.1.39",
       "baseName": "BalaKanda_Sarga_01_Shloka_39",
-      "message": "Slot 9:00 AM · Step 5/7 Pushing WAV + SRT to INCOMING/BalaKanda_Sarga_01_Shloka_39/...",
-      "detail": "BalaKanda_Sarga_01_Shloka_39.wav · BalaKanda_Sarga_01_Shloka_39.srt + Image from IMAGES/BalaKanda/Sarga 1/S 39.png",
+      "message": "Slot 9:00 AM · Step 6/7 Rendering BalaKanda_Sarga_01_Shloka_39.mp4 via FFmpeg...",
+      "detail": "INCOMING/BalaKanda_Sarga_01_Shloka_39/ + IMAGES/BalaKanda/Sarga 1 → BalaKanda_Sarga_01_Shloka_39.mp4 → COMPLETED/",
       "validations": {
         "sourceVerified": true,
         "scriptVerified": true,
         "audioSynced": true,
         "imageGenerated": true,
-        "drivePushed": false,
+        "drivePushed": true,
         "videoRendered": false,
         "youtubePublished": false,
         "archivedTogether": false
@@ -81,7 +81,7 @@
       "youtubeUrl": null,
       "error": null,
       "startedAt": "2026-12-30T14:54:23.333Z",
-      "updatedAt": "2026-12-30T14:59:55.743Z"
+      "updatedAt": "2026-12-30T14:59:58.965Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
