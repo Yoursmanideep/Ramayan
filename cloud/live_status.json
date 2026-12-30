@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-30T13:14:15.148Z",
+  "generatedAt": "2026-12-30T14:54:23.946Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
@@ -25,12 +25,12 @@
         "workDir": "./data/workdir"
       },
       "monitor": {
-        "monitoringActive": true,
-        "scanning": true,
+        "monitoringActive": false,
+        "scanning": false,
         "authMode": "oauth-refresh",
         "authDetail": "Unattended OAuth Refresh Token (Cloud Auto-Auth)",
-        "lastScanAt": "2026-12-30T13:14:10.972Z",
-        "nextScanAt": "2026-12-30T13:14:10.970Z",
+        "lastScanAt": null,
+        "nextScanAt": "2026-12-30T14:54:25.620Z",
         "lastError": null,
         "staticAssets": {
           "introName": null,
@@ -46,8 +46,8 @@
       }
     },
     "autopilot": {
-      "running": false,
-      "phase": "failed",
+      "running": true,
+      "phase": "extracting",
       "stepNumber": 1,
       "totalSteps": 7,
       "kanda": 1,
@@ -55,7 +55,7 @@
       "shloka": 39,
       "url": "https://heritage.iitk.ac.in/VRAM/1.1.39",
       "baseName": "",
-      "message": "Scheduled slot 7:00 PM failed.",
+      "message": "Slot 9:00 AM · Step 1/7 Extracting VRAM 1.1.39...",
       "detail": "https://heritage.iitk.ac.in/VRAM/1.1.39",
       "validations": {
         "sourceVerified": false,
@@ -79,9 +79,9 @@
       "manualImageFolderUrl": null,
       "youtubeVideoId": null,
       "youtubeUrl": null,
-      "error": "Missing Shloka 39 image in IMAGES/BalaKanda/Sarga 1. Stopped before TTS so zero quota is wasted and no empty video is created.",
-      "startedAt": "2026-12-30T13:14:08.597Z",
-      "updatedAt": "2026-12-30T13:14:11.854Z"
+      "error": null,
+      "startedAt": "2026-12-30T14:54:23.333Z",
+      "updatedAt": "2026-12-30T14:54:23.335Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
@@ -119,12 +119,12 @@
         "durationMinutes": 5
       },
       "istNowDate": "2026-12-30",
-      "istNowTime": "18:44",
+      "istNowTime": "20:24",
       "nextWakeSlot": {
         "slotDate": "2026-12-31",
         "slotTime": "09:00",
         "wakeTime": "08:00",
-        "minutesUntilWake": 796
+        "minutesUntilWake": 696
       },
       "todaySlots": [
         {
@@ -159,6 +159,18 @@
         }
       ],
       "recentRuns": [
+        {
+          "slotKey": "2026-12-31_09:00",
+          "slotDate": "2026-12-31",
+          "slotTime": "09:00",
+          "status": "running",
+          "verseRef": null,
+          "baseName": null,
+          "youtubeUrl": null,
+          "errorMessage": null,
+          "notifiedFailure": false,
+          "updatedAt": "2026-12-30T14:54:23.329Z"
+        },
         {
           "slotKey": "2026-12-30_19:00",
           "slotDate": "2026-12-30",
@@ -290,44 +302,11 @@
           "errorMessage": null,
           "notifiedFailure": false,
           "updatedAt": "2026-12-27T17:57:24.777Z"
-        },
-        {
-          "slotKey": "2026-12-25_09:00",
-          "slotDate": "2026-12-25",
-          "slotTime": "09:00",
-          "status": "failed",
-          "verseRef": null,
-          "baseName": null,
-          "youtubeUrl": null,
-          "errorMessage": "Stage 3 YouTube upload failed: fetch failed",
-          "notifiedFailure": true,
-          "updatedAt": "2026-12-27T17:57:24.781Z"
         }
       ],
       "isSlotExecuting": false
     },
-    "notifications": [
-      {
-        "id": "notif_a5d7a2bc-2",
-        "level": "error",
-        "title": "GitHub Autopilot Slot Failed (2026-12-30 19:00 IST)",
-        "message": "Missing Shloka 39 image in IMAGES/BalaKanda/Sarga 1. Stopped before TTS so zero quota is wasted and no empty video is created. — Fix in Drive/Studio and re-run workflow_dispatch.",
-        "actionLabel": "Open GitHub Actions",
-        "actionType": "retry",
-        "read": false,
-        "createdAt": "2026-12-30T13:14:13.113Z"
-      },
-      {
-        "id": "notif_2686e21f-7",
-        "level": "warn",
-        "title": "Missing Image for Shloka 1.1.39",
-        "message": "Skipped generating audio so TTS quota isn't wasted. Upload \"39.png\" into IMAGES/BalaKanda/Sarga 1 before the next scheduled slot.",
-        "actionLabel": "Open Drive Library",
-        "actionType": "upload_image",
-        "read": false,
-        "createdAt": "2026-12-30T13:14:11.760Z"
-      }
-    ],
+    "notifications": [],
     "notifierSettings": {
       "enabled": true,
       "ntfyTopic": "",
@@ -1297,7 +1276,7 @@
     "autoScanCompletedDrive": true,
     "publishedFolderId": "",
     "publishedFolderName": "",
-    "updatedAt": "2026-12-30T13:14:06.359Z",
+    "updatedAt": "2026-12-30T14:54:21.319Z",
     "playlists": [
       {
         "id": "PLWcBP3-vVjZc",
@@ -1306,7 +1285,7 @@
         "itemCount": 36,
         "privacyStatus": "public",
         "thumbnailUrl": "https://i.ytimg.com/vi/je1MFvuVbww/mqdefault.jpg",
-        "syncedAt": "2026-12-30T13:14:08.471Z"
+        "syncedAt": "2026-12-30T14:54:23.121Z"
       }
     ]
   },
@@ -1470,6 +1449,6 @@
       "outputNamingConvention": "{srtName}.mp4",
       "autoPollIntervalSec": 30
     },
-    "lastSavedAt": "2026-12-30T13:14:05.838Z"
+    "lastSavedAt": "2026-12-30T14:54:20.731Z"
   }
 }
