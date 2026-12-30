@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-30T14:57:46.676Z",
+  "generatedAt": "2026-12-30T14:57:56.000Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
@@ -56,7 +56,7 @@
       "url": "https://heritage.iitk.ac.in/VRAM/1.1.39",
       "baseName": "BalaKanda_Sarga_01_Shloka_39",
       "message": "Slot 9:00 AM · Step 3/7 Generating & validating speech chunks...",
-      "detail": "Synthesizing 7 segment(s) using gemini-3.8-flash-lite-tts (strict <= 3 RPM pace)",
+      "detail": "Verified segment 1 of 7 (60.9s, peak -1.93 dB)",
       "validations": {
         "sourceVerified": true,
         "scriptVerified": true,
@@ -81,7 +81,7 @@
       "youtubeUrl": null,
       "error": null,
       "startedAt": "2026-12-30T14:54:23.333Z",
-      "updatedAt": "2026-12-30T14:57:45.942Z"
+      "updatedAt": "2026-12-30T14:57:55.996Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
