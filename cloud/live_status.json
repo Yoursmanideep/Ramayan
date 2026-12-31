@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-31T06:21:00.645Z",
+  "generatedAt": "2026-12-31T06:21:11.147Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
@@ -29,8 +29,8 @@
         "scanning": false,
         "authMode": "oauth-refresh",
         "authDetail": "Unattended OAuth Refresh Token (Cloud Auto-Auth)",
-        "lastScanAt": "2026-12-31T06:20:31.248Z",
-        "nextScanAt": "2026-12-31T06:21:02.247Z",
+        "lastScanAt": "2026-12-31T06:21:02.247Z",
+        "nextScanAt": "2026-12-31T06:21:33.367Z",
         "lastError": null,
         "staticAssets": {
           "introName": "intro.mov",
@@ -56,7 +56,7 @@
       "url": "https://heritage.iitk.ac.in/VRAM/1.1.40",
       "baseName": "BalaKanda_Sarga_01_Shloka_40",
       "message": "Slot 3:00 PM · Step 3/7 Generating & validating speech chunks...",
-      "detail": "Synthesizing 4 segment(s) using gemini-3.8-flash-lite-tts (strict <= 3 RPM pace)",
+      "detail": "Verified segment 1 of 4 (90.9s, peak -1.88 dB)",
       "validations": {
         "sourceVerified": true,
         "scriptVerified": true,
@@ -81,7 +81,7 @@
       "youtubeUrl": null,
       "error": null,
       "startedAt": "2026-12-31T06:15:13.437Z",
-      "updatedAt": "2026-12-31T06:20:59.831Z"
+      "updatedAt": "2026-12-31T06:21:11.144Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
