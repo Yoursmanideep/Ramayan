@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-31T06:22:05.442Z",
+  "generatedAt": "2026-12-31T06:22:07.261Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
@@ -26,11 +26,11 @@
       },
       "monitor": {
         "monitoringActive": true,
-        "scanning": true,
+        "scanning": false,
         "authMode": "oauth-refresh",
         "authDetail": "Unattended OAuth Refresh Token (Cloud Auto-Auth)",
         "lastScanAt": "2026-12-31T06:22:04.660Z",
-        "nextScanAt": "2026-12-31T06:22:04.658Z",
+        "nextScanAt": "2026-12-31T06:22:35.629Z",
         "lastError": null,
         "staticAssets": {
           "introName": "intro.mov",
@@ -47,16 +47,16 @@
     },
     "autopilot": {
       "running": true,
-      "phase": "audio_tts",
-      "stepNumber": 3,
+      "phase": "verifying_sync",
+      "stepNumber": 4,
       "totalSteps": 7,
       "kanda": 1,
       "sarga": 1,
       "shloka": 40,
       "url": "https://heritage.iitk.ac.in/VRAM/1.1.40",
       "baseName": "BalaKanda_Sarga_01_Shloka_40",
-      "message": "Slot 3:00 PM · Step 3/7 Building lossless Master Audio (WAV) first, then encoding MP3...",
-      "detail": "Assembling 4 validated 48 kHz segments into Master WAV (257.7s)",
+      "message": "Slot 3:00 PM · Step 4/7 Verifying WAV ↔ SRT sync...",
+      "detail": "257.7s audio · 49 cues",
       "validations": {
         "sourceVerified": true,
         "scriptVerified": true,
@@ -81,7 +81,7 @@
       "youtubeUrl": null,
       "error": null,
       "startedAt": "2026-12-31T06:15:13.437Z",
-      "updatedAt": "2026-12-31T06:22:05.439Z"
+      "updatedAt": "2026-12-31T06:22:07.259Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
