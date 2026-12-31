@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-31T06:23:57.314Z",
+  "generatedAt": "2026-12-31T06:24:03.319Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
@@ -26,10 +26,10 @@
       },
       "monitor": {
         "monitoringActive": true,
-        "scanning": false,
+        "scanning": true,
         "authMode": "oauth-refresh",
         "authDetail": "Unattended OAuth Refresh Token (Cloud Auto-Auth)",
-        "lastScanAt": "2026-12-31T06:23:31.382Z",
+        "lastScanAt": "2026-12-31T06:24:02.611Z",
         "nextScanAt": "2026-12-31T06:24:02.610Z",
         "lastError": null,
         "staticAssets": {
@@ -90,7 +90,7 @@
       "youtubeUrl": null,
       "error": null,
       "startedAt": "2026-12-31T06:15:13.437Z",
-      "updatedAt": "2026-12-31T06:23:57.309Z"
+      "updatedAt": "2026-12-31T06:24:03.313Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
@@ -128,12 +128,12 @@
         "durationMinutes": 5
       },
       "istNowDate": "2026-12-31",
-      "istNowTime": "11:53",
+      "istNowTime": "11:54",
       "nextWakeSlot": {
         "slotDate": "2026-12-31",
         "slotTime": "15:00",
         "wakeTime": "14:00",
-        "minutesUntilWake": 127
+        "minutesUntilWake": 126
       },
       "todaySlots": [
         {
