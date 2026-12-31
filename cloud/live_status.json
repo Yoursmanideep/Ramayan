@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-31T06:21:11.147Z",
+  "generatedAt": "2026-12-31T06:21:29.157Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
@@ -56,7 +56,7 @@
       "url": "https://heritage.iitk.ac.in/VRAM/1.1.40",
       "baseName": "BalaKanda_Sarga_01_Shloka_40",
       "message": "Slot 3:00 PM · Step 3/7 Generating & validating speech chunks...",
-      "detail": "Verified segment 1 of 4 (90.9s, peak -1.88 dB)",
+      "detail": "Verified segment 2 of 4 (89.4s, peak -2.89 dB)",
       "validations": {
         "sourceVerified": true,
         "scriptVerified": true,
@@ -81,7 +81,7 @@
       "youtubeUrl": null,
       "error": null,
       "startedAt": "2026-12-31T06:15:13.437Z",
-      "updatedAt": "2026-12-31T06:21:11.144Z"
+      "updatedAt": "2026-12-31T06:21:29.154Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
@@ -91,7 +91,7 @@
       "durationMinutes": 5,
       "textRemainingCalls": 30767,
       "textTotalLimit": 30770,
-      "ttsRemainingCalls": 39,
+      "ttsRemainingCalls": 38,
       "ttsTotalLimit": 40,
       "estimatedTtsPerVideo": 5,
       "estimatedTextPerVideo": 2,
@@ -103,7 +103,7 @@
       "recommendedYoutubeModel": "gemini-4-hydrogen",
       "recommendedTextQuality": "excellent",
       "recommendedTtsQuality": "excellent",
-      "summaryText": "Ready for ~7 more 5m video(s) today (39/40 TTS · 30767/30770 Text left)",
+      "summaryText": "Ready for ~7 more 5m video(s) today (38/40 TTS · 30767/30770 Text left)",
       "blockReason": null
     },
     "scheduler": {
@@ -515,14 +515,14 @@
         "discoveredFromApi": true,
         "effectiveRpm": 3,
         "effectiveRpd": 10,
-        "usedToday": 1,
-        "remainingToday": 9,
+        "usedToday": 2,
+        "remainingToday": 8,
         "exhaustedToday": false,
         "lockedZero": false,
         "cooldownRemainingSec": 0,
         "qualityRating": "excellent",
         "qualityLabel": "Excellent",
-        "statusLabel": "9/10 left today",
+        "statusLabel": "8/10 left today",
         "lastError": null
       },
       {
@@ -1205,7 +1205,7 @@
       "durationMinutes": 5,
       "textRemainingCalls": 30767,
       "textTotalLimit": 30770,
-      "ttsRemainingCalls": 39,
+      "ttsRemainingCalls": 38,
       "ttsTotalLimit": 40,
       "estimatedTtsPerVideo": 5,
       "estimatedTextPerVideo": 2,
@@ -1217,7 +1217,7 @@
       "recommendedYoutubeModel": "gemini-4-hydrogen",
       "recommendedTextQuality": "excellent",
       "recommendedTtsQuality": "excellent",
-      "summaryText": "Ready for ~7 more 5m video(s) today (39/40 TTS · 30767/30770 Text left)",
+      "summaryText": "Ready for ~7 more 5m video(s) today (38/40 TTS · 30767/30770 Text left)",
       "blockReason": null
     }
   },
