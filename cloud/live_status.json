@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2027-01-01T14:00:05.958Z",
+  "generatedAt": "2027-01-01T15:48:11.911Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
@@ -30,7 +30,7 @@
         "authMode": "oauth-refresh",
         "authDetail": "Unattended OAuth Refresh Token (Cloud Auto-Auth)",
         "lastScanAt": null,
-        "nextScanAt": "2027-01-01T14:00:07.937Z",
+        "nextScanAt": "2027-01-01T15:48:13.953Z",
         "lastError": null,
         "staticAssets": {
           "introName": null,
@@ -81,7 +81,7 @@
       "youtubeUrl": null,
       "error": null,
       "startedAt": null,
-      "updatedAt": "2027-01-01T14:00:01.506Z"
+      "updatedAt": "2027-01-01T15:48:07.342Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
@@ -119,12 +119,12 @@
         "durationMinutes": 5
       },
       "istNowDate": "2027-01-01",
-      "istNowTime": "19:30",
+      "istNowTime": "21:18",
       "nextWakeSlot": {
         "slotDate": "2027-01-02",
         "slotTime": "09:00",
         "wakeTime": "08:00",
-        "minutesUntilWake": 750
+        "minutesUntilWake": 642
       },
       "todaySlots": [
         {
@@ -1276,7 +1276,7 @@
     "autoScanCompletedDrive": true,
     "publishedFolderId": "",
     "publishedFolderName": "",
-    "updatedAt": "2027-01-01T14:00:03.479Z",
+    "updatedAt": "2027-01-01T15:48:09.370Z",
     "playlists": [
       {
         "id": "PLWcBP3-vVjZc",
@@ -1285,7 +1285,7 @@
         "itemCount": 39,
         "privacyStatus": "public",
         "thumbnailUrl": "https://i.ytimg.com/vi/FfbKCfMhk0Q/mqdefault.jpg",
-        "syncedAt": "2027-01-01T14:00:05.438Z"
+        "syncedAt": "2027-01-01T15:48:11.454Z"
       }
     ]
   },
@@ -1449,6 +1449,6 @@
       "outputNamingConvention": "{srtName}.mp4",
       "autoPollIntervalSec": 30
     },
-    "lastSavedAt": "2027-01-01T14:00:02.853Z"
+    "lastSavedAt": "2027-01-01T15:48:08.855Z"
   }
 }
