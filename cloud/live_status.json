@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2027-01-01T06:50:59.042Z",
+  "generatedAt": "2027-01-01T06:51:01.283Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
@@ -26,7 +26,7 @@
       },
       "monitor": {
         "monitoringActive": true,
-        "scanning": false,
+        "scanning": true,
         "authMode": "oauth-refresh",
         "authDetail": "Unattended OAuth Refresh Token (Cloud Auto-Auth)",
         "lastScanAt": "2027-01-01T06:50:50.032Z",
@@ -47,22 +47,22 @@
     },
     "autopilot": {
       "running": true,
-      "phase": "pushing_drive",
-      "stepNumber": 5,
+      "phase": "video_editing",
+      "stepNumber": 6,
       "totalSteps": 7,
       "kanda": 1,
       "sarga": 1,
       "shloka": 41,
       "url": "https://heritage.iitk.ac.in/VRAM/1.1.41",
       "baseName": "BalaKanda_Sarga_01_Shloka_41",
-      "message": "Slot 3:00 PM · Step 5/7 Pushing WAV + SRT to INCOMING/BalaKanda_Sarga_01_Shloka_41/...",
-      "detail": "BalaKanda_Sarga_01_Shloka_41.wav · BalaKanda_Sarga_01_Shloka_41.srt + Image from IMAGES/BalaKanda/Sarga 1/S 41.png",
+      "message": "Slot 3:00 PM · Step 6/7 Rendering BalaKanda_Sarga_01_Shloka_41.mp4 via FFmpeg...",
+      "detail": "INCOMING/BalaKanda_Sarga_01_Shloka_41/ + IMAGES/BalaKanda/Sarga 1 → BalaKanda_Sarga_01_Shloka_41.mp4 → COMPLETED/",
       "validations": {
         "sourceVerified": true,
         "scriptVerified": true,
         "audioSynced": true,
         "imageGenerated": true,
-        "drivePushed": false,
+        "drivePushed": true,
         "videoRendered": false,
         "youtubePublished": false,
         "archivedTogether": false
@@ -81,7 +81,7 @@
       "youtubeUrl": null,
       "error": null,
       "startedAt": "2027-01-01T06:49:40.499Z",
-      "updatedAt": "2027-01-01T06:50:57.552Z"
+      "updatedAt": "2027-01-01T06:51:01.281Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
@@ -119,12 +119,12 @@
         "durationMinutes": 5
       },
       "istNowDate": "2027-01-01",
-      "istNowTime": "12:20",
+      "istNowTime": "12:21",
       "nextWakeSlot": {
         "slotDate": "2027-01-01",
         "slotTime": "15:00",
         "wakeTime": "14:00",
-        "minutesUntilWake": 100
+        "minutesUntilWake": 99
       },
       "todaySlots": [
         {
