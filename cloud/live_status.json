@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2027-01-01T06:49:43.088Z",
+  "generatedAt": "2027-01-01T06:49:49.582Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
@@ -26,19 +26,19 @@
       },
       "monitor": {
         "monitoringActive": true,
-        "scanning": true,
+        "scanning": false,
         "authMode": "oauth-refresh",
         "authDetail": "Unattended OAuth Refresh Token (Cloud Auto-Auth)",
         "lastScanAt": "2027-01-01T06:49:42.825Z",
-        "nextScanAt": "2027-01-01T06:49:42.825Z",
+        "nextScanAt": "2027-01-01T06:50:19.146Z",
         "lastError": null,
         "staticAssets": {
-          "introName": null,
-          "outroName": null,
-          "layerAudioName": null,
-          "layerVideoName": null,
-          "ready": false,
-          "error": "STATIC and LAYER folders not scanned yet."
+          "introName": "intro.mov",
+          "outroName": "sub.mp4",
+          "layerAudioName": "Sacred Serenity.mp3",
+          "layerVideoName": "336836_medium.mp4",
+          "ready": true,
+          "error": null
         },
         "discoveredProjects": [],
         "ffmpegAvailable": true,
@@ -47,19 +47,19 @@
     },
     "autopilot": {
       "running": true,
-      "phase": "scripting",
-      "stepNumber": 2,
+      "phase": "audio_tts",
+      "stepNumber": 3,
       "totalSteps": 7,
       "kanda": 1,
       "sarga": 1,
       "shloka": 41,
       "url": "https://heritage.iitk.ac.in/VRAM/1.1.41",
       "baseName": "BalaKanda_Sarga_01_Shloka_41",
-      "message": "Slot 3:00 PM · Step 2/7 Analyzing the verses...",
-      "detail": "1 Sanskrit shlokas",
+      "message": "Slot 3:00 PM · Step 3/7 Generating WAV & synced SRT...",
+      "detail": "Voice Kore · BalaKanda_Sarga_01_Shloka_41",
       "validations": {
         "sourceVerified": true,
-        "scriptVerified": false,
+        "scriptVerified": true,
         "audioSynced": false,
         "imageGenerated": false,
         "drivePushed": false,
@@ -81,7 +81,7 @@
       "youtubeUrl": null,
       "error": null,
       "startedAt": "2027-01-01T06:49:40.499Z",
-      "updatedAt": "2027-01-01T06:49:43.085Z"
+      "updatedAt": "2027-01-01T06:49:49.579Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
