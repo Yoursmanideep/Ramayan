@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-31T19:49:58.087Z",
+  "generatedAt": "2027-01-01T06:49:40.837Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
@@ -30,7 +30,7 @@
         "authMode": "oauth-refresh",
         "authDetail": "Unattended OAuth Refresh Token (Cloud Auto-Auth)",
         "lastScanAt": null,
-        "nextScanAt": "2026-12-31T19:50:00.095Z",
+        "nextScanAt": "2027-01-01T06:49:42.825Z",
         "lastError": null,
         "staticAssets": {
           "introName": null,
@@ -46,17 +46,17 @@
       }
     },
     "autopilot": {
-      "running": false,
-      "phase": "idle",
-      "stepNumber": 0,
+      "running": true,
+      "phase": "extracting",
+      "stepNumber": 1,
       "totalSteps": 7,
       "kanda": 1,
       "sarga": 1,
       "shloka": 41,
       "url": "https://heritage.iitk.ac.in/VRAM/1.1.41",
       "baseName": "",
-      "message": "Ready — select Kanda, Sarga & Shloka and click Run Complete 1-Click.",
-      "detail": "",
+      "message": "Slot 3:00 PM · Step 1/7 Extracting VRAM 1.1.41...",
+      "detail": "https://heritage.iitk.ac.in/VRAM/1.1.41",
       "validations": {
         "sourceVerified": false,
         "scriptVerified": false,
@@ -68,7 +68,7 @@
         "archivedTogether": false
       },
       "batch": {
-        "enabled": true,
+        "enabled": false,
         "stopRequested": false,
         "totalPrepared": 0,
         "completedItems": [],
@@ -80,8 +80,8 @@
       "youtubeVideoId": null,
       "youtubeUrl": null,
       "error": null,
-      "startedAt": null,
-      "updatedAt": "2026-12-31T19:49:52.242Z"
+      "startedAt": "2027-01-01T06:49:40.499Z",
+      "updatedAt": "2027-01-01T06:49:40.500Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
@@ -119,12 +119,12 @@
         "durationMinutes": 5
       },
       "istNowDate": "2027-01-01",
-      "istNowTime": "01:19",
+      "istNowTime": "12:19",
       "nextWakeSlot": {
         "slotDate": "2027-01-01",
-        "slotTime": "09:00",
-        "wakeTime": "08:00",
-        "minutesUntilWake": 401
+        "slotTime": "15:00",
+        "wakeTime": "14:00",
+        "minutesUntilWake": 101
       },
       "todaySlots": [
         {
@@ -142,7 +142,7 @@
           "slotDate": "2027-01-01",
           "slotTime": "15:00",
           "wakeTime": "14:00",
-          "status": "pending",
+          "status": "running",
           "verseRef": null,
           "youtubeUrl": null,
           "errorMessage": null
@@ -159,6 +159,18 @@
         }
       ],
       "recentRuns": [
+        {
+          "slotKey": "2027-01-01_15:00",
+          "slotDate": "2027-01-01",
+          "slotTime": "15:00",
+          "status": "running",
+          "verseRef": null,
+          "baseName": null,
+          "youtubeUrl": null,
+          "errorMessage": null,
+          "notifiedFailure": false,
+          "updatedAt": "2027-01-01T06:49:40.496Z"
+        },
         {
           "slotKey": "2026-12-31_15:00",
           "slotDate": "2026-12-31",
@@ -290,18 +302,6 @@
           "errorMessage": null,
           "notifiedFailure": false,
           "updatedAt": "2026-12-27T17:57:24.777Z"
-        },
-        {
-          "slotKey": "2026-12-26_15:00",
-          "slotDate": "2026-12-26",
-          "slotTime": "15:00",
-          "status": "scheduled",
-          "verseRef": "1.1.30",
-          "baseName": "BalaKanda_Sarga_01_Shloka_30",
-          "youtubeUrl": "https://www.youtube.com/watch?v=Qen5EmI-l3E",
-          "errorMessage": null,
-          "notifiedFailure": false,
-          "updatedAt": "2026-12-27T17:57:24.780Z"
         }
       ],
       "isSlotExecuting": false
@@ -1276,7 +1276,7 @@
     "autoScanCompletedDrive": true,
     "publishedFolderId": "",
     "publishedFolderName": "",
-    "updatedAt": "2026-12-31T19:49:55.331Z",
+    "updatedAt": "2027-01-01T06:49:38.158Z",
     "playlists": [
       {
         "id": "PLWcBP3-vVjZc",
@@ -1285,7 +1285,7 @@
         "itemCount": 38,
         "privacyStatus": "public",
         "thumbnailUrl": "https://i.ytimg.com/vi/xvJ4ElJo0rc/mqdefault.jpg",
-        "syncedAt": "2026-12-31T19:49:57.595Z"
+        "syncedAt": "2027-01-01T06:49:40.326Z"
       }
     ]
   },
@@ -1449,6 +1449,6 @@
       "outputNamingConvention": "{srtName}.mp4",
       "autoPollIntervalSec": 30
     },
-    "lastSavedAt": "2026-12-31T19:49:53.459Z"
+    "lastSavedAt": "2027-01-01T06:49:37.484Z"
   }
 }
