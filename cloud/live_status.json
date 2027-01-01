@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2027-01-01T17:48:09.516Z",
+  "generatedAt": "2027-01-01T19:11:56.275Z",
   "source": "github-actions",
   "lastControlAppliedAt": "2026-12-17T04:33:20.181Z",
   "overview": {
@@ -30,7 +30,7 @@
         "authMode": "oauth-refresh",
         "authDetail": "Unattended OAuth Refresh Token (Cloud Auto-Auth)",
         "lastScanAt": null,
-        "nextScanAt": "2027-01-01T17:48:11.443Z",
+        "nextScanAt": "2027-01-01T19:11:58.035Z",
         "lastError": null,
         "staticAssets": {
           "introName": null,
@@ -81,7 +81,7 @@
       "youtubeUrl": null,
       "error": null,
       "startedAt": null,
-      "updatedAt": "2027-01-01T17:48:04.419Z"
+      "updatedAt": "2027-01-01T19:11:50.928Z"
     },
     "geminiConfigured": true,
     "capacityForecast": {
@@ -118,18 +118,18 @@
         "voiceName": "Kore",
         "durationMinutes": 5
       },
-      "istNowDate": "2027-01-01",
-      "istNowTime": "23:18",
+      "istNowDate": "2027-01-02",
+      "istNowTime": "00:41",
       "nextWakeSlot": {
         "slotDate": "2027-01-02",
         "slotTime": "09:00",
         "wakeTime": "08:00",
-        "minutesUntilWake": 522
+        "minutesUntilWake": 439
       },
       "todaySlots": [
         {
-          "slotKey": "2027-01-01_09:00",
-          "slotDate": "2027-01-01",
+          "slotKey": "2027-01-02_09:00",
+          "slotDate": "2027-01-02",
           "slotTime": "09:00",
           "wakeTime": "08:00",
           "status": "pending",
@@ -138,18 +138,18 @@
           "errorMessage": null
         },
         {
-          "slotKey": "2027-01-01_15:00",
-          "slotDate": "2027-01-01",
+          "slotKey": "2027-01-02_15:00",
+          "slotDate": "2027-01-02",
           "slotTime": "15:00",
           "wakeTime": "14:00",
-          "status": "scheduled",
-          "verseRef": "1.1.41",
-          "youtubeUrl": "https://www.youtube.com/watch?v=FfbKCfMhk0Q",
+          "status": "pending",
+          "verseRef": null,
+          "youtubeUrl": null,
           "errorMessage": null
         },
         {
-          "slotKey": "2027-01-01_19:00",
-          "slotDate": "2027-01-01",
+          "slotKey": "2027-01-02_19:00",
+          "slotDate": "2027-01-02",
           "slotTime": "19:00",
           "wakeTime": "18:00",
           "status": "pending",
@@ -1276,7 +1276,7 @@
     "autoScanCompletedDrive": true,
     "publishedFolderId": "",
     "publishedFolderName": "",
-    "updatedAt": "2027-01-01T17:48:06.481Z",
+    "updatedAt": "2027-01-01T19:11:53.101Z",
     "playlists": [
       {
         "id": "PLWcBP3-vVjZc",
@@ -1285,7 +1285,7 @@
         "itemCount": 39,
         "privacyStatus": "public",
         "thumbnailUrl": "https://i.ytimg.com/vi/FfbKCfMhk0Q/mqdefault.jpg",
-        "syncedAt": "2027-01-01T17:48:08.944Z"
+        "syncedAt": "2027-01-01T19:11:55.536Z"
       }
     ]
   },
@@ -1449,6 +1449,6 @@
       "outputNamingConvention": "{srtName}.mp4",
       "autoPollIntervalSec": 30
     },
-    "lastSavedAt": "2027-01-01T17:48:05.899Z"
+    "lastSavedAt": "2027-01-01T19:11:52.536Z"
   }
 }
